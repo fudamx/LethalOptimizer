@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+using Tile = DunGen.Tile;
+
+namespace LethalOptimizer.V120;
+
+public sealed partial class Plugin
+{
+    struct Detail
+    {
+        public Renderer Mesh;
+        public Bounds Bounds;
+        public bool Hide, Shadow, Hidden, ShadowOff;
+    }
+    readonly List<Detail> details = new();
+    readonly List<Material> materials = new();
+    readonly HashSet<Material> instanced = new();
+    readonly HashSet<Material> examined = new();
+    readonly List<(HDAdditionalLightData light, bool useOverride, int size)> resized = new();
+    Tile[] rooms;
+    int roomIndex, detailIndex, hiddenCount;
+    Vector3 lastEye;
+    bool lastInside, sweeping;
+    int detailCutoff, shadowCutoff;
+    readonly List<Light> roomLights = new();
+    readonly List<DecalProjector> roomMarks = new();
+
+    void IndexRoom(Tile tile)
+    {
+        if(!tile) return;
+        tile.GetComponentsInChildren(true,roomLights);
+        foreach(var light in roomLights)
+        {
+            if(!light || light.type==LightType.Directional || light.GetComponentInParent<GrabbableObject>() ||
+               light.GetComponentInParent<EnemyAI>() || light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked) continue;
+            if(interior.Value) indoor.Add(light);
+            if(!minor.Value || light.type!=LightType.Point || light.range>12f ||
+               light.shadows==LightShadows.None || !light.TryGetComponent<HDAdditionalLightData>(out var hd)) continue;
+            var size=hd.shadowResolution;
+            if(!(GraphicsSettings.currentRenderPipeline is HDRenderPipelineAsset pipeline)) continue;
+            var settings=pipeline.currentPlatformRenderPipelineSettings.hdShadowInitParams;
+            if(size.Value(settings.shadowResolutionPunctual)<=resolution.Value) continue;
+            resized.Add((hd,size.useOverride,size.@override));
+            hd.SetShadowResolution(resolution.Value);
+            hd.SetShadowResolutionOverride(true);
+        }
+        if(simplifyDecals.Value)
+        {
+            tile.GetComponentsInChildren(true,roomMarks);
+            foreach(var d in roomMarks) LimitDecal(d,cutoff.Value);
+        }
+        tile.GetComponentsInChildren(true,scratch);
+        foreach(var r in scratch)
+        {
+            if(!(r is MeshRenderer) || r.GetComponentInParent<GrabbableObject>() ||
+               r.GetComponentInParent<EnemyAI>() || r.GetComponentInParent<Animator>() ||
+               r.GetComponentInParent<Rigidbody>() || r.GetComponentInParent<DoorLock>()) continue;
+            r.GetSharedMaterials(materials);
+            bool pipe=false;
+            foreach(var m in materials)
+            {
+                if(!m) continue;
+                if(m.name.StartsWith("Pipe",System.StringComparison.Ordinal)) pipe=true;
+                if(!r.isPartOfStaticBatch && instancing.Value && SystemInfo.supportsInstancing && examined.Add(m) &&
+                   !m.enableInstancing && m.shader && m.shader.isSupported && m.shader.name=="HDRP/Lit" &&
+                   m.renderQueue<=(int)RenderQueue.GeometryLast)
+                {
+                    m.enableInstancing=true;
+                    instanced.Add(m);
+                }
+            }
+            var b=r.bounds;
+            float sq=b.size.sqrMagnitude;
+            if(sq<=0) continue;
+            bool small=sq<=2.25f;
+            bool hide=clutter.Value && r.gameObject.layer==0 && (small || (pipe && sq<=81f));
+            bool shadow=interior.Value && small && r.shadowCastingMode!=ShadowCastingMode.Off;
+            if(hide || shadow) details.Add(new Detail{Mesh=r,Bounds=b,Hide=hide,Shadow=shadow});
+        }
+        scratch.Clear(); materials.Clear();
+    }
+
+    void LimitDecal(DecalProjector d,int meters)
+    {
+        if(!d || d.drawDistance<=meters) return;
+        marks.TryAdd(d,(d.drawDistance,d.fadeScale));
+        d.drawDistance=meters;
+        d.fadeScale=Mathf.Min(.8f,d.fadeScale);
+    }
+
+    void ProcessRooms(Camera cam)
+    {
+        if(!cam) { RestoreCamera(); return; }
+        if(rooms==null) rooms=Find<Tile>();
+        if(roomIndex<rooms.Length)
+        {
+            // Restrict setup to one tile and revisit distances as new rooms arrive.
+            IndexRoom(rooms[roomIndex++]);
+            if(roomIndex==rooms.Length || roomIndex%16==0) sweeping=true;
+        }
+        bool inside=Inside(cam);
+        AdjustCamera(cam,inside);
+        var eye=cam.transform.position;
+        if(!sweeping && (inside!=lastInside || (eye-lastEye).sqrMagnitude>.5625f))
+        {
+            detailIndex=0;
+            sweeping=true;
+        }
+        if(!sweeping) return;
+        if(detailIndex==0)
+        {
+            lastInside=inside;
+            lastEye=eye;
+            detailCutoff=cutoff.Value;
+            shadowCutoff=distance.Value;
+        }
+        int end=Policy.End(detailIndex,details.Count,192);
+        for(;detailIndex<end;detailIndex++)
+        {
+            var d=details[detailIndex];
+            float sq=d.Bounds.SqrDistance(lastEye);
+            bool hide=d.Hide && lastInside && Policy.Hide(sq,detailCutoff,d.Hidden);
+            bool noShadow=d.Shadow && Policy.Cull(sq,shadowCutoff,d.ShadowOff);
+            if((d.Hidden==hide && d.ShadowOff==noShadow) || !d.Mesh) continue;
+            if(hide!=d.Hidden && (!hide || !d.Mesh.forceRenderingOff))
+            {
+                d.Mesh.forceRenderingOff=hide;
+                hiddenCount+=hide?1:-1;
+                d.Hidden=hide;
+            }
+            if(noShadow!=d.ShadowOff)
+            {
+                Shadow(d.Mesh,noShadow);
+                d.ShadowOff=noShadow;
+            }
+            details[detailIndex]=d;
+        }
+        if(detailIndex>=details.Count) { detailIndex=0; sweeping=false; }
+    }
+
+    void RestoreRooms()
+    {
+        RestoreCamera();
+        foreach(var d in details) if(d.Hidden && d.Mesh) d.Mesh.forceRenderingOff=false;
+        foreach(var m in instanced) if(m) m.enableInstancing=false;
+        foreach(var p in resized) if(p.light)
+        {
+            p.light.SetShadowResolution(p.size);
+            p.light.SetShadowResolutionOverride(p.useOverride);
+        }
+        rooms=null; roomIndex=detailIndex=hiddenCount=0; sweeping=lastInside=false;
+        lastEye=Vector3.zero;
+        details.Clear(); resized.Clear(); instanced.Clear(); examined.Clear();
+        roomLights.Clear(); roomMarks.Clear(); scratch.Clear(); materials.Clear();
+    }
+}

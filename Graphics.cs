@@ -1,0 +1,75 @@
+using BepInEx.Configuration;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace LethalOptimizer.V120;
+
+public sealed partial class Plugin
+{
+    ConfigEntry<bool> instancing, clutter, minor, simplifyDecals;
+    ConfigEntry<int> cutoff, resolution;
+    readonly FrameSettingsField[] passes = {
+        FrameSettingsField.SubsurfaceScattering, FrameSettingsField.Transmission,
+        FrameSettingsField.Distortion, FrameSettingsField.SSR,
+        FrameSettingsField.TransparentSSR, FrameSettingsField.Volumetrics
+    };
+    ConfigEntry<bool>[] disable;
+    HDAdditionalCameraData view;
+    bool custom;
+    FrameSettings previous;
+    FrameSettingsOverrideMask previousMask;
+    bool[] changedPass;
+
+    void InitGraphics()
+    {
+        instancing = Config.Bind("Graphics","Instancing",true,"Enable instancing on shared opaque HDRP/Lit room materials.");
+        clutter = Config.Bind("Graphics","SmallProps",true,"Hide distant static room clutter while inside.");
+        simplifyDecals = Config.Bind("Graphics","RoomDecals",true,"Limit interior projector draw distance.");
+        minor = Config.Bind("Graphics","MinorShadows",true,"Limit short range room point-light shadows.");
+        cutoff = Config.Bind("Graphics","PropMeters",33,new ConfigDescription("Clutter cutoff",new AcceptableValueRange<int>(30,35)));
+        resolution = Config.Bind("Graphics","ShadowPixels",256,new ConfigDescription("Minor light shadow cap",new AcceptableValueList<int>(128,256,512)));
+        disable = new ConfigEntry<bool>[passes.Length];
+        changedPass = new bool[passes.Length];
+        for(int i=0;i<passes.Length;i++)
+            disable[i] = Config.Bind("Camera","Disable"+passes[i],passes[i]!=FrameSettingsField.Volumetrics,
+                "Disable this HDRP pass on the local interior gameplay camera.");
+    }
+
+    bool Inside(Camera cam)
+    {
+        var local=GameNetworkManager.Instance?.localPlayerController;
+        return local && !local.isPlayerDead && local.isInsideFactory && local.gameplayCamera==cam;
+    }
+
+    void AdjustCamera(Camera cam,bool inside)
+    {
+        if(view && (!inside || view.gameObject!=cam.gameObject)) RestoreCamera();
+        if(!inside || view || !cam.TryGetComponent(out view)) return;
+        custom=view.customRenderingSettings;
+        previous=view.renderingPathCustomFrameSettings;
+        previousMask=view.renderingPathCustomFrameSettingsOverrideMask;
+        bool any=false;
+        for(int i=0;i<passes.Length;i++)
+        {
+            changedPass[i]=disable[i].Value;
+            if(!changedPass[i]) continue;
+            any=true;
+            view.renderingPathCustomFrameSettings.SetEnabled(passes[i],false);
+            view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)passes[i]]=true;
+        }
+        if(any) view.customRenderingSettings=true;
+    }
+    void RestoreCamera()
+    {
+        if(!view) return;
+        for(int i=0;i<passes.Length;i++)
+        {
+            if(!changedPass[i]) continue;
+            var field=passes[i];
+            view.renderingPathCustomFrameSettings.SetEnabled(field,previous.IsEnabled(field));
+            view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)field]=previousMask.mask[(uint)field];
+        }
+        view.customRenderingSettings=custom;
+        view=null;
+    }
+}

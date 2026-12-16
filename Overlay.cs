@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Profiling;
 
-namespace LethalOptimizer.Release110;
+namespace LethalOptimizer.V120;
 
 public sealed partial class Plugin
 {
@@ -39,7 +39,7 @@ public sealed partial class Plugin
             label.supportRichText = true;
         }
         else panel.SetActive(!panel.activeSelf);
-        if(panel.activeSelf) { refresh = 0; StartSampling(); }
+        if(panel.activeSelf) { scanPhase = 0; refresh = 0; StartSampling(); }
         else StopSampling();
         count = index = frames = 0; elapsed = 0;
         cpuSum=gpuSum=cpuSamples=gpuSamples=0;
@@ -100,7 +100,7 @@ public sealed partial class Plugin
             $"Visible meshes {visible}    Awake {awake}    AI {ai}\n"+
             $"Mono {Profiler.GetMonoUsedSizeLong()>>20} MB   Unity {Profiler.GetTotalAllocatedMemoryLong()>>20} MB   GC +{delta}\n"+
             $"Script CPU (ms/frame)   {top}\n"+
-            $"Fog lights skipped {muted.Count}    Skinning {changedSkins.Count}    FX paused {paused.Count}\n"+
+            $"Fog {muted.Count}   Skins {changedSkins.Count}   FX {paused.Count}   Props {hiddenCount}   Inst. mats {instanced.Count}\n"+
             $"<color={color}><b>BOTTLENECK?   {guess}</b></color>";
     }
     static string Ms(double value) => value>0 ? $"{value:F2} ms" : "unavailable";

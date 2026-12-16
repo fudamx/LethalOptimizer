@@ -1,6 +1,13 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static int End(int start,int count,int budget) => System.Math.Min(count,start+budget);
+    internal static bool Hide(float squared,int range,bool hidden)
+    {
+        int limit=System.Math.Min(35,System.Math.Max(30,range));
+        if(hidden) limit-=2;
+        return squared>limit*limit;
+    }
     internal static float Interval(int hz) => 1f / System.Math.Max(10,System.Math.Min(15,hz));
     internal const int MinDistance = 35, MaxDistance = 45, MinDecal = 1, MaxDecal = 100;
     internal static bool Cull(float squared, int range, bool alreadyOff)

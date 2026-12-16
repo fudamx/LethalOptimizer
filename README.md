@@ -1,6 +1,6 @@
-# LethalOptimizer 1.1.0
+# LethalOptimizer 1.2.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.1.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.2.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -20,7 +20,24 @@
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
 
-### Новое в 1.1.0 / New in 1.1.0
+### Графика 1.2.0 / Graphics 1.2.0
+
+В тестовой сцене с отключёнными HDLCPatch и Chameleon среднее число вызовов отрисовки сократилось с 1041 до 840. Мод не меняет разрешение игры и не отключает другие плагины самостоятельно. / In one facility test with HDLCPatch and Chameleon disabled, average draw calls dropped from 1041 to 840. This plugin leaves resolution and other plugins unchanged.
+
+| Раздел и настройка / Setting | Значение / Default | Назначение / Effect |
+|---|---|---|
+| Graphics · Instancing | true | Разрешить инстансинг общих непрозрачных HDRP/Lit материалов в комнатах / Enable instancing for eligible opaque room materials |
+| Graphics · SmallProps, PropMeters | true, 33 | Скрывать дальние трубы и мелкий декор, порог 30–35 м / Hide distant pipes and small props with a 2 m return margin |
+| Graphics · RoomDecals | true | Ограничить проекторы комнат порогом PropMeters / Cap room projector distance at PropMeters |
+| Graphics · MinorShadows, ShadowPixels | true, 256 | Предел для точечных источников радиусом до 12 м, 128/256/512 / Short-range room point light shadow cap |
+| Camera · DisableSubsurfaceScattering, DisableTransmission, DisableDistortion, DisableSSR, DisableTransparentSSR | true | Упрощать отрисовку внутри комплекса / Disable selected HDRP passes on the interior gameplay camera |
+| Camera · DisableVolumetrics | false | Оставлять объёмный туман / Keep volumetric fog by default |
+
+F10 показывает количество скрытых объектов и материалов, для которых мод включил инстансинг. Эта цифра не равна количеству объединённых вызовов. Если пропадают детали на удалённых камерах, отключите SmallProps. Если изменились стекло, блики или эффекты других модов, верните нужный проход через Camera. Изменения общих материалов и рендереров видны другим камерам.
+
+F10 shows hidden objects and materials changed by the instancing option. Actual batch counts depend on the render pipeline. Shared renderer and material changes affect secondary views. Turn off SmallProps for missing distant details or restore individual Camera passes for glass, reflections and modded effects. The plugin indexes one room per frame, then checks up to 192 details at a time when the viewpoint moves.
+
+### Настройки расстояния / Distance settings
 
 В разделе Distance все переключатели по умолчанию включены. Параметры можно менять независимо. / Distance switches default to on and can be changed independently.
 
@@ -41,7 +58,7 @@
 
 Client-side Lethal Company plugin for BepInEx 5. Copy only `LethalOptimizer.dll` to `BepInEx/plugins` and restart. No LethalTrauma or MCP dependency. Edit `BepInEx/config/fudamx.lethaloptimizer.cfg` after first launch with the game closed or use a compatible config manager.
 
-Press **F10** for half-second FPS, mean frame time, rolling P95 (up to 240 frames), latest Unity CPU main/GPU timings, scene counts and memory. Unity ProfilerRecorder supplies fallback main-thread and GPU timings. Missing readings appear as unavailable. The top three sampled script groups are scene-wide inclusive CPU times. Opening the panel installs temporary Harmony probes and can cause a hitch. Close it for FPS benchmarking. The highlighted guess uses thresholds and cannot attribute actual frame cost. Renderer visibility includes other cameras. Counters refresh twice a second from a scene inventory refreshed every ten seconds. Room props and lights are indexed at landing. Inventory scans and text refreshes allocate memory. Hidden HUD skips sampling and rendering.
+Press **F10** for half-second FPS, mean frame time, rolling P95 (up to 240 frames), latest Unity CPU main/GPU timings, scene counts and memory. Unity ProfilerRecorder supplies fallback main-thread and GPU timings. Missing readings appear as unavailable. The top three sampled script groups are scene-wide inclusive CPU times. Opening the panel installs temporary Harmony probes and can cause a hitch. Close it for FPS benchmarking. The highlighted guess uses thresholds and cannot attribute actual frame cost. Renderer visibility includes other cameras. Counters refresh twice a second from cached inventories. Dynamic object types refresh on separate schedules. Room props and lights are indexed at landing. Inventory scans and text refreshes allocate memory. Hidden HUD skips sampling and rendering.
 
 Facility shadows switch back on 3 m inside the cutoff. Visible transitions remain possible. Physics sleep preserves game update scripts and normal collision wake-up. Cleanup uses Unity's unused asset sweep without forcibly destroying resources owned by other plugins. Performance varies by scene.
 

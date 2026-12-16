@@ -4,7 +4,7 @@ using System.Diagnostics;
 using HarmonyLib;
 using Unity.Profiling;
 
-namespace LethalOptimizer.Release110;
+namespace LethalOptimizer.V120;
 
 public sealed partial class Plugin
 {
@@ -23,7 +23,7 @@ public sealed partial class Plugin
         mainTime=ProfilerRecorder.StartNew(ProfilerCategory.Internal,"Main Thread");
         gpuTime=ProfilerRecorder.StartNew(ProfilerCategory.Render,"GPU Frame Time");
         drawCalls=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Draw Calls Count");
-        monitor=new Harmony("fudamx.lo.hud");
+        monitor=new Harmony("fudamx.lo120.hud");
         Track(typeof(RoundManager),"Update","Round");
         Track(typeof(OccludeAudio),"Update","Audio");
         Track(typeof(AdjacentRoomCullingModified),"LateUpdate","Rooms");
