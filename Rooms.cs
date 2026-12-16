@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V120;
+namespace LethalOptimizer.Build130;
 
 public sealed partial class Plugin
 {
@@ -20,7 +20,8 @@ public sealed partial class Plugin
     readonly HashSet<Material> instanced = new();
     readonly HashSet<Material> examined = new();
     readonly List<(HDAdditionalLightData light, bool useOverride, int size)> resized = new();
-    Tile[] rooms;
+    IReadOnlyList<Tile> rooms;
+    IEnumerator<int> indexing;
     int roomIndex, detailIndex, hiddenCount;
     Vector3 lastEye;
     bool lastInside, sweeping;
@@ -28,12 +29,14 @@ public sealed partial class Plugin
     readonly List<Light> roomLights = new();
     readonly List<DecalProjector> roomMarks = new();
 
-    void IndexRoom(Tile tile)
+    IEnumerator<int> IndexRoom(Tile tile)
     {
-        if(!tile) return;
+        if(!tile) yield break;
         tile.GetComponentsInChildren(true,roomLights);
+        yield return 0;
         foreach(var light in roomLights)
         {
+            yield return 0;
             if(!light || light.type==LightType.Directional || light.GetComponentInParent<GrabbableObject>() ||
                light.GetComponentInParent<EnemyAI>() || light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked) continue;
             if(interior.Value) indoor.Add(light);
@@ -47,15 +50,20 @@ public sealed partial class Plugin
             hd.SetShadowResolution(resolution.Value);
             hd.SetShadowResolutionOverride(true);
         }
+        yield return 0;
+        if(!tile) yield break;
         if(simplifyDecals.Value)
         {
             tile.GetComponentsInChildren(true,roomMarks);
-            foreach(var d in roomMarks) LimitDecal(d,cutoff.Value);
+            foreach(var d in roomMarks) { yield return 0; LimitDecal(d,cutoff.Value); }
         }
+        yield return 0;
+        if(!tile) yield break;
         tile.GetComponentsInChildren(true,scratch);
         foreach(var r in scratch)
         {
-            if(!(r is MeshRenderer) || r.GetComponentInParent<GrabbableObject>() ||
+            yield return 0;
+            if(!r || !(r is MeshRenderer) || r.GetComponentInParent<GrabbableObject>() ||
                r.GetComponentInParent<EnemyAI>() || r.GetComponentInParent<Animator>() ||
                r.GetComponentInParent<Rigidbody>() || r.GetComponentInParent<DoorLock>()) continue;
             r.GetSharedMaterials(materials);
@@ -81,6 +89,7 @@ public sealed partial class Plugin
             if(hide || shadow) details.Add(new Detail{Mesh=r,Bounds=b,Hide=hide,Shadow=shadow});
         }
         scratch.Clear(); materials.Clear();
+        foreach(var step in RegisterDecorations(tile)) yield return step;
     }
 
     void LimitDecal(DecalProjector d,int meters)
@@ -94,13 +103,6 @@ public sealed partial class Plugin
     void ProcessRooms(Camera cam)
     {
         if(!cam) { RestoreCamera(); return; }
-        if(rooms==null) rooms=Find<Tile>();
-        if(roomIndex<rooms.Length)
-        {
-            // Restrict setup to one tile and revisit distances as new rooms arrive.
-            IndexRoom(rooms[roomIndex++]);
-            if(roomIndex==rooms.Length || roomIndex%16==0) sweeping=true;
-        }
         bool inside=Inside(cam);
         AdjustCamera(cam,inside);
         var eye=cam.transform.position;
@@ -143,6 +145,7 @@ public sealed partial class Plugin
 
     void RestoreRooms()
     {
+        StopRegistration();
         RestoreCamera();
         foreach(var d in details) if(d.Hidden && d.Mesh) d.Mesh.forceRenderingOff=false;
         foreach(var m in instanced) if(m) m.enableInstancing=false;

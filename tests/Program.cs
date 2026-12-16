@@ -1,5 +1,8 @@
 using LethalOptimizer;
 var checks = new[] {
+    Policy.Ticks(.35f,10000000) is >=3499 and <=3500,
+    Policy.Ticks(-5,10000000)==1000, Policy.Ticks(3,10000000)==10000,
+    !Policy.Distant(2025,45), Policy.Distant(2026,45), !Policy.Distant(0,45),
     Policy.End(0,147,192)==147, Policy.End(12,300,192)==204,
     Policy.End(300,300,192)==300, Policy.End(0,0,192)==0,
     !Policy.Hide(1089,33,false), Policy.Hide(1090,33,false),

@@ -4,7 +4,7 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
-namespace LethalOptimizer.V120;
+namespace LethalOptimizer.Build130;
 
 public sealed partial class Plugin
 {

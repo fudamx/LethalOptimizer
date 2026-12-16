@@ -1,6 +1,8 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static long Ticks(float ms,long frequency) => (long)(frequency*(double)System.Math.Clamp(ms,.1f,1f)/1000d);
+    internal static bool Distant(float squared,int meters) => squared>meters*meters;
     internal static int End(int start,int count,int budget) => System.Math.Min(count,start+budget);
     internal static bool Hide(float squared,int range,bool hidden)
     {

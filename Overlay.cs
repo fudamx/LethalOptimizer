@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Profiling;
 
-namespace LethalOptimizer.V120;
+namespace LethalOptimizer.Build130;
 
 public sealed partial class Plugin
 {
@@ -39,7 +39,7 @@ public sealed partial class Plugin
             label.supportRichText = true;
         }
         else panel.SetActive(!panel.activeSelf);
-        if(panel.activeSelf) { scanPhase = 0; refresh = 0; StartSampling(); }
+        if(panel.activeSelf) { refresh = 0; StartSampling(); }
         else StopSampling();
         count = index = frames = 0; elapsed = 0;
         cpuSum=gpuSum=cpuSamples=gpuSamples=0;

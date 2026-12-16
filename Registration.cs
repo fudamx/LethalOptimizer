@@ -1,0 +1,226 @@
+using System.Collections.Generic;
+using BepInEx.Configuration;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+using UnityEngine.SceneManagement;
+using Clock = System.Diagnostics.Stopwatch;
+
+namespace LethalOptimizer.Build130;
+
+public sealed partial class Plugin
+{
+    ConfigEntry<float> milliseconds;
+    ConfigEntry<bool> animations;
+    IEnumerator<int> discovery;
+    readonly List<GameObject> roots=new();
+    readonly Stack<Transform> pendingNodes=new(1024);
+    readonly List<Component> components=new(32);
+    readonly List<Renderer> itemMeshes=new();
+    readonly List<Light> foundLights=new();
+    readonly List<Renderer> foundMeshes=new();
+    readonly List<EnemyAI> foundEnemies=new();
+    readonly List<DecalProjector> foundDecals=new();
+    readonly List<HDAdditionalLightData> foundHdr=new();
+    readonly List<SkinnedMeshRenderer> foundSkins=new();
+    readonly List<ParticleSystem> foundEffects=new();
+    readonly List<(Renderer,GrabbableObject)> foundLoot=new();
+    readonly List<(Rigidbody,GrabbableObject,DeadBodyInfo)> foundBodies=new();
+    readonly List<Animator> decorative=new();
+    readonly Dictionary<Animator,AnimatorCullingMode> culled=new();
+    readonly Plane[] planes=new Plane[6];
+    int animatorCursor;
+    long worstSlice;
+    int overruns;
+
+    void InitRegistration()
+    {
+        // Force iterator MoveNext compilation outside gameplay without walking the scene.
+        using(var warm=Discover(true)) warm.MoveNext();
+        using(var warm=IndexRoom(null)) warm.MoveNext();
+        using(var warm=RegisterDecorations(null).GetEnumerator()) warm.MoveNext();
+        milliseconds=Config.Bind("CPU","BudgetMs",.35f,new ConfigDescription("Registration time target per frame. An in-flight Unity operation can exceed it.",new AcceptableValueRange<float>(.1f,1f)));
+        animations=Config.Bind("CPU","DecorativeAnimators",true,"Cull distant offscreen cosmetic room animation without animation events.");
+    }
+
+    void Register()
+    {
+        if(rooms==null && master.Value && landed)
+        {
+            var generator=RoundManager.Instance?.dungeonGenerator;
+            if(generator && generator.Generator.CurrentDungeon!=null)
+                rooms=generator.Generator.CurrentDungeon.AllTiles;
+        }
+        bool building=rooms!=null && roomIndex<rooms.Count;
+        if(!building && discovery==null && Time.unscaledTime<refresh) return;
+        long start=Clock.GetTimestamp();
+        long limit=Policy.Ticks(milliseconds.Value,Clock.Frequency);
+        // Keep headroom for the final indivisible native call.
+        long until=start+limit*2/3;
+        do
+        {
+            if(building)
+            {
+                indexing ??=IndexRoom(rooms[roomIndex]);
+                if(indexing.MoveNext()) continue;
+                indexing.Dispose(); indexing=null;
+                roomIndex++;
+                if(roomIndex%16==0 || roomIndex==rooms.Count) sweeping=true;
+                if(roomIndex>=rooms.Count) break;
+            }
+            else
+            {
+                discovery ??=Discover();
+                if(discovery.MoveNext()) continue;
+                discovery.Dispose(); discovery=null;
+                refresh=Time.unscaledTime+(panel && panel.activeSelf ? 5 : 24);
+                break;
+            }
+        } while(Clock.GetTimestamp()<until);
+        long elapsed=Clock.GetTimestamp()-start;
+        if(elapsed>limit) overruns++;
+        if(elapsed>worstSlice) worstSlice=elapsed;
+    }
+
+    void ClearStaging()
+    {
+        roots.Clear(); pendingNodes.Clear(); components.Clear(); itemMeshes.Clear(); itemBodies.Clear();
+        foundHdr.Clear(); foundEffects.Clear(); foundSkins.Clear(); foundBodies.Clear(); foundLoot.Clear();
+        foundLights.Clear(); foundMeshes.Clear(); foundDecals.Clear(); foundEnemies.Clear();
+    }
+
+    IEnumerator<int> Discover(bool warm=false)
+    {
+        if(warm) yield break;
+        ClearStaging();
+        bool show=panel && panel.activeSelf;
+        for(int i=0;i<SceneManager.sceneCount;i++)
+        {
+            var scene=SceneManager.GetSceneAt(i);
+            if(!scene.isLoaded) continue;
+            scene.GetRootGameObjects(roots);
+            foreach(var root in roots)
+            {
+                yield return 0;
+                if(root) pendingNodes.Push(root.transform);
+            }
+        }
+        while(pendingNodes.Count!=0)
+        {
+            yield return 0;
+            var t=pendingNodes.Pop();
+            if(!t || !t.gameObject.activeInHierarchy) continue;
+            for(int i=t.childCount-1;i>=0;i--)
+            {
+                if((i&31)==31) yield return 0;
+                if(!t) break;
+                if(i<t.childCount) pendingNodes.Push(t.GetChild(i));
+            }
+            if(!t) continue;
+            t.GetComponents(components);
+            foreach(var c in components)
+            {
+                if(!c) continue;
+                if(c is Renderer r)
+                {
+                    if(show) foundMeshes.Add(r);
+                    if(r is SkinnedMeshRenderer sk && skins.Value) foundSkins.Add(sk);
+                }
+                else if(c is Light light && show) foundLights.Add(light);
+                else if(c is EnemyAI enemy && show) foundEnemies.Add(enemy);
+                else if(c is HDAdditionalLightData hd && volume.Value) foundHdr.Add(hd);
+                else if(c is DecalProjector d)
+                {
+                    foundDecals.Add(d);
+                    if(master.Value && landed && decals.Value) LimitDecal(d,Policy.Decal(fade.Value));
+                }
+                else if(c is ParticleSystem p && particles.Value && Ambient(p)) foundEffects.Add(p);
+                else if(c is GrabbableObject item && item.itemProperties && item.itemProperties.isScrap)
+                {
+                    item.GetComponentsInChildren(true,itemMeshes);
+                    foreach(var mesh in itemMeshes)
+                        if((mesh is MeshRenderer || mesh is SkinnedMeshRenderer) && mesh.bounds.size.sqrMagnitude<=2.25f)
+                            foundLoot.Add((mesh,item));
+                    item.GetComponentsInChildren(false,itemBodies);
+                    foreach(var body in itemBodies) foundBodies.Add((body,item,null));
+                }
+                else if(c is DeadBodyInfo corpse)
+                {
+                    corpse.GetComponentsInChildren(false,itemBodies);
+                    foreach(var body in itemBodies) foundBodies.Add((body,null,corpse));
+                }
+            }
+        }
+        if(show)
+        {
+            allLights=foundLights.ToArray(); yield return 0;
+            renderers=foundMeshes.ToArray(); yield return 0;
+            enemies=foundEnemies.ToArray();
+        }
+        projectors=foundDecals.ToArray();
+        hdr=foundHdr.ToArray(); animated=foundSkins.ToArray();
+        ambient.Clear(); ambient.AddRange(foundEffects);
+        loot.Clear(); loot.AddRange(foundLoot);
+        bodies.Clear(); bodies.AddRange(foundBodies);
+        ClearStaging();
+    }
+
+    void StopRegistration()
+    {
+        indexing?.Dispose(); indexing=null;
+        discovery?.Dispose(); discovery=null;
+        ClearStaging();
+        foreach(var pair in culled) if(pair.Key) pair.Key.cullingMode=pair.Value;
+        roomAnimators.Clear(); visualParts.Clear();
+        culled.Clear(); decorative.Clear(); animatorCursor=0;
+    }
+    readonly List<Animator> roomAnimators=new();
+    readonly List<Renderer> visualParts=new();
+    IEnumerable<int> RegisterDecorations(DunGen.Tile tile)
+    {
+        if(!tile || !animations.Value) yield break;
+        tile.GetComponentsInChildren(true,roomAnimators);
+        foreach(var a in roomAnimators)
+        {
+            yield return 0;
+            if(!a || !a.runtimeAnimatorController || a.applyRootMotion ||
+               a.GetComponentInParent<EnemyAI>() || a.GetComponentInParent<GrabbableObject>() ||
+               a.GetComponentInParent<DoorLock>() || a.GetComponentInParent<AnimatedObjectTrigger>() ||
+               a.GetComponentInParent<SteamValveHazard>() || a.GetComponentInParent<GameNetcodeStuff.PlayerControllerB>() ||
+               a.GetComponentInChildren<Collider>(true) || a.GetComponentInChildren<MonoBehaviour>(true)) continue;
+            bool safe=true;
+            foreach(var clip in a.runtimeAnimatorController.animationClips)
+                if(clip && clip.events.Length!=0) { safe=false; break; }
+            if(safe && a.GetComponentInChildren<Renderer>(true)) decorative.Add(a);
+        }
+        roomAnimators.Clear();
+    }
+
+    void CullAnimation(Camera cam)
+    {
+        if(!cam || decorative.Count==0) return;
+        GeometryUtility.CalculateFrustumPlanes(cam,planes);
+        for(int i=0;i<Mathf.Min(8,decorative.Count);i++)
+        {
+            var a=decorative[animatorCursor++%decorative.Count];
+            if(!a) continue;
+            bool off=a.isActiveAndEnabled && Policy.Distant((cam.transform.position-a.transform.position).sqrMagnitude,far.Value);
+            if(off)
+            {
+                a.GetComponentsInChildren(false,visualParts);
+                if(visualParts.Count==0) off=false;
+                foreach(var r in visualParts)
+                    if(r.isVisible || GeometryUtility.TestPlanesAABB(planes,r.bounds)) { off=false; break; }
+            }
+            if(off && a.cullingMode!=AnimatorCullingMode.CullCompletely)
+            {
+                culled.TryAdd(a,a.cullingMode);
+                a.cullingMode=AnimatorCullingMode.CullCompletely;
+            }
+            else if(!off && culled.TryGetValue(a,out var previous))
+            {
+                if(a.cullingMode==AnimatorCullingMode.CullCompletely) a.cullingMode=previous;
+                culled.Remove(a);
+            }
+        }
+    }
+}

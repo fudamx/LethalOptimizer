@@ -1,6 +1,6 @@
-# LethalOptimizer 1.2.0
+# LethalOptimizer 1.3.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.2.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.3.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -20,6 +20,14 @@
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
 
+### CPU 1.3.0
+
+В разделе CPU параметр BudgetMs задаёт целевое время регистрации комнат и объектов на кадр (0,35 мс по умолчанию, диапазон 0,1–1 мс). При уменьшении значения заполнение списков займёт больше кадров. Нативные операции Unity могут выйти за пределы бюджета. Динамические объекты обнаруживаются постепенно, поэтому счётчики F10 могут запаздывать.
+
+DecorativeAnimators разрешает полное отсечение невидимых декоративных аниматоров за пределами Distance.Meters (45 м). Плагин исключает персонажей, игровые триггеры, коллайдеры, корневое движение и клипы с событиями. Логика слуха, сетевые обновления и скрипты LethalTrauma сохраняются. В тесте снизился пик Update оптимизатора, но общий FPS не вырос.
+
+CPU.BudgetMs sets a cooperative registration target of 0.35 ms per frame (0.1–1 ms). Smaller values delay discovery and HUD counts. CPU.DecorativeAnimators allows distant offscreen cosmetic animators to stop updating. Gameplay logic, player poses and networking remain active. See the benchmark for observed peaks and limitations.
+
 ### Графика 1.2.0 / Graphics 1.2.0
 
 В тестовой сцене с отключёнными HDLCPatch и Chameleon среднее число вызовов отрисовки сократилось с 1041 до 840. Мод не меняет разрешение игры и не отключает другие плагины самостоятельно. / In one facility test with HDLCPatch and Chameleon disabled, average draw calls dropped from 1041 to 840. This plugin leaves resolution and other plugins unchanged.
@@ -35,7 +43,7 @@
 
 F10 показывает количество скрытых объектов и материалов, для которых мод включил инстансинг. Эта цифра не равна количеству объединённых вызовов. Если пропадают детали на удалённых камерах, отключите SmallProps. Если изменились стекло, блики или эффекты других модов, верните нужный проход через Camera. Изменения общих материалов и рендереров видны другим камерам.
 
-F10 shows hidden objects and materials changed by the instancing option. Actual batch counts depend on the render pipeline. Shared renderer and material changes affect secondary views. Turn off SmallProps for missing distant details or restore individual Camera passes for glass, reflections and modded effects. The plugin indexes one room per frame, then checks up to 192 details at a time when the viewpoint moves.
+F10 shows hidden objects and materials changed by the instancing option. Actual batch counts depend on the render pipeline. Shared renderer and material changes affect secondary views. Turn off SmallProps for missing distant details or restore individual Camera passes for glass, reflections and modded effects. Room registration is time-sliced. Distance checks handle up to 192 details at a time when the viewpoint moves.
 
 ### Настройки расстояния / Distance settings
 
