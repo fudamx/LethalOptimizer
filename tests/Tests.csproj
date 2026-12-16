@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
-  <ItemGroup><Compile Include="../Policy.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Policy.cs" /><Compile Include="../Presets.cs" /></ItemGroup>
 </Project>

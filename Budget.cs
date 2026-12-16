@@ -4,7 +4,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.Build130;
+namespace LethalOptimizer.V140;
 
 public sealed partial class Plugin
 {
@@ -35,7 +35,8 @@ public sealed partial class Plugin
         hz = Config.Bind("Distance","Hz",12,new ConfigDescription("Distant update frequency",new AcceptableValueRange<int>(10,15)));
         far = Config.Bind("Distance","Meters",45,new ConfigDescription("Update range",new AcceptableValueRange<int>(40,50)));
         effects = Config.Bind("Distance","EffectsMeters",38,new ConfigDescription("Visual range",new AcceptableValueRange<int>(35,40)));
-        hooks = new Harmony("fudamx.lo130.distance");
+        hooks = new Harmony("fudamx.lo140.distance");
+        EngineHooks();
         foliage=Flag("SharedLeaves","Compare shared foliage assets without cloning materials.");
         try
         {

@@ -5,7 +5,7 @@ using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Clock = System.Diagnostics.Stopwatch;
 
-namespace LethalOptimizer.Build130;
+namespace LethalOptimizer.V140;
 
 public sealed partial class Plugin
 {
@@ -123,8 +123,16 @@ public sealed partial class Plugin
                 if(c is Renderer r)
                 {
                     if(show) foundMeshes.Add(r);
+                    if(Use(exterior) && r.transform.position.y>-90 && !r.GetComponentInParent<DunGen.Tile>() && !r.GetComponentInParent<GrabbableObject>())
+                    {
+                        var n=r.name.ToLowerInvariant();
+                        if(n.Contains("tree") || n.Contains("bush") || n.Contains("terrain") || n.Contains("shiphull") ||
+                           (r is ParticleSystemRenderer && (n.Contains("rain") || n.Contains("snow") || n.Contains("storm"))))
+                            if(!outside.Contains(r)) outside.Add(r);
+                    }
                     if(r is SkinnedMeshRenderer sk && skins.Value) foundSkins.Add(sk);
                 }
+                else if(c is AudioReverbFilter filter && filter.GetComponent<AudioSource>() && !filter.GetComponentInParent<GameNetcodeStuff.PlayerControllerB>() && !filters.Contains(filter)) filters.Add(filter);
                 else if(c is Light light && show) foundLights.Add(light);
                 else if(c is EnemyAI enemy && show) foundEnemies.Add(enemy);
                 else if(c is HDAdditionalLightData hd && volume.Value) foundHdr.Add(hd);

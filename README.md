@@ -1,6 +1,6 @@
-# LethalOptimizer 1.3.0
+# LethalOptimizer 1.4.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.3.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.4.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -19,6 +19,35 @@
 | Cleanup | true | Выгружать неиспользуемые ресурсы при возврате на орбиту / Unload unused assets on return to orbit |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Настройки 1.4.0
+
+В секции `[Engine]` выберите `Preset` и перезапустите игру. Значения отдельных переключателей сохраняются при смене профиля. Все три готовых профиля включают перечисленные ниже функции, кроме двух настроек изображения, указанных в таблице. Старые настройки дистанций и лимитов остаются отдельными.
+
+| Preset | SSAO | Объёмный туман в комплексе | Другие эффекты камеры |
+|---|---|---|---|
+| Balanced (по умолчанию) | включено | игровой | игровые |
+| Performance | включено | бюджет 0,10 | игровые |
+| UltraFPS | выключено | бюджет 0,04 | отключает SSS, Transmission, Distortion и SSR |
+| Custom | по флагу | игровой или 0,10 | секция `[Camera]` |
+
+Для ручной настройки используйте `Preset = Custom`. Значения принимают `true` или `false`. По умолчанию последние два флага выключены, остальные включены.
+
+| Ключ | Действие |
+|---|---|
+| EnableStaticBatching | Объединяет доступные для чтения неподвижные конструкции и трубы в пределах одной комнаты. Отключение вступает в силу при новой генерации. |
+| DisableIdleShipCameras | Приостанавливает радар и камеры корабля, когда в радиусе 8 м от монитора нет живых игроков. |
+| FullDistantLightCulling | Гасит вторичные точечные источники с радиусом до 12 м за 38 м, возвращает в пределах 36 м. |
+| ExteriorCullingInsideFactory | Скрывает выбранные наружные меши и погодные эффекты дальше 60 м внутри комплекса при пустой консоли. |
+| CeilingMeshColliderCleanup | Отключает только декоративные потолочные MeshCollider с именами decor/trim выше 4,5 м от начала тайла. Для нестандартных карт лучше выключить. |
+| DisableAutoSyncTransforms | Отключает автоматическую синхронизацию физики. Выключите флаг при конфликтах с модами, перемещающими коллайдеры перед запросами. |
+| DistantAudioReverbCulling | Отключает AudioReverbFilter за 30 м. |
+| UiRebuildGuard | Пропускает повторное присваивание одинакового текста TMP и обновление неизменной метки F10. |
+| LogSpamThrottle | Пропускает подряд идущие одинаковые строки Debug.Log(object) в течение секунды. Предупреждения и ошибки сохраняются. |
+| CacheTraumaBones | Кэширует Transform.Find в четырёх методах поз LethalTrauma через Harmony. |
+| DisableSSAO | Отключает экранное затенение основной камеры. |
+| ReduceVolumetricFog | Задаёт бюджет тумана в HDRP. При низком исходном качестве проверьте эффект по GPU. |
+
 
 ### CPU 1.3.0
 

@@ -2,7 +2,7 @@ using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.Build130;
+namespace LethalOptimizer.V140;
 
 public sealed partial class Plugin
 {
@@ -11,7 +11,7 @@ public sealed partial class Plugin
     readonly FrameSettingsField[] passes = {
         FrameSettingsField.SubsurfaceScattering, FrameSettingsField.Transmission,
         FrameSettingsField.Distortion, FrameSettingsField.SSR,
-        FrameSettingsField.TransparentSSR, FrameSettingsField.Volumetrics
+        FrameSettingsField.TransparentSSR, FrameSettingsField.Volumetrics, FrameSettingsField.SSAO
     };
     ConfigEntry<bool>[] disable;
     HDAdditionalCameraData view;
@@ -31,7 +31,7 @@ public sealed partial class Plugin
         disable = new ConfigEntry<bool>[passes.Length];
         changedPass = new bool[passes.Length];
         for(int i=0;i<passes.Length;i++)
-            disable[i] = Config.Bind("Camera","Disable"+passes[i],passes[i]!=FrameSettingsField.Volumetrics,
+            disable[i] = passes[i]==FrameSettingsField.SSAO ? ssao : Config.Bind("Camera","Disable"+passes[i],passes[i]!=FrameSettingsField.Volumetrics,
                 "Disable this HDRP pass on the local interior gameplay camera.");
     }
 
@@ -51,10 +51,10 @@ public sealed partial class Plugin
         bool any=false;
         for(int i=0;i<passes.Length;i++)
         {
-            changedPass[i]=disable[i].Value;
+            changedPass[i]=passes[i]==FrameSettingsField.SSAO || (preset.Value==Preset.Custom ? disable[i].Value : preset.Value==Preset.UltraFPS && passes[i]!=FrameSettingsField.Volumetrics);
             if(!changedPass[i]) continue;
             any=true;
-            view.renderingPathCustomFrameSettings.SetEnabled(passes[i],false);
+            view.renderingPathCustomFrameSettings.SetEnabled(passes[i],passes[i]==FrameSettingsField.SSAO && !Use(ssao));
             view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)passes[i]]=true;
         }
         if(any) view.customRenderingSettings=true;

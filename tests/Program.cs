@@ -1,5 +1,18 @@
 using LethalOptimizer;
 var checks = new[] {
+    !Presets.Resolve(Preset.Balanced,"DisableSSAO",true),
+    !Presets.Resolve(Preset.Balanced,"ReduceVolumetricFog",true),
+    Presets.Resolve(Preset.Performance,"ReduceVolumetricFog",false),
+    !Presets.Resolve(Preset.Performance,"DisableSSAO",true),
+    Presets.Resolve(Preset.UltraFPS,"DisableSSAO",false),
+    Presets.Resolve(Preset.UltraFPS,"ReduceVolumetricFog",false),
+    Presets.Resolve(Preset.Balanced,"EnableStaticBatching",false),
+    !Presets.Resolve(Preset.Custom,"EnableStaticBatching",false),
+    Presets.Resolve(Preset.Custom,"DisableSSAO",true),
+    !Presets.Resolve(Preset.Custom,"DisableSSAO",false),
+    Presets.Fog(Preset.UltraFPS)<Presets.Fog(Preset.Performance),
+    !Presets.Far(1444,false), Presets.Far(1445,false),
+    Presets.Far(1400,true), !Presets.Far(1296,true),
     Policy.Ticks(.35f,10000000) is >=3499 and <=3500,
     Policy.Ticks(-5,10000000)==1000, Policy.Ticks(3,10000000)==10000,
     !Policy.Distant(2025,45), Policy.Distant(2026,45), !Policy.Distant(0,45),

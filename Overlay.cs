@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Profiling;
 
-namespace LethalOptimizer.Build130;
+namespace LethalOptimizer.V140;
 
 public sealed partial class Plugin
 {
@@ -93,7 +93,7 @@ public sealed partial class Plugin
         }
         if((guess=="CPU main" || guess=="timings unavailable") && awake>=80) guess = $"check physics ({awake})";
         string color = fps<40 ? "#ff725e" : "#ffd459";
-        label.text = $"<b>LETHAL OPTIMIZER   /   {(master.Value?"ON":"OFF")}     {fps:F1} FPS</b>\n"+
+        string display = $"<b>LETHAL OPTIMIZER   /   {(master.Value?"ON":"OFF")}     {fps:F1} FPS</b>\n"+
             $"Frame {1000/fps:F2} ms     P95 {p95:F2} ms\n"+
             $"CPU main {Ms(cpu)}     GPU {Ms(gpu)}   Draws {(drawCalls.Valid ? drawCalls.LastValue : 0)}\n"+
             $"Shadow lights {shadow}    Culled {off}    Decals {decal}\n"+
@@ -102,6 +102,7 @@ public sealed partial class Plugin
             $"Script CPU (ms/frame)   {top}\n"+
             $"Fog {muted.Count}   Skins {changedSkins.Count}   FX {paused.Count}   Props {hiddenCount}   Inst. mats {instanced.Count}\n"+
             $"<color={color}><b>BOTTLENECK?   {guess}</b></color>";
+        if(!Use(ui) || label.text!=display) label.text=display;
     }
     static string Ms(double value) => value>0 ? $"{value:F2} ms" : "unavailable";
 }

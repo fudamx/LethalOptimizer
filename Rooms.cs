@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.Build130;
+namespace LethalOptimizer.V140;
 
 public sealed partial class Plugin
 {
@@ -39,7 +39,7 @@ public sealed partial class Plugin
             yield return 0;
             if(!light || light.type==LightType.Directional || light.GetComponentInParent<GrabbableObject>() ||
                light.GetComponentInParent<EnemyAI>() || light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked) continue;
-            if(interior.Value) indoor.Add(light);
+            if(interior.Value || Use(fullLights)) indoor.Add(light);
             if(!minor.Value || light.type!=LightType.Point || light.range>12f ||
                light.shadows==LightShadows.None || !light.TryGetComponent<HDAdditionalLightData>(out var hd)) continue;
             var size=hd.shadowResolution;
@@ -66,6 +66,7 @@ public sealed partial class Plugin
             if(!r || !(r is MeshRenderer) || r.GetComponentInParent<GrabbableObject>() ||
                r.GetComponentInParent<EnemyAI>() || r.GetComponentInParent<Animator>() ||
                r.GetComponentInParent<Rigidbody>() || r.GetComponentInParent<DoorLock>()) continue;
+            Candidate((MeshRenderer)r);
             r.GetSharedMaterials(materials);
             bool pipe=false;
             foreach(var m in materials)
@@ -89,6 +90,7 @@ public sealed partial class Plugin
             if(hide || shadow) details.Add(new Detail{Mesh=r,Bounds=b,Hide=hide,Shadow=shadow});
         }
         scratch.Clear(); materials.Clear();
+        foreach(var step in FinishTile(tile)) yield return step;
         foreach(var step in RegisterDecorations(tile)) yield return step;
     }
 
