@@ -7,9 +7,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V140;
+namespace LethalOptimizer.V150;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.4.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.5.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, clean, decals;
@@ -44,7 +44,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         fade = Config.Bind("Optimization","DecalMeters",25,new ConfigDescription("Maximum draw distance",new AcceptableValueRange<int>(Policy.MinDecal,Policy.MaxDecal)));
         key = Config.Bind("Overlay","Key",Key.F10,"Unity Input System key");
         InitRegistration();
-        InitEngine();
+        InitEngine(); InitStructure();
         InitGraphics();
         InitializeBudget();
         Config.SettingChanged += Changed;
@@ -125,6 +125,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         foreach(var p in lights) if(p.Key && p.Key.shadows == LightShadows.None) p.Key.shadows = p.Value;
         foreach(var p in meshes) if(p.Key && p.Key.shadowCastingMode == ShadowCastingMode.Off) p.Key.shadowCastingMode = p.Value;
         foreach(var p in marks) if(p.Key) { p.Key.drawDistance = p.Value.distance; p.Key.fadeScale = p.Value.fade; }
+        ClearStructure();
         RestoreEngine();
         RestoreRooms();
         RestoreEffects();

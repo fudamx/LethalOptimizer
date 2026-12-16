@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V140;
+namespace LethalOptimizer.V150;
 
 public sealed partial class Plugin
 {
@@ -32,6 +32,7 @@ public sealed partial class Plugin
     IEnumerator<int> IndexRoom(Tile tile)
     {
         if(!tile) yield break;
+        IndexCell(tile);
         tile.GetComponentsInChildren(true,roomLights);
         yield return 0;
         foreach(var light in roomLights)
@@ -81,6 +82,7 @@ public sealed partial class Plugin
                     instanced.Add(m);
                 }
             }
+            PreparePart(tile,(MeshRenderer)r);
             var b=r.bounds;
             float sq=b.size.sqrMagnitude;
             if(sq<=0) continue;

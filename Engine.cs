@@ -6,7 +6,7 @@ using UnityEngine.Rendering.HighDefinition;
 using Unity.Netcode;
 using Tile=DunGen.Tile;
 
-namespace LethalOptimizer.V140;
+namespace LethalOptimizer.V150;
 public sealed partial class Plugin
 {
     ConfigEntry<Preset> preset;
@@ -78,12 +78,22 @@ public sealed partial class Plugin
         {
             yield return 0;
             if(!c || !tile || !c.enabled || c.isTrigger || c.attachedRigidbody || c.gameObject.layer!=0 ||
-               c.bounds.min.y<=tile.transform.position.y+4.5f || c.GetComponentInParent<NetworkObject>() ||
+               c.bounds.min.y<=tile.transform.position.y+Policy.TrimHeight(lowerTrim.Value) || c.GetComponentInParent<NetworkObject>() ||
                c.GetComponentInParent<Animator>() || c.GetComponentInParent<DoorLock>() ||
-               c.GetComponentInParent<AnimatedObjectTrigger>()) continue;
+               c.GetComponentInParent<AnimatedObjectTrigger>() || c.GetComponentInParent<GrabbableObject>() ||
+               c.GetComponentInParent<EnemyAI>() || c.GetComponentInParent<UnityEngine.AI.NavMeshObstacle>() ||
+               c.GetComponentInChildren<UnityEngine.AI.NavMeshObstacle>(true) || c.GetComponentInParent<InteractTrigger>()) continue;
+            bool interactive=false;
+            for(var parent=c.transform.parent;parent && parent!=tile.transform;parent=parent.parent)
+            {
+                string path=parent.name.ToLowerInvariant();
+                if(path.Contains("door") || path.Contains("ladder") || path.Contains("vent") || path.Contains("item"))
+                { interactive=true; break; }
+            }
+            if(interactive) continue;
             var n=c.name.ToLowerInvariant();
-            if(!(n.Contains("decor") || n.Contains("trim")) || !n.Contains("ceil") ||
-               n.Contains("wall") || n.Contains("floor") || n.Contains("ladder") || n.Contains("door")) continue;
+            if(!(n.Contains("decor") || n.Contains("trim")) || !(n.Contains("ceil") || (lowerTrim.Value && n.Contains("wall"))) ||
+               n.Contains("vent") || n.Contains("floor") || n.Contains("ladder") || n.Contains("door")) continue;
             disabledColliders.Add(c); c.enabled=false;
         }
     }
@@ -99,6 +109,7 @@ public sealed partial class Plugin
     }
     void LateUpdate()
     {
+        if(landed && round && master.Value && structure.Value) TraceRooms(round.activeCamera);
         if(monitors==null) return;
         foreach(var m in monitors)
             if(m && m.cam && sleeping.ContainsKey(m.cam) && m.cam.enabled) m.cam.enabled=false;

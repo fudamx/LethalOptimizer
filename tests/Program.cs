@@ -1,5 +1,11 @@
 using LethalOptimizer;
 var checks = new[] {
+    Policy.Span(0)<.001f, Policy.Span(.5f)>.5f,
+    Policy.Span(.5f)<.52f, Policy.Span(1)>1.414f,
+    Policy.Span(.2f)<Policy.Span(.3f), Policy.Span(.9f)>.9f,
+    Policy.TrimHeight(true)==3.2f, Policy.TrimHeight(false)==4.5f,
+    Policy.Bound(8,6)=="[CPU BOUND]", Policy.Bound(5,6)=="[GPU BOUND]",
+    Policy.Bound(0,5)=="[NO TIMING]", Policy.Bound(6,6)=="[MIXED]",
     !Presets.Resolve(Preset.Balanced,"DisableSSAO",true),
     !Presets.Resolve(Preset.Balanced,"ReduceVolumetricFog",true),
     Presets.Resolve(Preset.Performance,"ReduceVolumetricFog",false),

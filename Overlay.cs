@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Profiling;
 
-namespace LethalOptimizer.V140;
+namespace LethalOptimizer.V150;
 
 public sealed partial class Plugin
 {
@@ -101,7 +101,7 @@ public sealed partial class Plugin
             $"Mono {Profiler.GetMonoUsedSizeLong()>>20} MB   Unity {Profiler.GetTotalAllocatedMemoryLong()>>20} MB   GC +{delta}\n"+
             $"Script CPU (ms/frame)   {top}\n"+
             $"Fog {muted.Count}   Skins {changedSkins.Count}   FX {paused.Count}   Props {hiddenCount}   Inst. mats {instanced.Count}\n"+
-            $"<color={color}><b>BOTTLENECK?   {guess}</b></color>";
+            $"<color={color}><b>{(verdict.Value?Policy.Bound(cpu,gpu):"BOTTLENECK?")}   {guess}</b></color>";
         if(!Use(ui) || label.text!=display) label.text=display;
     }
     static string Ms(double value) => value>0 ? $"{value:F2} ms" : "unavailable";

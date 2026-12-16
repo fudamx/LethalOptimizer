@@ -5,7 +5,7 @@ using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Clock = System.Diagnostics.Stopwatch;
 
-namespace LethalOptimizer.V140;
+namespace LethalOptimizer.V150;
 
 public sealed partial class Plugin
 {

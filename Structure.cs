@@ -1,0 +1,232 @@
+using System.Collections.Generic;
+using BepInEx.Configuration;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Unity.Netcode;
+using Tile = DunGen.Tile;
+
+namespace LethalOptimizer.V150;
+
+public sealed partial class Plugin
+{
+    ConfigEntry<bool> structure, dedup, lowerTrim, verdict;
+    void InitStructure()
+    {
+        ConfigEntry<bool> Flag(string key,string help)=>Config.Bind("Structure",key,true,help);
+        structure=Flag("EnableRoomStructureCulling","Cull distant fixed geometry behind bends in DunGen rooms.");
+        dedup=Flag("DeduplicateSharedMaterials","Share identical HDRP/Lit instance materials before combining.");
+        lowerTrim=Flag("LowerDecorativeColliderThreshold","Include decorative ceiling and upper wall trim above 3.2m.");
+        verdict=Flag("ShowBoundVerdict","Display CPU/GPU timing verdict on F10.");
+    }
+
+    sealed class Cell
+    {
+        public Bounds Area;
+        public readonly List<MeshRenderer> Parts=new();
+        public readonly List<MeshRenderer> Disabled=new();
+        public readonly List<Opening> Doors=new();
+        public bool Seen;
+        public void Show()
+        {
+            foreach(var r in Disabled) if(r) r.enabled=true;
+            Disabled.Clear();
+        }
+    }
+
+    sealed class Opening
+    {
+        public Tile Target;
+        public Vector3 Center;
+        public float Radius;
+        public bool Passed;
+        public Vector3 Low,High;
+    }
+
+    readonly Dictionary<Tile,Cell> cells=new();
+    readonly Queue<Opening> route=new();
+    Vector3 portalEye;
+    bool traced;
+    int culledParts;
+
+    void IndexCell(Tile tile)
+    {
+        if(!structure.Value) return;
+        var cell=new Cell{ Area=tile.Bounds };
+        foreach(var d in tile.UsedDoorways)
+        {
+            if(!d || !d.ConnectedDoorway || !d.ConnectedDoorway.Tile) continue;
+            var t=d.transform;
+            var size=d.Socket ? d.Socket.Size : Vector2.zero;
+            bool known=d.Socket && (d.Socket.name=="NormalDoor" || d.Socket.name=="HallwayConnector");
+            cell.Doors.Add(new Opening{Target=d.ConnectedDoorway.Tile,Center=t.TransformPoint(Vector3.up*(size.y*.5f)),
+                Radius=known && size.x>0 && size.y>0 && t.lossyScale.sqrMagnitude<=3.01f
+                    ? Mathf.Max(4f,size.magnitude*.5f+1f) : float.PositiveInfinity});
+        }
+        cells[tile]=cell;
+    }
+
+    // Carry a conservative range of possible unit ray directions through the whole route.
+    // Merge alternate routes by union. No visibility decision depends on a door being closed.
+    void Expand(Cell cell,Opening from)
+    {
+        cell.Seen=true;
+        foreach(var door in cell.Doors)
+        {
+            Vector3 low=from==null ? -Vector3.one : from.Low;
+            Vector3 high=from==null ? Vector3.one : from.High;
+            var delta=door.Center-portalEye;
+            float distance=delta.magnitude;
+            if(distance>door.Radius)
+            {
+                var center=delta/distance;
+                var margin=Vector3.one*Policy.Span(door.Radius/distance);
+                low=Vector3.Max(low,center-margin);
+                high=Vector3.Min(high,center+margin);
+                if(low.x>high.x || low.y>high.y || low.z>high.z) continue;
+            }
+            if(door.Passed)
+            {
+                low=Vector3.Min(low,door.Low);
+                high=Vector3.Max(high,door.High);
+                if(low.Equals(door.Low) && high.Equals(door.High)) continue;
+            }
+            door.Low=low;
+            door.High=high;
+            door.Passed=true;
+            route.Enqueue(door);
+        }
+    }
+
+    void ShowAll()
+    {
+        foreach(var cell in cells.Values) cell.Show();
+        culledParts=0;
+        traced=false;
+    }
+
+    void TraceRooms(Camera cam)
+    {
+        if(cells.Count==0 || rooms==null || roomIndex<rooms.Count) return;
+        if(!cam || !Inside(cam) || !Idle())
+        {
+            if(traced) ShowAll();
+            return;
+        }
+        var eye=cam.transform.position;
+        if(traced && (eye-portalEye).sqrMagnitude<.25f) return;
+        portalEye=eye;
+        traced=true;
+        route.Clear();
+        foreach(var c in cells.Values)
+        {
+            c.Seen=false;
+            foreach(var d in c.Doors) d.Passed=false;
+        }
+        foreach(var c in cells.Values) if(c.Area.SqrDistance(eye)<1f) Expand(c,null);
+        if(route.Count==0) { ShowAll(); return; }
+        while(route.Count>0)
+        {
+            var d=route.Dequeue();
+            if(!cells.TryGetValue(d.Target,out var c)) { ShowAll(); return; }
+            Expand(c,d);
+        }
+        culledParts=0;
+        foreach(var c in cells.Values)
+        {
+            if(c.Seen || c.Doors.Count==0 || c.Area.SqrDistance(eye)<=43*43) c.Show();
+            else if(c.Disabled.Count==0)
+            {
+                foreach(var r in c.Parts)
+                    if(r && r.enabled && r.bounds.SqrDistance(eye)>43*43)
+                    {
+                        r.enabled=false;
+                        c.Disabled.Add(r);
+                    }
+            }
+            culledParts+=c.Disabled.Count;
+        }
+    }
+
+    readonly Dictionary<string,List<Material>> originals=new();
+    readonly List<(MeshRenderer renderer,Material old,Material shared)> replacements=new();
+    static bool SameMaterial(Material a,Material b)
+    {
+        if(a.shader!=b.shader || a.renderQueue!=b.renderQueue || a.enableInstancing!=b.enableInstancing ||
+           a.doubleSidedGI!=b.doubleSidedGI || a.globalIlluminationFlags!=b.globalIlluminationFlags ||
+           !System.Linq.Enumerable.SequenceEqual(a.shaderKeywords,b.shaderKeywords)) return false;
+        for(int p=0;p<a.passCount;p++)
+        {
+            var pass=a.GetPassName(p);
+            if(a.GetShaderPassEnabled(pass)!=b.GetShaderPassEnabled(pass)) return false;
+        }
+        var shader=a.shader;
+        for(int p=0;p<shader.GetPropertyCount();p++)
+        {
+            int id=shader.GetPropertyNameId(p);
+            switch(shader.GetPropertyType(p))
+            {
+                case ShaderPropertyType.Texture:
+                    if(a.GetTexture(id)!=b.GetTexture(id) || !a.GetTextureOffset(id).Equals(b.GetTextureOffset(id)) ||
+                       !a.GetTextureScale(id).Equals(b.GetTextureScale(id))) return false;
+                    break;
+                case ShaderPropertyType.Color:
+                case ShaderPropertyType.Vector:
+                    if(!a.GetVector(id).Equals(b.GetVector(id))) return false;
+                    break;
+                case ShaderPropertyType.Range:
+                case ShaderPropertyType.Float:
+                    if(a.GetFloat(id)!=b.GetFloat(id)) return false;
+                    break;
+                default: return false;
+            }
+        }
+        return true;
+    }
+
+    void PreparePart(Tile tile,MeshRenderer r)
+    {
+        if(!r.enabled || r.GetComponentInParent<NetworkObject>() ||
+           r.GetComponentInParent<AnimatedObjectTrigger>() || r.GetComponentInParent<SteamValveHazard>() ||
+           materials.Count==0 || !materials[0]) return;
+        string name=materials[0].name;
+        if(!name.Contains("Wall") && !name.Contains("Floor") && !name.Contains("Ceiling") &&
+           !name.StartsWith("Pipe") && !name.Contains("SteelBar") && !name.Contains("Catwalk")) return;
+        if(structure.Value && cells.TryGetValue(tile,out var c))
+        {
+            c.Parts.Add(r);
+            c.Area.Encapsulate(r.bounds);
+        }
+        if(!dedup.Value || r.isPartOfStaticBatch || materials.Count!=1 || r.HasPropertyBlock()) return;
+        var m=materials[0];
+        if(!m.shader || m.shader.name!="HDRP/Lit" || m.renderQueue>2500) return;
+        const string suffix=" (Instance)";
+        if(!name.EndsWith(suffix,System.StringComparison.Ordinal))
+        {
+            if(!originals.TryGetValue(name,out var list)) originals.Add(name,list=new());
+            if(!list.Contains(m)) list.Add(m);
+            return;
+        }
+        string key=name.Substring(0,name.Length-suffix.Length);
+        if(!originals.TryGetValue(key,out var candidates)) originals.Add(key,candidates=new());
+        foreach(var original in candidates)
+            if(original==m) return;
+            else if(original && SameMaterial(m,original))
+            {
+                r.sharedMaterial=original;
+                replacements.Add((r,m,original));
+                return;
+            }
+        candidates.Add(m);
+    }
+
+    void ClearStructure()
+    {
+        ShowAll();
+        foreach(var p in replacements)
+            if(p.renderer && p.old && p.renderer.sharedMaterial==p.shared) p.renderer.sharedMaterial=p.old;
+        replacements.Clear();
+        originals.Clear();
+        cells.Clear();
+        route.Clear();
+    }
+}

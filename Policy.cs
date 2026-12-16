@@ -1,6 +1,12 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static float TrimHeight(bool lower)=>lower?3.2f:4.5f;
+    internal static string Bound(double cpu,double gpu)=>cpu<=0 || gpu<=0 ? "[NO TIMING]" :
+        cpu>gpu ? "[CPU BOUND]" : gpu>cpu ? "[GPU BOUND]" : "[MIXED]";
+    // Maximum chord distance from central direction to tangent on a sphere.
+    internal static float Span(float ratio) =>
+        (float)System.Math.Sqrt(2-2*System.Math.Sqrt(System.Math.Max(0,1-ratio*ratio)))+.0001f;
     internal static long Ticks(float ms,long frequency) => (long)(frequency*(double)System.Math.Clamp(ms,.1f,1f)/1000d);
     internal static bool Distant(float squared,int meters) => squared>meters*meters;
     internal static int End(int start,int count,int budget) => System.Math.Min(count,start+budget);

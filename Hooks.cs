@@ -3,7 +3,7 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
 
-namespace LethalOptimizer.V140;
+namespace LethalOptimizer.V150;
 public sealed partial class Plugin
 {
     readonly Dictionary<(Transform,string),Transform> boneCache=new();

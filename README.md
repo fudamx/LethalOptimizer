@@ -1,6 +1,6 @@
-# LethalOptimizer 1.4.0
+# LethalOptimizer 1.5.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.4.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.5.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -19,6 +19,20 @@
 | Cleanup | true | Выгружать неиспользуемые ресурсы при возврате на орбиту / Unload unused assets on return to orbit |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Настройки 1.5.0
+
+По умолчанию выбран Balanced с включённым SSAO. Переключатели секции `[Structure]` действуют независимо от пресета. Для отключения конкретной функции задайте `false` при закрытой игре.
+
+| Ключ | По умолчанию | Действие |
+|---|---|---|
+| EnableRoomStructureCulling | true | Скрывает дальние статичные меши стен, полов, потолков, настилов и труб, если через цепочку проёмов DunGen нет прямого обзора. |
+| DeduplicateSharedMaterials | true | До объединения статических мешей ищет одинаковые копии HDRP/Lit с суффиксом (Instance) у конструкций с одним материалом без MaterialPropertyBlock. Сравнивает имя, шейдер, проходы, ключевые слова, очередь, текстуры, их смещение и масштаб, цвета и числовые свойства. |
+| LowerDecorativeColliderThreshold | true | При активном CeilingMeshColliderCleanup включает порог 3,2 м от начала тайла и верхнюю декоративную отделку стен. При false остаются потолочные элементы выше 4,5 м. |
+| ShowBoundVerdict | true | В F10 сравнивает время главного потока и GPU. Метки [CPU BOUND] и [GPU BOUND] указывают большее время. При равенстве выводится [MIXED], без данных — [NO TIMING]. Ожидание синхронизации кадров может входить во время CPU. |
+
+Отсечение использует запас в 1 м сверх дистанции 42 м, пересчитывается при смещении на 0,5 м и учитывает все направления взгляда. Двери считаются открытыми. Проверка ограничивает обзор только через стандартные NormalDoor и HallwayConnector. Отсечение восстанавливает меши при выходе, смене камеры и использовании консоли. Коллайдеры и навигация от него не зависят. Для нестандартных карт с окнами между тайлами или дополнительными камерами можно отключить EnableRoomStructureCulling. Если высота пола отличается от начала тайла, отключите очистку коллайдеров через Custom.
+
 
 ## Настройки 1.4.0
 
