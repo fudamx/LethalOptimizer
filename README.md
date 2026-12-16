@@ -1,12 +1,12 @@
-# LethalOptimizer 1.5.0
+# LethalOptimizer 1.6.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.5.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.6.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
 Клиентский мод для Lethal Company с BepInEx 5. Скопируйте только `LethalOptimizer.dll` в `BepInEx/plugins` и перезапустите игру. LethalTrauma и MCP для работы не нужны.
 
-**F10** открывает и скрывает панель. Средний FPS и время кадра обновляются каждые полсекунды. P95 охватывает последние 240 кадров или меньше после открытия. Если FrameTimingManager не отдаёт данные, панель усредняет доступные счётчики Main Thread и GPU Frame Time за полсекунды. При отсутствии измерений выводится unavailable. Строка Script CPU показывает три самые дорогие из отслеживаемых групп по времени на кадр во всей активной сцене. Открытие F10 временно подключает измерение методов через Harmony, что может вызвать короткую паузу. Для сравнения FPS закройте панель. Цветная строка даёт предположение по таймингам, сборкам мусора и количеству объектов. Она не измеряет стоимость каждого эффекта. Видимость учитывает все камеры Unity.
+**F10** открывает и скрывает панель. Средний FPS и время кадра обновляются каждые 0,2 с, при отключении OptimizeCanvasRebuilds каждые 0,5 с. P95 охватывает последние 240 кадров или меньше после открытия. Если FrameTimingManager не отдаёт данные, панель усредняет доступные счётчики Main Thread и GPU Frame Time за интервал обновления. При отсутствии измерений выводится unavailable. Строка Script CPU показывает три самые дорогие из отслеживаемых групп по времени на кадр во всей активной сцене. Открытие F10 временно подключает измерение методов через Harmony, что может вызвать короткую паузу. Для сравнения FPS закройте панель. Цветная строка даёт предположение по таймингам, сборкам мусора и количеству объектов. Она не измеряет стоимость каждого эффекта. Видимость учитывает все камеры Unity.
 
 После запуска откройте `BepInEx/config/fudamx.lethaloptimizer.cfg`. Меняйте параметры при закрытой игре или через совместимый менеджер конфигурации.
 
@@ -19,6 +19,20 @@
 | Cleanup | true | Выгружать неиспользуемые ресурсы при возврате на орбиту / Unload unused assets on return to orbit |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Настройки 1.6.0
+
+В секции `[PlayerLoop]` каждый переключатель работает независимо от пресета. Balanced сохраняет SSAO. Для сравнения версий закрывайте F10.
+
+| Ключ | По умолчанию | Действие |
+|---|---|---|
+| DisableSmallPropShadows | false | Отключает тени мелкого декора с диагональю габаритов менее 1,8 м и настенной отделки за 28 м. Исключает основные стены, двери, полы, игроков, врагов и статические пакеты. На тестовой сцене отключение теней увеличило число вызовов отрисовки. |
+| CullDistantSkinnedMeshes | true | Скрывает невидимые SkinnedMeshRenderer за 45 м, если они снаружи комплекса или вне прямого обзора через проёмы. Локальный игрок исключён. Возвращает рендер при смене зоны, приближении или использовании консоли. |
+| OptimizeFacilityAnimators | true | Приостанавливает завершённые незацикленные анимации стандартных светильников, дверей и подходящих клапанов, если все живые игроки дальше 25 м. Проверяет изменение параметров дверей и питания, а также приближение игроков. Сохраняет состояние контроллера. |
+| OptimizeCanvasRebuilds | true | Обновляет F10 до 5 раз в секунду, часы, вес и необязательную панель показателей LethalTrauma до 10 раз в секунду. Очищение поля проходит сразу. Отключает GraphicRaycaster на двух известных неинтерактивных экранах без обработчиков событий. |
+
+Настройки применяются к текущему раунду. При конфликтах с модами, которые меняют аниматоры, параметры дверей или дополнительные камеры, отключите соответствующий флаг. Враги, боевые события, анимации игроков, прицел, выносливость и подсказки взаимодействия не входят в новую оптимизацию анимаций и интерфейса.
+
 
 ## Настройки 1.5.0
 
@@ -109,7 +123,7 @@ F10 shows hidden objects and materials changed by the instancing option. Actual 
 
 Client-side Lethal Company plugin for BepInEx 5. Copy only `LethalOptimizer.dll` to `BepInEx/plugins` and restart. No LethalTrauma or MCP dependency. Edit `BepInEx/config/fudamx.lethaloptimizer.cfg` after first launch with the game closed or use a compatible config manager.
 
-Press **F10** for half-second FPS, mean frame time, rolling P95 (up to 240 frames), latest Unity CPU main/GPU timings, scene counts and memory. Unity ProfilerRecorder supplies fallback main-thread and GPU timings. Missing readings appear as unavailable. The top three sampled script groups are scene-wide inclusive CPU times. Opening the panel installs temporary Harmony probes and can cause a hitch. Close it for FPS benchmarking. The highlighted guess uses thresholds and cannot attribute actual frame cost. Renderer visibility includes other cameras. Counters refresh twice a second from cached inventories. Dynamic object types refresh on separate schedules. Room props and lights are indexed at landing. Inventory scans and text refreshes allocate memory. Hidden HUD skips sampling and rendering.
+Press **F10** for FPS at up to 5 Hz, mean frame time, rolling P95 (up to 240 frames), latest Unity CPU main/GPU timings, scene counts and memory. Unity ProfilerRecorder supplies fallback main-thread and GPU timings. Missing readings appear as unavailable. The top three sampled script groups are scene-wide inclusive CPU times. Opening the panel installs temporary Harmony probes and can cause a hitch. Close it for FPS benchmarking. The highlighted guess uses thresholds and cannot attribute actual frame cost. Renderer visibility includes other cameras. Counters refresh twice a second from cached inventories. Dynamic object types refresh on separate schedules. Room props and lights are indexed at landing. Inventory scans and text refreshes allocate memory. Hidden HUD skips sampling and rendering.
 
 Facility shadows switch back on 3 m inside the cutoff. Visible transitions remain possible. Physics sleep preserves game update scripts and normal collision wake-up. Cleanup uses Unity's unused asset sweep without forcibly destroying resources owned by other plugins. Performance varies by scene.
 

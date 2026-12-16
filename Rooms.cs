@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V150;
+namespace LethalOptimizer.V160;
 
 public sealed partial class Plugin
 {
@@ -13,7 +13,7 @@ public sealed partial class Plugin
     {
         public Renderer Mesh;
         public Bounds Bounds;
-        public bool Hide, Shadow, Hidden, ShadowOff;
+        public bool Hide, Shadow, Hidden, ShadowOff, Trim;
     }
     readonly List<Detail> details = new();
     readonly List<Material> materials = new();
@@ -88,8 +88,11 @@ public sealed partial class Plugin
             if(sq<=0) continue;
             bool small=sq<=2.25f;
             bool hide=clutter.Value && r.gameObject.layer==0 && (small || (pipe && sq<=81f));
-            bool shadow=interior.Value && small && r.shadowCastingMode!=ShadowCastingMode.Off;
-            if(hide || shadow) details.Add(new Detail{Mesh=r,Bounds=b,Hide=hide,Shadow=shadow});
+            bool trim;
+            bool prop=PropShadow(r,sq,out trim);
+            if(prop && !trim) Shadow(r,true);
+            bool shadow=trim || interior.Value && small && r.shadowCastingMode!=ShadowCastingMode.Off;
+            if(hide || shadow) details.Add(new Detail{Mesh=r,Bounds=b,Hide=hide,Shadow=shadow,Trim=trim});
         }
         scratch.Clear(); materials.Clear();
         foreach(var step in FinishTile(tile)) yield return step;
@@ -129,7 +132,7 @@ public sealed partial class Plugin
             var d=details[detailIndex];
             float sq=d.Bounds.SqrDistance(lastEye);
             bool hide=d.Hide && lastInside && Policy.Hide(sq,detailCutoff,d.Hidden);
-            bool noShadow=d.Shadow && Policy.Cull(sq,shadowCutoff,d.ShadowOff);
+            bool noShadow=d.Shadow && Policy.Cull(sq,d.Trim?28:shadowCutoff,d.ShadowOff);
             if((d.Hidden==hide && d.ShadowOff==noShadow) || !d.Mesh) continue;
             if(hide!=d.Hidden && (!hide || !d.Mesh.forceRenderingOff))
             {

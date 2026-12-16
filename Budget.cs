@@ -4,7 +4,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.V150;
+namespace LethalOptimizer.V160;
 
 public sealed partial class Plugin
 {
@@ -35,7 +35,7 @@ public sealed partial class Plugin
         hz = Config.Bind("Distance","Hz",12,new ConfigDescription("Distant update frequency",new AcceptableValueRange<int>(10,15)));
         far = Config.Bind("Distance","Meters",45,new ConfigDescription("Update range",new AcceptableValueRange<int>(40,50)));
         effects = Config.Bind("Distance","EffectsMeters",38,new ConfigDescription("Visual range",new AcceptableValueRange<int>(35,40)));
-        hooks = new Harmony("fudamx.lo150.distance");
+        hooks = new Harmony("fudamx.lo160.distance");
         EngineHooks();
         foliage=Flag("SharedLeaves","Compare shared foliage assets without cloning materials.");
         try
@@ -98,7 +98,7 @@ public sealed partial class Plugin
         listener = round.audioListener ? round.audioListener.transform.position : camera.transform.position;
         var eye = camera.transform.position;
         int range = effects.Value;
-        foreach(var r in animated)
+        if(skins.Value) foreach(var r in animated)
         {
             if(!r) continue;
             if(!r.isVisible && Policy.Cull((eye-r.transform.position).sqrMagnitude,range,changedSkins.Contains(r)))

@@ -1,5 +1,8 @@
 using LethalOptimizer;
 var checks = new[] {
+    Policy.SmallProp(3.23f), !Policy.SmallProp(3.24f), !Policy.SmallProp(0),
+    Policy.Settled(false,1), !Policy.Settled(false,.9f), !Policy.Settled(true,3),
+    Policy.Distant(626,25), !Policy.Distant(625,25),
     Policy.Span(0)<.001f, Policy.Span(.5f)>.5f,
     Policy.Span(.5f)<.52f, Policy.Span(1)>1.414f,
     Policy.Span(.2f)<Policy.Span(.3f), Policy.Span(.9f)>.9f,

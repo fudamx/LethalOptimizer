@@ -6,7 +6,7 @@ using UnityEngine.Rendering.HighDefinition;
 using Unity.Netcode;
 using Tile=DunGen.Tile;
 
-namespace LethalOptimizer.V150;
+namespace LethalOptimizer.V160;
 public sealed partial class Plugin
 {
     ConfigEntry<Preset> preset;
@@ -109,6 +109,8 @@ public sealed partial class Plugin
     }
     void LateUpdate()
     {
+        WakeChanged();
+        clockText.Flush(); weightText.Flush();
         if(landed && round && master.Value && structure.Value) TraceRooms(round.activeCamera);
         if(monitors==null) return;
         foreach(var m in monitors)
@@ -165,6 +167,8 @@ public sealed partial class Plugin
         if(!cam) return;
         bool inside=Inside(cam),idle=Idle();
         FogBudget(cam,inside);
+        SkinTick(cam,inside && idle);
+        FixtureTick(cam,inside);
         if(Use(sync) && Physics.autoSyncTransforms) { changedSync=true; Physics.autoSyncTransforms=false; }
         MonitorSleep(idle);
         var eye=cam.transform.position;

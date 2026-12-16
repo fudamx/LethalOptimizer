@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Profiling;
 
-namespace LethalOptimizer.V150;
+namespace LethalOptimizer.V160;
 
 public sealed partial class Plugin
 {
@@ -24,6 +24,8 @@ public sealed partial class Plugin
             var canvas = panel.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 32000;
+            canvas.pixelPerfect=false;
+            if(canvas.TryGetComponent<GraphicRaycaster>(out var ray)) ray.enabled=false;
             var box = new GameObject("Background",typeof(Image)).GetComponent<Image>();
             box.transform.SetParent(panel.transform,false);
             box.color = new Color(.02f,.03f,.05f,.89f);
@@ -36,6 +38,7 @@ public sealed partial class Plugin
             label.rectTransform.sizeDelta = new Vector2(554,224);
             label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             label.fontSize = 16;
+            label.raycastTarget=box.raycastTarget=false;
             label.supportRichText = true;
         }
         else panel.SetActive(!panel.activeSelf);
@@ -57,7 +60,7 @@ public sealed partial class Plugin
         count = Mathf.Min(count+1,history.Length);
         elapsed += dt;
         frames++;
-        if(elapsed < .5f) return;
+        if(elapsed < (canvasGuard.Value ? .2f : .5f)) return;
         float fps = frames/elapsed;
         string top = Ranking(frames);
         frames = 0; elapsed = 0;
