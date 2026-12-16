@@ -1,0 +1,95 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.Profiling;
+
+namespace LethalOptimizer.Runtime;
+
+public sealed partial class Plugin
+{
+    GameObject panel;
+    Text label;
+    readonly float[] history = new float[240], sorted = new float[240];
+    readonly FrameTiming[] timing = new FrameTiming[1];
+    int count, index, collections, frames;
+    float elapsed;
+    void Toggle()
+    {
+        if(!panel)
+        {
+            panel = new GameObject("LethalOptimizer HUD",typeof(Canvas));
+            DontDestroyOnLoad(panel);
+            var canvas = panel.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 32000;
+            var box = new GameObject("Background",typeof(Image)).GetComponent<Image>();
+            box.transform.SetParent(panel.transform,false);
+            box.color = new Color(.02f,.03f,.05f,.89f);
+            var rect = box.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+            rect.anchoredPosition = new Vector2(16,-16);
+            rect.sizeDelta = new Vector2(510,188);
+            label = new GameObject("Metrics",typeof(Text)).GetComponent<Text>();
+            label.transform.SetParent(rect,false);
+            label.rectTransform.sizeDelta = new Vector2(484,172);
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.fontSize = 17;
+            label.supportRichText = true;
+        }
+        else panel.SetActive(!panel.activeSelf);
+        if(panel.activeSelf) refresh = 0;
+        count = index = frames = 0; elapsed = 0;
+        collections = GC.CollectionCount(0);
+    }
+
+    void Sample()
+    {
+        FrameTimingManager.CaptureFrameTimings();
+        float dt = Time.unscaledDeltaTime;
+        history[index] = dt*1000;
+        index = (index+1)%history.Length;
+        count = Mathf.Min(count+1,history.Length);
+        elapsed += dt;
+        frames++;
+        if(elapsed < .5f) return;
+        float fps = frames/elapsed;
+        frames = 0; elapsed = 0;
+        Array.Copy(history,sorted,count);
+        Array.Sort(sorted,0,count);
+        float p95 = sorted[Mathf.CeilToInt(.95f*count)-1];
+        bool valid = FrameTimingManager.GetLatestTimings(1,timing)>0;
+        double cpu = valid ? timing[0].cpuMainThreadFrameTime : 0;
+        double gpu = valid ? timing[0].gpuFrameTime : 0;
+        int visible=0, shadow=0, off=0, decal=0, awake=0, ai=0;
+        foreach(var l in allLights) if(l && l.isActiveAndEnabled && l.bakingOutput.lightmapBakeType != LightmapBakeType.Baked)
+        {
+            if(l.shadows != LightShadows.None) shadow++;
+            else if(lights.ContainsKey(l)) off++;
+        }
+        foreach(var r in renderers) if(r && r.isVisible && (r is MeshRenderer || r is SkinnedMeshRenderer)) visible++;
+        foreach(var d in projectors) if(d && d.isActiveAndEnabled) decal++;
+        foreach(var b in bodies) if(b.body && !b.body.isKinematic && !b.body.IsSleeping()) awake++;
+        foreach(var e in enemies) if(e && e.isActiveAndEnabled && !e.isEnemyDead) ai++;
+        int gc = GC.CollectionCount(0);
+        int delta = gc-collections;
+        collections = gc;
+        string guess = cpu<=0 || gpu<=0 ? "timings unavailable" :
+            gpu > cpu*1.1 ? "GPU" : cpu > gpu*1.1 ? "CPU main" : "mixed / frame cap";
+        if(delta>0 && p95>25) guess = "possible GC spike";
+        else if(guess=="GPU" || guess=="timings unavailable")
+        {
+            if(decal>=150 && decal/150f>shadow/12f) guess = $"check decals ({decal})";
+            else if(shadow>=12) guess = $"check shadow lights ({shadow})";
+        }
+        if((guess=="CPU main" || guess=="timings unavailable") && awake>=80) guess = $"check physics ({awake})";
+        string color = fps<40 ? "#ff725e" : "#ffd459";
+        label.text = $"<b>LETHAL OPTIMIZER   /   {(master.Value?"ON":"OFF")}     {fps:F1} FPS</b>\n"+
+            $"Frame {1000/fps:F2} ms     P95 {p95:F2} ms\n"+
+            $"CPU main {Ms(cpu)}     GPU {Ms(gpu)}\n"+
+            $"Shadow lights {shadow}    Culled {off}    Decals {decal}\n"+
+            $"Visible meshes {visible}    Awake {awake}    AI {ai}\n"+
+            $"Mono {Profiler.GetMonoUsedSizeLong()>>20} MB   Unity {Profiler.GetTotalAllocatedMemoryLong()>>20} MB   GC +{delta}\n"+
+            $"<color={color}><b>BOTTLENECK?   {guess}</b></color>";
+    }
+    static string Ms(double value) => value>0 ? $"{value:F2} ms" : "n/a";
+}

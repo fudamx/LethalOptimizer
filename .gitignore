@@ -1,0 +1,14 @@
+bin/
+obj/
+*.dll
+*.pdb
+*.cfg
+*.user
+*.log
+.env*
+.vs/
+.idea/
+.vscode/
+BepInEx/
+*_Data/
+.serena/
