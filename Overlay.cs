@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Profiling;
 
-namespace LethalOptimizer.Runtime;
+namespace LethalOptimizer.Release110;
 
 public sealed partial class Plugin
 {
@@ -13,6 +13,8 @@ public sealed partial class Plugin
     readonly FrameTiming[] timing = new FrameTiming[1];
     int count, index, collections, frames;
     float elapsed;
+    long cpuSum,gpuSum;
+    int cpuSamples,gpuSamples;
     void Toggle()
     {
         if(!panel)
@@ -28,23 +30,27 @@ public sealed partial class Plugin
             var rect = box.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
             rect.anchoredPosition = new Vector2(16,-16);
-            rect.sizeDelta = new Vector2(510,188);
+            rect.sizeDelta = new Vector2(580,240);
             label = new GameObject("Metrics",typeof(Text)).GetComponent<Text>();
             label.transform.SetParent(rect,false);
-            label.rectTransform.sizeDelta = new Vector2(484,172);
+            label.rectTransform.sizeDelta = new Vector2(554,224);
             label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.fontSize = 17;
+            label.fontSize = 16;
             label.supportRichText = true;
         }
         else panel.SetActive(!panel.activeSelf);
-        if(panel.activeSelf) refresh = 0;
+        if(panel.activeSelf) { refresh = 0; StartSampling(); }
+        else StopSampling();
         count = index = frames = 0; elapsed = 0;
+        cpuSum=gpuSum=cpuSamples=gpuSamples=0;
         collections = GC.CollectionCount(0);
     }
 
     void Sample()
     {
         FrameTimingManager.CaptureFrameTimings();
+        if(mainTime.Valid && mainTime.LastValue>0) { cpuSum+=mainTime.LastValue; cpuSamples++; }
+        if(gpuTime.Valid && gpuTime.LastValue>0) { gpuSum+=gpuTime.LastValue; gpuSamples++; }
         float dt = Time.unscaledDeltaTime;
         history[index] = dt*1000;
         index = (index+1)%history.Length;
@@ -53,6 +59,7 @@ public sealed partial class Plugin
         frames++;
         if(elapsed < .5f) return;
         float fps = frames/elapsed;
+        string top = Ranking(frames);
         frames = 0; elapsed = 0;
         Array.Copy(history,sorted,count);
         Array.Sort(sorted,0,count);
@@ -60,6 +67,9 @@ public sealed partial class Plugin
         bool valid = FrameTimingManager.GetLatestTimings(1,timing)>0;
         double cpu = valid ? timing[0].cpuMainThreadFrameTime : 0;
         double gpu = valid ? timing[0].gpuFrameTime : 0;
+        if(cpu<=0 && cpuSamples>0) cpu=cpuSum/1e6/cpuSamples;
+        if(gpu<=0 && gpuSamples>0) gpu=gpuSum/1e6/gpuSamples;
+        cpuSum=gpuSum=cpuSamples=gpuSamples=0;
         int visible=0, shadow=0, off=0, decal=0, awake=0, ai=0;
         foreach(var l in allLights) if(l && l.isActiveAndEnabled && l.bakingOutput.lightmapBakeType != LightmapBakeType.Baked)
         {
@@ -85,11 +95,13 @@ public sealed partial class Plugin
         string color = fps<40 ? "#ff725e" : "#ffd459";
         label.text = $"<b>LETHAL OPTIMIZER   /   {(master.Value?"ON":"OFF")}     {fps:F1} FPS</b>\n"+
             $"Frame {1000/fps:F2} ms     P95 {p95:F2} ms\n"+
-            $"CPU main {Ms(cpu)}     GPU {Ms(gpu)}\n"+
+            $"CPU main {Ms(cpu)}     GPU {Ms(gpu)}   Draws {(drawCalls.Valid ? drawCalls.LastValue : 0)}\n"+
             $"Shadow lights {shadow}    Culled {off}    Decals {decal}\n"+
             $"Visible meshes {visible}    Awake {awake}    AI {ai}\n"+
             $"Mono {Profiler.GetMonoUsedSizeLong()>>20} MB   Unity {Profiler.GetTotalAllocatedMemoryLong()>>20} MB   GC +{delta}\n"+
+            $"Script CPU (ms/frame)   {top}\n"+
+            $"Fog lights skipped {muted.Count}    Skinning {changedSkins.Count}    FX paused {paused.Count}\n"+
             $"<color={color}><b>BOTTLENECK?   {guess}</b></color>";
     }
-    static string Ms(double value) => value>0 ? $"{value:F2} ms" : "n/a";
+    static string Ms(double value) => value>0 ? $"{value:F2} ms" : "unavailable";
 }

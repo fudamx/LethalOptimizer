@@ -1,5 +1,7 @@
 using LethalOptimizer;
 var checks = new[] {
+    Policy.Interval(0)==.1f, Policy.Interval(12)==1f/12, Policy.Interval(99)==1f/15,
+    Policy.Cull(1445,38,false), !Policy.Cull(1225,38,true),
     !Policy.Cull(1600,40,false), Policy.Cull(1601,40,false),
     Policy.Cull(1444,40,true), !Policy.Cull(1369,40,true),
     !Policy.Cull(1225,-1,false), Policy.Cull(2026,999,false),

@@ -7,9 +7,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.Runtime;
+namespace LethalOptimizer.Release110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.0.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.1.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, clean, decals;
@@ -43,6 +43,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         distance = Config.Bind("Optimization","ShadowMeters",40,new ConfigDescription("Outer cutoff",new AcceptableValueRange<int>(Policy.MinDistance,Policy.MaxDistance)));
         fade = Config.Bind("Optimization","DecalMeters",25,new ConfigDescription("Maximum draw distance",new AcceptableValueRange<int>(Policy.MinDecal,Policy.MaxDecal)));
         key = Config.Bind("Overlay","Key",Key.F10,"Unity Input System key");
+        InitializeBudget();
         Config.SettingChanged += Changed;
     }
     void Changed(object sender, SettingChangedEventArgs args) => ResetCache();
@@ -93,6 +94,7 @@ public sealed partial class Plugin : BaseUnityPlugin
             var corpse = b.GetComponentInParent<DeadBodyInfo>();
             if(corpse || (item && item.itemProperties && item.itemProperties.isScrap)) bodies.Add((b,item,corpse));
         }
+        ScanEffects();
         refresh = Time.unscaledTime + 10;
     }
 
@@ -118,6 +120,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void Optimize(Camera cam)
     {
         applied = true;
+        ApplyEffects(cam);
         if(interior.Value && cam)
         {
             var eye = cam.transform.position;
@@ -171,6 +174,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         foreach(var p in lights) if(p.Key && p.Key.shadows == LightShadows.None) p.Key.shadows = p.Value;
         foreach(var p in meshes) if(p.Key && p.Key.shadowCastingMode == ShadowCastingMode.Off) p.Key.shadowCastingMode = p.Value;
         foreach(var p in marks) if(p.Key) { p.Key.drawDistance = p.Value.distance; p.Key.fadeScale = p.Value.fade; }
+        RestoreEffects();
         lights.Clear(); meshes.Clear(); marks.Clear(); resting.Clear();
         indoor.Clear(); props.Clear(); loot.Clear(); bodies.Clear();
         renderers = System.Array.Empty<Renderer>(); enemies = System.Array.Empty<EnemyAI>();
@@ -212,6 +216,9 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
     void OnDestroy()
     {
+        StopSampling();
+        hooks?.UnpatchSelf();
+        current = null;
         Config.SettingChanged -= Changed;
         ResetCache();
         if(panel) Destroy(panel);
