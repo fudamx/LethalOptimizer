@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using Unity.Netcode;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V160;
+namespace LethalOptimizer.V170;
 
 public sealed partial class Plugin
 {
@@ -148,7 +148,7 @@ public sealed partial class Plugin
     }
 
     readonly Dictionary<string,List<Material>> originals=new();
-    readonly List<(MeshRenderer renderer,Material old,Material shared)> replacements=new();
+    readonly List<(Tile tile,MeshRenderer renderer,Material old,Material shared)> replacements=new();
     static bool SameMaterial(Material a,Material b)
     {
         if(a.shader!=b.shader || a.renderQueue!=b.renderQueue || a.enableInstancing!=b.enableInstancing ||
@@ -183,6 +183,19 @@ public sealed partial class Plugin
         return true;
     }
 
+    static bool DungeonMesh(Tile tile, MeshRenderer r)
+    {
+        if(!tile || !r || r.GetComponentInParent<Tile>(true)!=tile ||
+           r.GetComponentInParent<GameNetcodeStuff.PlayerControllerB>(true) ||
+           r.GetComponentInParent<DeadBodyInfo>(true) ||
+           r.GetComponentInParent<SkinnedMeshRenderer>(true) ||
+           r.GetComponentInParent<Animator>(true) || r.GetComponentInParent<Rigidbody>(true) ||
+           r.GetComponentInParent<NetworkObject>(true)) return false;
+        for(var t=r.transform;t && t!=tile.transform.parent;t=t.parent)
+            if(!Presets.DungeonAsset(t.name)) return false;
+        return true;
+    }
+
     void PreparePart(Tile tile,MeshRenderer r)
     {
         if(!r.enabled || r.GetComponentInParent<NetworkObject>() ||
@@ -196,7 +209,7 @@ public sealed partial class Plugin
             c.Parts.Add(r);
             c.Area.Encapsulate(r.bounds);
         }
-        if(!dedup.Value || r.isPartOfStaticBatch || materials.Count!=1 || r.HasPropertyBlock()) return;
+        if(!dedup.Value || !r.gameObject.isStatic || r.isPartOfStaticBatch || materials.Count!=1 || r.HasPropertyBlock()) return;
         var m=materials[0];
         if(!m.shader || m.shader.name!="HDRP/Lit" || m.renderQueue>2500) return;
         const string suffix=" (Instance)";
@@ -213,7 +226,7 @@ public sealed partial class Plugin
             else if(original && SameMaterial(m,original))
             {
                 r.sharedMaterial=original;
-                replacements.Add((r,m,original));
+                replacements.Add((tile,r,m,original));
                 return;
             }
         candidates.Add(m);
@@ -223,7 +236,7 @@ public sealed partial class Plugin
     {
         ShowAll();
         foreach(var p in replacements)
-            if(p.renderer && p.old && p.renderer.sharedMaterial==p.shared) p.renderer.sharedMaterial=p.old;
+            if(DungeonMesh(p.tile,p.renderer) && p.old && p.shared && Presets.DungeonAsset(p.old.name) && Presets.DungeonAsset(p.shared.name) && p.renderer.sharedMaterial==p.shared) p.renderer.sharedMaterial=p.old;
         replacements.Clear();
         originals.Clear();
         cells.Clear();

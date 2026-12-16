@@ -5,7 +5,7 @@ using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Clock = System.Diagnostics.Stopwatch;
 
-namespace LethalOptimizer.V160;
+namespace LethalOptimizer.V170;
 
 public sealed partial class Plugin
 {
@@ -134,7 +134,7 @@ public sealed partial class Plugin
                 }
                 else if(c is Animator anim && master.Value && landed) TrackFixture(anim);
                 else if(c is AudioReverbFilter filter && filter.GetComponent<AudioSource>() && !filter.GetComponentInParent<GameNetcodeStuff.PlayerControllerB>() && !filters.Contains(filter)) filters.Add(filter);
-                else if(c is Light light && show) foundLights.Add(light);
+                else if(c is Light light && (show || budgetLights.Value)) foundLights.Add(light);
                 else if(c is EnemyAI enemy && show) foundEnemies.Add(enemy);
                 else if(c is HDAdditionalLightData hd && volume.Value) foundHdr.Add(hd);
                 else if(c is DecalProjector d)
@@ -159,9 +159,9 @@ public sealed partial class Plugin
                 }
             }
         }
+        if(show || budgetLights.Value) { allLights=foundLights.ToArray(); yield return 0; }
         if(show)
         {
-            allLights=foundLights.ToArray(); yield return 0;
             renderers=foundMeshes.ToArray(); yield return 0;
             enemies=foundEnemies.ToArray();
         }

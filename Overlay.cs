@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Profiling;
 
-namespace LethalOptimizer.V160;
+namespace LethalOptimizer.V170;
 
 public sealed partial class Plugin
 {

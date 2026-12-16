@@ -3,7 +3,7 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
 
-namespace LethalOptimizer.V160;
+namespace LethalOptimizer.V170;
 public sealed partial class Plugin
 {
     readonly Dictionary<(Transform,string),Transform> boneCache=new();
@@ -40,12 +40,42 @@ public sealed partial class Plugin
             last=text; stamp=now; return true;
         }
     }
+    // TraumaWorld.Extract copies the current suit, including the temporary stain
+    // overlay. SuitAlbedo.Close destroys that overlay and its composite texture.
+    // Hand only the detached suit slots back to the original before that happens.
+    static void ReleaseSuit(Material ___surface, Material ___original)
+    {
+        if(!___surface || !___original || ___surface==___original) return;
+        foreach(var part in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+        {
+            if(!part || !Presets.DetachedSuit(part.name)) continue;
+            var slots=part.sharedMaterials;
+            bool changed=false;
+            for(int i=0;i<slots.Length;i++)
+                if(slots[i]==___surface)
+                {
+                    slots[i]=___original;
+                    changed=true;
+                }
+            if(changed) part.sharedMaterials=slots;
+        }
+    }
+
     void EngineHooks()
     {
         try
         {
             hooks.Patch(AccessTools.Method(typeof(Debug),"Log",new[]{typeof(object)}),prefix:new HarmonyMethod(typeof(Plugin),nameof(LogOnce)));
             hooks.Patch(AccessTools.PropertySetter(typeof(TMPro.TMP_Text),"text"),prefix:new HarmonyMethod(typeof(Plugin),nameof(TextChanged)));
+        }
+        catch(System.Exception e){ Logger.LogWarning(e.Message); }
+        try
+        {
+            var suit=AccessTools.TypeByName("LethalTrauma.SuitAlbedo");
+            if(suit!=null && AccessTools.Field(suit,"surface")?.FieldType==typeof(Material) &&
+               AccessTools.Field(suit,"original")?.FieldType==typeof(Material) &&
+               AccessTools.Method(suit,"Close",System.Type.EmptyTypes) is { } close)
+                hooks.Patch(close,prefix:new HarmonyMethod(typeof(Plugin),nameof(ReleaseSuit)));
         }
         catch(System.Exception e){ Logger.LogWarning(e.Message); }
         var rig=AccessTools.TypeByName("LethalTrauma.Rig");

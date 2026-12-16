@@ -7,12 +7,12 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V160;
+namespace LethalOptimizer.V170;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.6.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.7.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
-    ConfigEntry<bool> master, interior, scrap, sleep, clean, decals;
+    ConfigEntry<bool> master, interior, scrap, sleep, decals;
     ConfigEntry<int> distance, fade;
     ConfigEntry<Key> key;
     readonly Dictionary<Light,LightShadows> lights = new();
@@ -28,7 +28,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     Renderer[] renderers = {};
     EnemyAI[] enemies = {};
     float next, refresh;
-    bool landed, pending, applied;
+    bool landed, applied;
     StartOfRound round;
 
     void Awake()
@@ -38,7 +38,6 @@ public sealed partial class Plugin : BaseUnityPlugin
         interior = Flag("Interior","Cull distant facility shadows.");
         scrap = Flag("Scrap","Suppress small dropped scrap shadows.");
         sleep = Flag("Sleep","Sleep settled dynamic bodies.");
-        clean = Flag("Cleanup","Unload unused assets once on return to orbit.");
         decals = Flag("Decals","Limit decal draw distance.");
         distance = Config.Bind("Optimization","ShadowMeters",40,new ConfigDescription("Outer cutoff",new AcceptableValueRange<int>(Policy.MinDistance,Policy.MaxDistance)));
         fade = Config.Bind("Optimization","DecalMeters",25,new ConfigDescription("Maximum draw distance",new AcceptableValueRange<int>(Policy.MinDecal,Policy.MaxDecal)));
@@ -46,10 +45,19 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitRegistration();
         InitEngine(); InitStructure(); InitLoop();
         InitGraphics();
+        InitRendering();
         InitializeBudget();
         Config.SettingChanged += Changed;
     }
-    void Changed(object sender, SettingChangedEventArgs args) => ResetCache();
+    void Changed(object sender, SettingChangedEventArgs args)
+    {
+        if(args.ChangedSetting.Definition.Section=="Resolution")
+        {
+            scaleFailed=false;
+            nextScale=0;
+        }
+        else ResetCache();
+    }
 
     static T[] Find<T>() where T: Object => Object.FindObjectsByType<T>(FindObjectsSortMode.None);
     int phase;
@@ -81,7 +89,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     {
         applied = true;
         if(phase==0) { ApplyEffects(cam); EngineTick(cam); return; }
-        if(phase==1 && interior.Value && cam)
+        if(phase==1 && interior.Value && cam && !budgetLights.Value)
         {
             var eye = cam.transform.position;
             int range = distance.Value;
@@ -125,6 +133,11 @@ public sealed partial class Plugin : BaseUnityPlugin
         foreach(var p in lights) if(p.Key && p.Key.shadows == LightShadows.None) p.Key.shadows = p.Value;
         foreach(var p in meshes) if(p.Key && p.Key.shadowCastingMode == ShadowCastingMode.Off) p.Key.shadowCastingMode = p.Value;
         foreach(var p in marks) if(p.Key) { p.Key.drawDistance = p.Value.distance; p.Key.fadeScale = p.Value.fade; }
+        ClearBudget();
+        ClearPoses();
+        RestoreScale();
+        nextScale=nextBudget=nextEnemies=0;
+        scaleFailed=false;
         RestoreLoop();
         ClearStructure();
         RestoreEngine();
@@ -142,9 +155,16 @@ public sealed partial class Plugin : BaseUnityPlugin
     {
         if(Keyboard.current != null && key.Value != Key.None && Keyboard.current[key.Value].wasPressedThisFrame) Toggle();
         if(panel && panel.activeSelf) Sample();
+        if(Time.unscaledTime>=nextScale)
+        {
+            nextScale=Time.unscaledTime+.2f;
+            ScaleView(master.Value && round ? round.activeCamera : null);
+        }
         if(landed && round && master.Value)
         {
             var cam=round.activeCamera;
+            RenderTick(cam);
+            AnimatePoses(cam);
             if(sweeping || Time.unscaledTime>=tick)
                 ProcessRooms(cam);
             if(Time.unscaledTime>=tick)
@@ -162,22 +182,17 @@ public sealed partial class Plugin : BaseUnityPlugin
         if(!s || round != s)
         {
             if(round != s || applied) ResetCache();
-            round = s; landed = pending = false;
+            round = s; landed = false;
             if(!s) return;
         }
         if(s.shipHasLanded && !s.inShipPhase)
         {
             if(!landed) ResetCache();
-            landed = true; pending = false;
+            landed = true;
         }
         else if(landed)
         {
-            ResetCache(); pending = true; landed = false;
-        }
-        if(pending && s.inShipPhase && !s.shipHasLanded)
-        {
-            pending = false;
-            if(master.Value && clean.Value) Resources.UnloadUnusedAssets();
+            ResetCache(); landed = false;
         }
         if(!master.Value && applied) ResetCache();
     }

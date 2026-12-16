@@ -1,6 +1,6 @@
-# LethalOptimizer 1.6.1
+# LethalOptimizer 1.7.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.6.1/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.7.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -16,9 +16,38 @@
 | Interior, ShadowMeters | true, 40 | Тени света и мелких объектов в комнатах DunGen, 35–45 м / Facility shadow range, 35–45 m |
 | Scrap | true | Убирать тени мелкого лежащего лома / Suppress small dropped scrap shadows |
 | Sleep | true | Усыплять неподвижные физические тела через 2 с / Sleep still scrap and ragdoll bodies after 2 s |
-| Cleanup | true | Выгружать неиспользуемые ресурсы при возврате на орбиту / Unload unused assets on return to orbit |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Настройки 1.7.0
+
+В `BepInEx/config/fudamx.lethaloptimizer.cfg` масштаб сцены задаётся отдельно от пресета производительности.
+
+```ini
+[Resolution]
+ResolutionScalePreset = Native
+CustomRenderScale = 1.00
+```
+
+| ResolutionScalePreset | Масштаб по каждой оси | При исходных 860×520 |
+|---|---:|---:|
+| Native | 100% | 860×520 |
+| Low_60 | 60% | 516×312 |
+| Medium_75 | 75% | 645×390 |
+| High_125 | 125% | 1075×650 |
+| Ultra_150 | 150% | 1290×780 |
+| Custom | CustomRenderScale от 0.50 до 2.00 | при 1.10 получается 946×572 |
+
+Для слабой видеокарты попробуйте Medium_75. Для большей чёткости попробуйте High_125. После изменения через менеджер настроек или перезагрузки конфигурации мод меняет размеры существующей текстуры PlayerScreen игровой камеры. Размер окна и интерфейс остаются прежними. Native возвращает исходный размер текстуры, который может отличаться от разрешения монитора. Мод пропускает сторонние цели рендеринга с другим именем.
+
+| Раздел | Параметр | По умолчанию | Действие |
+|---|---|---|---|
+| Graphics | EnableShadowBudget | true | Внутри комплекса 5 раз в секунду выбирает источники теней по направлению света, пересечению области освещения с полем зрения и расстоянию. Остальные сохраняют освещение. На границе возможна смена теней. |
+| Graphics | MaxActiveShadowLights | 6 | Для Balanced и Custom от 0 до 64. Ноль убирает все управляемые тени. В Performance лимит 4, в UltraFPS 2. |
+| Camera | DisableMotionVectors | false | Отключает MotionVectors и ObjectMotionVectors при неактивном Motion Blur внутри комплекса. В Performance и UltraFPS это происходит автоматически. |
+| CPU | ThrottleDistantEnemyAnimators | true | Через кадр обновляет простые циклические анимации врагов дальше 30 м за закрытой дверью. Исключает root motion, события и сложные состояния. |
+
+Дедупликация требует статический MeshRenderer внутри DunGen.Tile. Иерархии игроков, тел и SkinnedMeshRenderer, а также объекты и материалы LT_ исключены. Отдельное исправление для LethalTrauma возвращает исходный материал костюма отделённым конечностям и голове перед удалением временного материала пятен. Оно действует только на слоты, ссылающиеся на удаляемый экземпляр. После этого пятна на отделённой части могут исчезнуть. Старый параметр Cleanup больше не действует. При возвращении на орбиту мод не запускает глобальную выгрузку ресурсов. LT vitals и остальные панели LethalTrauma работают без ограничений частоты обновления.
 
 ## Настройки 1.6.1
 
@@ -122,6 +151,8 @@ F10 shows hidden objects and materials changed by the instancing option. Actual 
 Тени возвращаются на 3 м ближе порога. Резкие изменения всё ещё возможны. Мод сохраняет игровые скрипты подбора и сетевые обновления. Очистка использует Resources.UnloadUnusedAssets и не удаляет вручную ресурсы других модов. Выигрыш FPS зависит от сцены. Для сравнения переключайте Enabled при одинаковом положении камеры.
 
 ## English
+
+Version 1.7.0 limits facility shadow lights to 6 / 4 / 2 by preset. Set ResolutionScalePreset in [Resolution] to Native, Low_60, Medium_75, High_125, Ultra_150 or Custom (CustomRenderScale 0.50–2.00). This scales PlayerScreen independently of UI. Motion vectors can be skipped when motion blur is off. Detached LethalTrauma parts fall back to the original suit when their temporary stain material expires.
 
 Client-side Lethal Company plugin for BepInEx 5. Copy only `LethalOptimizer.dll` to `BepInEx/plugins` and restart. No LethalTrauma or MCP dependency. Edit `BepInEx/config/fudamx.lethaloptimizer.cfg` after first launch with the game closed or use a compatible config manager.
 

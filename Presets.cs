@@ -1,7 +1,34 @@
 namespace LethalOptimizer;
 public enum Preset { Balanced, Performance, UltraFPS, Custom }
+public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static bool DetachedSuit(string name) =>
+        name is "LT_LeftLeg" or "LT_RightLeg" or "LT_LeftArm" or "LT_RightArm" or "LT_Head";
+
+    internal static bool DungeonAsset(string name) =>
+        !string.IsNullOrEmpty(name) && name.IndexOf("LT_",System.StringComparison.OrdinalIgnoreCase)<0 &&
+        name.IndexOf("LethalTrauma",System.StringComparison.OrdinalIgnoreCase)<0;
+
+    internal static float Scale(ResolutionScalePreset mode,float custom) => mode switch
+    {
+        ResolutionScalePreset.Low_60 => .60f,
+        ResolutionScalePreset.Medium_75 => .75f,
+        ResolutionScalePreset.High_125 => 1.25f,
+        ResolutionScalePreset.Ultra_150 => 1.50f,
+        ResolutionScalePreset.Custom => float.IsNaN(custom)?1f:System.Math.Clamp(custom,.5f,2f),
+        _ => 1f
+    };
+    internal static int Pixels(int native,float scale,int limit) =>
+        System.Math.Clamp((int)System.Math.Round(native*(double)scale,System.MidpointRounding.AwayFromZero),1,limit);
+    internal static int ShadowLimit(Preset preset,int custom) => preset switch
+    {
+        Preset.Performance => 4,
+        Preset.UltraFPS => 2,
+        _ => System.Math.Clamp(custom,0,64)
+    };
+    internal static bool SkipMotion(Preset preset,bool manual,bool blur) =>
+        !blur && (manual || preset==Preset.Performance || preset==Preset.UltraFPS);
     internal static bool Resolve(Preset p,string key,bool manual) => p==Preset.Custom ? manual :
         key=="DisableSSAO" ? p==Preset.UltraFPS :
         key=="ReduceVolumetricFog" ? p!=Preset.Balanced : true;

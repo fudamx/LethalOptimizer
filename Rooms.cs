@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V160;
+namespace LethalOptimizer.V170;
 
 public sealed partial class Plugin
 {
@@ -67,8 +67,13 @@ public sealed partial class Plugin
             if(!r || !(r is MeshRenderer) || r.GetComponentInParent<GrabbableObject>() ||
                r.GetComponentInParent<EnemyAI>() || r.GetComponentInParent<Animator>() ||
                r.GetComponentInParent<Rigidbody>() || r.GetComponentInParent<DoorLock>()) continue;
-            Candidate((MeshRenderer)r);
+            if(!DungeonMesh(tile,(MeshRenderer)r)) continue;
             r.GetSharedMaterials(materials);
+            bool protectedAsset=false;
+            foreach(var material in materials)
+                if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }
+            if(protectedAsset) continue;
+            Candidate((MeshRenderer)r);
             bool pipe=false;
             foreach(var m in materials)
             {

@@ -6,7 +6,7 @@ using UnityEngine.Rendering.HighDefinition;
 using Unity.Netcode;
 using Tile=DunGen.Tile;
 
-namespace LethalOptimizer.V160;
+namespace LethalOptimizer.V170;
 public sealed partial class Plugin
 {
     ConfigEntry<Preset> preset;
@@ -176,6 +176,7 @@ public sealed partial class Plugin
         {
             var l=indoor[lightCursor++%indoor.Count];
             if(!l || l.type!=LightType.Point || l.range>12) continue;
+            if(budgetLights.Value && (limited.ContainsKey(l) || l.shadows!=LightShadows.None)) continue;
             bool off=Presets.Far((l.transform.position-eye).sqrMagnitude,dark.Contains(l));
             if(off && l.enabled) { dark.Add(l); l.enabled=false; }
             else if(!off && dark.Remove(l)) l.enabled=true;

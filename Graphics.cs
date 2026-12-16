@@ -2,7 +2,7 @@ using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.V160;
+namespace LethalOptimizer.V170;
 
 public sealed partial class Plugin
 {
@@ -61,7 +61,13 @@ public sealed partial class Plugin
     }
     void RestoreCamera()
     {
-        if(!view) return;
+        if(!view) { motionOff=false; return; }
+        if(motionOff)
+        {
+            SetMotion(FrameSettingsField.ObjectMotionVectors,false);
+            SetMotion(FrameSettingsField.MotionVectors,false);
+            motionOff=false;
+        }
         for(int i=0;i<passes.Length;i++)
         {
             if(!changedPass[i]) continue;
