@@ -7,6 +7,9 @@ internal static class Policy
     // Maximum chord distance from central direction to tangent on a sphere.
     internal static float Span(float ratio) =>
         (float)System.Math.Sqrt(2-2*System.Math.Sqrt(System.Math.Max(0,1-ratio*ratio)))+.0001f;
+    // The global TMP setter must pass through every other graphic, including identical text.
+    internal static bool VanillaStatus(object field,object clock,object weight) =>
+        field!=null && (ReferenceEquals(field,clock) || ReferenceEquals(field,weight));
     internal static bool SmallProp(float sq)=>sq>0 && sq<3.24f;
     internal static bool Settled(bool loop,float time)=>!loop && time>=1;
     internal static long Ticks(float ms,long frequency) => (long)(frequency*(double)System.Math.Clamp(ms,.1f,1f)/1000d);

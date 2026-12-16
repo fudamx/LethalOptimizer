@@ -133,7 +133,6 @@ public sealed partial class Plugin
                     if(r is SkinnedMeshRenderer sk && (skins.Value || distantSkins.Value)) foundSkins.Add(sk);
                 }
                 else if(c is Animator anim && master.Value && landed) TrackFixture(anim);
-                else if(c is UnityEngine.UI.GraphicRaycaster ray && master.Value && landed) TrackCanvas(ray);
                 else if(c is AudioReverbFilter filter && filter.GetComponent<AudioSource>() && !filter.GetComponentInParent<GameNetcodeStuff.PlayerControllerB>() && !filters.Contains(filter)) filters.Add(filter);
                 else if(c is Light light && show) foundLights.Add(light);
                 else if(c is EnemyAI enemy && show) foundEnemies.Add(enemy);

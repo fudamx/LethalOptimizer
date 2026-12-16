@@ -48,9 +48,6 @@ public sealed partial class Plugin
             hooks.Patch(AccessTools.PropertySetter(typeof(TMPro.TMP_Text),"text"),prefix:new HarmonyMethod(typeof(Plugin),nameof(TextChanged)));
         }
         catch(System.Exception e){ Logger.LogWarning(e.Message); }
-        var visor=AccessTools.TypeByName("LethalTrauma.Visor");
-        if(visor!=null && AccessTools.Method(visor,"Show")?.GetParameters().Length==4)
-            Hook(visor,"Show",nameof(VitalsRefresh));
         var rig=AccessTools.TypeByName("LethalTrauma.Rig");
         if(rig==null) return;
         foreach(var name in new[]{"Prone","LockMissing","CrawlPose","TrailLeg"})

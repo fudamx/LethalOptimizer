@@ -110,7 +110,7 @@ public sealed partial class Plugin
     void LateUpdate()
     {
         WakeChanged();
-        clockText.Flush(); weightText.Flush();
+        FlushStatus();
         if(landed && round && master.Value && structure.Value) TraceRooms(round.activeCamera);
         if(monitors==null) return;
         foreach(var m in monitors)

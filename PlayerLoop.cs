@@ -3,7 +3,7 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+
 using UnityEngine.Rendering;
 using GameNetcodeStuff;
 
@@ -19,7 +19,7 @@ public sealed partial class Plugin
             "Optional small prop and wall trim shadow removal. Can increase draw calls on HDRP.");
         distantSkins=Flag("CullDistantSkinnedMeshes","Hide offscreen exterior and occluded distant skins inside.");
         facilityAnimation=Flag("OptimizeFacilityAnimators","Sleep finished distant fixtures and doors while idle.");
-        canvasGuard=Flag("OptimizeCanvasRebuilds","Limit clock, weight and optional Trauma vitals updates. Refresh F10 at 5 Hz.");
+        canvasGuard=Flag("OptimizeCanvasRebuilds","Limit vanilla clock and weight updates only. Refresh F10 at 5 Hz.");
     }
 
     bool PropShadow(Renderer r,float sizeSq,out bool trim)
@@ -165,17 +165,6 @@ public sealed partial class Plugin
         }
     }
 
-    readonly HashSet<GraphicRaycaster> passive=new();
-    void TrackCanvas(GraphicRaycaster ray)
-    {
-        if(!canvasGuard.Value || !ray.enabled || (ray.name!="ElevatorPanelScreen" && ray.name!="Canvas (1)") ||
-           !ray.TryGetComponent<Canvas>(out var c) || c.renderMode!=RenderMode.WorldSpace ||
-           ray.GetComponentInChildren<Selectable>(true) ||
-           ray.GetComponentInChildren<UnityEngine.EventSystems.IEventSystemHandler>(true)!=null) return;
-        ray.enabled=false;
-        passive.Add(ray);
-    }
-
     sealed class Status
     {
         TMP_Text field;
@@ -193,9 +182,9 @@ public sealed partial class Plugin
             queued=t.text==value ? null : value;
             return false;
         }
-        public void Flush(bool reset=false)
+        public void Flush(TMP_Text target,bool reset=false)
         {
-            if(queued!=null && field && (reset || Time.unscaledTime>=next))
+            if(queued!=null && field && ReferenceEquals(field,target) && (reset || Time.unscaledTime>=next))
             {
                 string text=queued;
                 queued=null;
@@ -206,37 +195,28 @@ public sealed partial class Plugin
         }
     }
     readonly Status clockText=new(),weightText=new();
-    bool AllowText(TMP_Text field,string value)
+    void FlushStatus(bool reset=false)
     {
-        if(canvasGuard.Value && HUDManager.Instance)
-        {
-            if(field==HUDManager.Instance.clockNumber) return clockText.Set(field,value);
-            if(field==HUDManager.Instance.weightCounter) return weightText.Set(field,value);
-        }
-        return !Use(ui) || field.text!=value;
+        var hud=HUDManager.Instance;
+        clockText.Flush(hud ? hud.clockNumber : null,reset);
+        weightText.Flush(hud ? hud.weightCounter : null,reset);
     }
 
-    float nextVitals;
-    object lastState;
-    static bool VitalsRefresh(object __0)
+    bool AllowText(TMP_Text field,string value)
     {
-        var p=current;
-        if(!p || !p.ready || !p.master.Value || !p.canvasGuard.Value || __0==null) return true;
-        if(ReferenceEquals(__0,p.lastState) && Time.unscaledTime<p.nextVitals) return false;
-        p.lastState=__0;
-        p.nextVitals=Time.unscaledTime+.1f;
-        return true;
+        var hud=HUDManager.Instance;
+        if(!hud || !master.Value || !Policy.VanillaStatus(field,hud.clockNumber,hud.weightCounter)) return true;
+        if(!canvasGuard.Value) return !Use(ui) || field.text!=value;
+        return (ReferenceEquals(field,hud.clockNumber) ? clockText : weightText).Set(field,value);
     }
+
     void RestoreLoop()
     {
         foreach(var f in sleepingFixtures) f.Wake();
         sleepingFixtures.Clear();
         fixtures.Clear();
-        foreach(var r in passive) if(r) r.enabled=true;
-        passive.Clear();
         foreach(var r in hiddenSkins) if(r) r.forceRenderingOff=false;
         hiddenSkins.Clear();
-        clockText.Flush(true); weightText.Flush(true);
-        lastState=null; nextVitals=0;
+        FlushStatus(true);
     }
 }

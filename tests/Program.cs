@@ -1,5 +1,10 @@
 using LethalOptimizer;
+object clock=new object(), weight=new object();
 var checks = new[] {
+    Policy.VanillaStatus(clock,clock,weight), Policy.VanillaStatus(weight,clock,weight),
+    !Policy.VanillaStatus(new object(),clock,weight), !Policy.VanillaStatus(null,null,null),
+    !Policy.VanillaStatus("LT vitals",clock,weight),
+    !Policy.VanillaStatus(new string('x',3),new string('x',3),weight),
     Policy.SmallProp(3.23f), !Policy.SmallProp(3.24f), !Policy.SmallProp(0),
     Policy.Settled(false,1), !Policy.Settled(false,.9f), !Policy.Settled(true,3),
     Policy.Distant(626,25), !Policy.Distant(625,25),
