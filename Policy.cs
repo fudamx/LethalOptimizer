@@ -4,9 +4,13 @@ internal static class Policy
     internal static bool PortalRange(float distanceSq)=>distanceSq<=14*14;
     internal static float PortalClip(bool exterior,float requested)=>
         exterior ? System.Math.Max(200f,requested) : requested;
-    internal static bool PortalDue(double now,ref double next)
+    internal static bool StillPose(float positionDeltaSq,float rotationDot)=>
+        positionDeltaSq<=.0004f && rotationDot>=.9999905f;
+    internal static bool PortalQuiet(double now,double lastMotion,float positionDeltaSq,float rotationDot)=>
+        now-lastMotion>=.5 && StillPose(positionDeltaSq,rotationDot);
+    internal static bool PortalDue(double now,ref double next,bool quiet=false)
     {
-        const double step=1d/30;
+        double step=quiet ? 1d/15 : 1d/30;
         if(now<next) return false;
         // Keep the cadence on non-divisible frame rates. Never replay a backlog.
         next=(next<=0 || now-next>=step ? now : next)+step;

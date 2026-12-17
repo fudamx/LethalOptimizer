@@ -99,7 +99,62 @@ public sealed partial class Plugin
     sealed class PortalState
     {
         internal double next;
+        readonly Plane[] planes=new Plane[6];
+        Vector3 anchor;
+        Quaternion orientation;
+        float fov;
+        double lastMotion;
+        bool slow;
         internal float clip;
+
+        // Test a cumulative pose delta so even a slow pan wakes the camera.
+        internal bool Due(Camera portal,bool adaptive)
+        {
+            double now=Time.unscaledTimeAsDouble;
+            bool quiet=false;
+            var eye=adaptive ? DoorEye() : null;
+            if(eye && eye.isActiveAndEnabled && now-next<.25 && next>0)
+            {
+                var t=eye.transform;
+                float delta=(t.position-anchor).sqrMagnitude;
+                float dot=Mathf.Abs(Quaternion.Dot(t.rotation,orientation));
+                if(fov!=eye.fieldOfView || !Policy.StillPose(delta,dot))
+                    ResetPose(eye,now);
+                else if(Policy.PortalQuiet(now,lastMotion,delta,dot))
+                    quiet=!Activity(portal);
+            }
+            else if(eye) ResetPose(eye,now);
+            if(slow && !quiet) next=0;
+            slow=quiet;
+            return Policy.PortalDue(now,ref next,quiet);
+        }
+
+        void ResetPose(Camera eye,double now)
+        {
+            anchor=eye.transform.position;
+            orientation=eye.transform.rotation;
+            fov=eye.fieldOfView;
+            lastMotion=now;
+        }
+
+        bool Activity(Camera portal)
+        {
+            var game=current.round;
+            var manager=RoundManager.Instance;
+            if(!game || !manager || game.allPlayerScripts==null || manager.SpawnedEnemies==null ||
+               (exterior && (!game.currentLevel || game.currentLevel.currentWeather!=LevelWeatherType.None))) return true;
+            GeometryUtility.CalculateFrustumPlanes(portal,planes);
+            bool InView(Vector3 position)
+            {
+                // Expand around the root to include limbs, jumps and tall enemies.
+                return GeometryUtility.TestPlanesAABB(planes,new Bounds(position,Vector3.one*12f));
+            }
+            foreach(var p in game.allPlayerScripts)
+                if(p && p.isPlayerControlled && !p.isPlayerDead && !p.IsLocalPlayer && InView(p.transform.position)) return true;
+            foreach(var enemy in manager.SpawnedEnemies)
+                if(enemy && !enemy.isEnemyDead && InView(enemy.transform.position)) return true;
+            return false;
+        }
         internal readonly bool exterior;
         readonly HDAdditionalCameraData data;
         readonly bool custom;
@@ -147,7 +202,7 @@ public sealed partial class Plugin
             var outside=AccessTools.Property(__instance.GetType(),"IsOutside")?.GetValue(__instance) is true;
             current.doorViews.Add(____portalCamera,state=new PortalState(____portalCamera,outside));
         }
-        return Policy.PortalDue(Time.unscaledTimeAsDouble,ref state.next);
+        return state.Due(____portalCamera,current.adaptivePortal.Value);
     }
 
     // The original method recalculates the far plane on every render.

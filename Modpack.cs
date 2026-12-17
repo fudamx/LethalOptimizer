@@ -15,7 +15,7 @@ namespace LethalOptimizer.V1110;
 public sealed partial class Plugin
 {
     const string Pack="ModpackOptimizers";
-    ConfigEntry<bool> hdGuard, cold, entranceGuard, bodyGuard, brutal, generic, loader, cosmetics, mirage, scanGuard;
+    ConfigEntry<bool> hdGuard, cold, adaptivePortal, entranceGuard, bodyGuard, brutal, generic, loader, cosmetics, mirage, scanGuard;
     bool hdInstalled, hasLoader, hasMirage, hasSuits;
     Type accessory;
     void InitPack()
@@ -23,7 +23,9 @@ public sealed partial class Plugin
         ConfigEntry<bool> Flag(string name,string help)=>Config.Bind(Sections.Group(Pack,name),name,true,help);
         hdGuard=Flag("PreventHDLCDoubleScaling","Use the larger supersampling width instead of multiplying HDLC and optimizer scales.");
         cold=Flag("OptimizeCameraOverhaul","Cache the nearby heat light test for up to 80 ms.");
-        entranceGuard=Flag("OptimizeImmersiveEntrance","Visible entrances within 14 m at 30 Hz. Preserve portal resolution, exterior terrain and horizon.");
+        entranceGuard=Flag("OptimizeImmersiveEntrance","Visible entrances within 14 m at up to 30 Hz. Preserve portal resolution, exterior terrain and horizon.");
+        adaptivePortal=Config.Bind(Sections.Advanced,"EnableAdaptivePortalRefresh",true,
+            "ImmersiveEntrance: 15 Hz for a stationary view, 30 Hz on movement or actor activity. Full texture resolution at both rates.");
         bodyGuard=Flag("OptimizeOpenBodyCams","Limit monitor cameras to 18 Hz unless explicitly kept on.");
         brutal=Flag("OptimizeBrutalCompanyMinus","Guard uninitialized UI input and player references.");
         generic=Flag("OptimizeThirdPartyModOverhead","Limit duplicate informational disk logs and reuse identical static tile materials.");

@@ -1,15 +1,18 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
-static int CountPortalFrames(int rate)
+static int CountPortalFrames(int rate,bool quiet=false)
 {
     double next=0;
     int total=0;
     for(int i=0;i<rate*10;i++)
-        if(Policy.PortalDue(i/(double)rate,ref next)) total++;
+        if(Policy.PortalDue(i/(double)rate,ref next,quiet)) total++;
     return total;
 }
 double due=0;
 var checks = new[] {
+    CountPortalFrames(60,true)==150, CountPortalFrames(144,true)==150,
+    Policy.PortalQuiet(.5,0,0,1), !Policy.PortalQuiet(.49,0,0,1),
+    !Policy.PortalQuiet(2,0,.0005f,1), !Policy.PortalQuiet(2,0,0,.99998f),
     Policy.PortalRange(196), !Policy.PortalRange(196.01f),
     Policy.PortalClip(true,28)==200,Policy.PortalClip(true,252)==252,
     Policy.PortalClip(false,52)==52,Policy.PortalClip(false,30)==30,
