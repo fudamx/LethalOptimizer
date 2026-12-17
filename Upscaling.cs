@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.V190;
+namespace LethalOptimizer.V1100;
 
 public sealed partial class Plugin
 {
@@ -20,7 +20,7 @@ public sealed partial class Plugin
         autoFsr=Config.Bind("Upscaling","AutoFSR1",true,"Use FSR 1 at Low_60 and Medium_75. Turn both FSR flags off for ordinary scaling.");
         sharpness=Config.Bind("Upscaling","FSRSharpness",.75f,new ConfigDescription("RCAS strength, 0 disables sharpening.",new AcceptableValueRange<float>(0,1)));
         latency=Config.Bind("Latency","LowLatencyMode",LowLatencyMode.Off,"On requests a one-frame queue. OnPlusBoost additionally requests NVIDIA GPU boost.");
-        autoLatency=Config.Bind("Latency","AutoUltraLatency",true,"Use On for UltraFPS when the manual setting is Off. Disable for manual Off.");
+        autoLatency=Config.Bind("Latency","AutoUltraLatency",false,"Use On for UltraFPS when the manual setting is Off. Disable for manual Off.");
     }
     HDAdditionalCameraData fsrData;
     bool previousDrs,previousOverride,previousDlss,fsrHooks;

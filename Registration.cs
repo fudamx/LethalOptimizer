@@ -5,7 +5,7 @@ using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Clock = System.Diagnostics.Stopwatch;
 
-namespace LethalOptimizer.V190;
+namespace LethalOptimizer.V1100;
 
 public sealed partial class Plugin
 {
@@ -120,6 +120,11 @@ public sealed partial class Plugin
             foreach(var c in components)
             {
                 if(!c) continue;
+                if(master.Value && landed)
+                {
+                    if(c is Camera ui) SetUi(ui);
+                    else if(c is UnityEngine.UI.Graphic layer) WatchLayer(layer);
+                }
                 if(c is Renderer r)
                 {
                     if(show) foundMeshes.Add(r);
@@ -132,7 +137,7 @@ public sealed partial class Plugin
                            (r is ParticleSystemRenderer && (n.Contains("rain") || n.Contains("snow") || n.Contains("storm"))))
                             if(!outside.Contains(r)) outside.Add(r);
                     }
-                    if(r is SkinnedMeshRenderer sk && (skins.Value || distantSkins.Value)) foundSkins.Add(sk);
+                    if(r is SkinnedMeshRenderer sk && (skins.Value || distantSkins.Value || boneLimit.Value)) foundSkins.Add(sk);
                 }
                 else if(c is MeshCollider surface && master.Value && landed) RegisterSurface(surface);
                 else if(c is Animator anim && master.Value && landed) TrackFixture(anim);

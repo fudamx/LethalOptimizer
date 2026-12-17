@@ -1,6 +1,10 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Presets.LowBones(false,401), !Presets.LowBones(false,400), !Presets.LowBones(true,900),
+    Presets.Invisible(.005f,false), !Presets.Invisible(.006f,false), !Presets.Invisible(0,true),
+    !Presets.Invisible(float.NaN,false), Presets.JoinMaterial("Pipe1"), Presets.JoinMaterial("BrickWall"),
+    !Presets.JoinMaterial("LT_Pipe1"), !Presets.JoinMaterial("MetalWall (Instance)"),
     Presets.Fsr(ResolutionScalePreset.Low_60,.6f,false,true),
     Presets.Fsr(ResolutionScalePreset.Medium_75,.75f,false,true),
     !Presets.Fsr(ResolutionScalePreset.Medium_75,.75f,false,false),

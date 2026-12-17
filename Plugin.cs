@@ -7,9 +7,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V190;
+namespace LethalOptimizer.V1100;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.9.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.10.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -45,7 +45,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitRegistration();
         InitEngine(); InitStructure(); InitLoop();
         InitGraphics();
-        InitRendering(); InitPacing(); InitDisplay();
+        InitRendering(); InitPacing(); InitDisplay(); InitFrameCost();
         InitializeBudget();
         Config.SettingChanged += Changed;
     }
@@ -132,6 +132,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        RestoreFrameCost();
         RestoreCollision();
         slotFrames.Clear();
         cosmetic.Clear();
@@ -172,6 +173,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         {
             var cam=round.activeCamera;
             RenderTick(cam);
+            if(cachedLights.Count!=0) RefreshMaps();
             AnimatePoses(cam);
             if(sweeping || Time.unscaledTime>=tick)
                 ProcessRooms(cam);

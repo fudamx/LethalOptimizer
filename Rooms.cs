@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V190;
+namespace LethalOptimizer.V1100;
 
 public sealed partial class Plugin
 {
@@ -73,7 +73,7 @@ public sealed partial class Plugin
             foreach(var material in materials)
                 if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }
             if(protectedAsset) continue;
-            Candidate((MeshRenderer)r);
+            if(!QueueJoin((MeshRenderer)r)) Candidate((MeshRenderer)r);
             bool pipe=false;
             foreach(var m in materials)
             {

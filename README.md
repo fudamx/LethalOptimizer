@@ -1,6 +1,6 @@
-# LethalOptimizer 1.9.0
+# LethalOptimizer 1.10.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.9.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.10.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -19,6 +19,21 @@
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
 
+## Настройки 1.10.0
+
+В `BepInEx/config/fudamx.lethaloptimizer.cfg` раздел `[FrameCost]` действует во всех профилях. Каждая функция отключается отдельно. При отключении мод восстанавливает затронутые компоненты.
+
+| Параметр | По умолчанию | Как работает |
+|---|---|---|
+| EnableOnDemandShadows | true | Для выбранных бюджетом стационарных источников внутри комплекса HDRP кэширует карты теней. Проверка до 6 раз в секунду учитывает живых игроков, врагов и движущиеся физические тела в радиусе 12 м, а также изменение света. На резких движениях тени могут запаздывать. Требуется EnableShadowBudget. |
+| OptimizeUICamera | true | Только у UICamera с маской UI отключает непрозрачный проход, тени, декали, объёмное освещение и постобработку. При нестандартном интерфейсе могут отличаться цвета. |
+| CombineRoomStaticMeshes | true | Объединяет совместимые читаемые меши Pipe1, BrickWall, DarkSteel и MetalWall внутри секции DunGen. Не меняет коллайдеры, исходные ассеты и материалы. Создаёт дополнительные меши в памяти, может укрупнить границы отсечения. |
+| CullInvisibleOverlays | true | Перед обновлением Canvas отключает только неинтерактивные веки, периферийное зрение и конденсат на визоре при альфа-канале до 0,005. Возвращает их при повышении непрозрачности. Не перехватывает dirty-флаги и не меняет LT vitals. |
+| ReduceDistantSkinWeights | true | Для невидимых мешей дальше 20 м ограничивает число весов костей двумя, возвращает исходное значение при приближении или видимости. |
+| ThrottleDistantAudio | true | При включённом Distance.Audio ограничивает частоту OccludeAudio для пространственных источников за пределами maxDistance и порога Distance.Meters. Не меняет слух ИИ. |
+
+В `[Latency]` параметр `AutoUltraLatency` теперь по умолчанию равен `false`. В существующем конфиге проверьте его значение после обновления. Профиль UltraFPS сохраняет выбранный вручную LowLatencyMode. Для максимального FPS оставьте Off.
+
 ## Настройки 1.9.0
 
 В `BepInEx/config/fudamx.lethaloptimizer.cfg` исходный профиль Balanced + Native сохраняет картинку и настройки синхронизации игры.
@@ -31,12 +46,12 @@ FSRSharpness = 0.75
 
 [Latency]
 LowLatencyMode = Off
-AutoUltraLatency = true
+AutoUltraLatency = false
 ```
 
 * Выберите `Medium_75` или `Low_60` в разделе `[Resolution]`. AutoFSR1 автоматически включает встроенный FSR 1 HDRP. При Custom с масштабом менее 1 выставьте EnableFSR1 = true. Для обычного уменьшения отключите оба флага. Начиная с 100% FSR не применяется.
 * Камера игры рисует сцену в уменьшенном разрешении. EASU возвращает её к размеру PlayerScreen. Резкость RCAS задаётся от 0 до 1. HDRP округляет размеры до чётных, например 646×390 для Medium_75 при 860×520. Камера интерфейса и панели LethalTrauma остаются без изменений. Стоимость масштабирования может превысить выигрыш при низком исходном разрешении.
-* On запрашивает очередь в один кадр и отключает VSync в активном окне игры. При исходном VSync временно снимается ограничение FPS. Возможны разрывы изображения и снижение FPS. Off и потеря фокуса возвращают сохранённые значения. UltraFPS автоматически выбирает On при Off, для принудительного Off отключите AutoUltraLatency.
+* On запрашивает очередь в один кадр и отключает VSync в активном окне игры. При исходном VSync временно снимается ограничение FPS. Возможны разрывы изображения и снижение FPS. Off и потеря фокуса возвращают сохранённые значения. Для автоматического включения On в UltraFPS включите AutoUltraLatency.
 * На NVIDIA с Windows x64 и D3D11 используются [NVAPI Sleep и маркеры](https://docs.nvidia.com/nvapi/group__dx.html) симуляции и отправки команд. OnPlusBoost запрашивает ускорение GPU и [HighQoS](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setthreadinformation) главного потока Windows. Частоты выбирают драйвер и ОС. Возможен рост энергопотребления. При недоступности NVAPI остаётся управление очередью Unity. Интеграция не включает маркеры Present или измерение задержки ввода.
 
 ## Настройки 1.8.0

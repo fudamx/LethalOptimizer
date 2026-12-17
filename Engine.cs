@@ -6,7 +6,7 @@ using UnityEngine.Rendering.HighDefinition;
 using Unity.Netcode;
 using Tile=DunGen.Tile;
 
-namespace LethalOptimizer.V190;
+namespace LethalOptimizer.V1100;
 public sealed partial class Plugin
 {
     ConfigEntry<Preset> preset;
@@ -58,6 +58,7 @@ public sealed partial class Plugin
     }
     IEnumerable<int> FinishTile(Tile tile)
     {
+        foreach(var step in JoinRoom(tile)) yield return step;
         if(batch.Count>1 && tile)
         {
             yield return 0;

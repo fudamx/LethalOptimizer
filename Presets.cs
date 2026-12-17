@@ -4,6 +4,9 @@ public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static bool LowBones(bool visible,float distanceSq) => !visible && distanceSq>400;
+    internal static bool Invisible(float alpha,bool clickable) => !clickable && alpha>=0 && alpha<=.005f;
+    internal static bool JoinMaterial(string name) => name is "Pipe1" or "BrickWall" or "DarkSteel" or "MetalWall";
     internal static bool Fsr(ResolutionScalePreset mode,float scale,bool manual,bool auto) =>
         scale>0 && scale<1 && (manual || (auto && (mode==ResolutionScalePreset.Low_60 || mode==ResolutionScalePreset.Medium_75)));
     internal static LowLatencyMode QueueMode(Preset preset,LowLatencyMode requested,bool auto) =>

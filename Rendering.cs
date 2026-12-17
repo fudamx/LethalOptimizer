@@ -3,7 +3,7 @@ using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.V190;
+namespace LethalOptimizer.V1100;
 public sealed partial class Plugin
 {
     ConfigEntry<ResolutionScalePreset> scalePreset;
@@ -162,6 +162,7 @@ public sealed partial class Plugin
         // Scale is also maintained while the ship is in orbit.
         bool inside=cam && Inside(cam);
         BudgetShadows(cam,inside);
+        UpdateFrameCost(cam,inside);
         if(inside) MotionPass(cam);
     }
 }
