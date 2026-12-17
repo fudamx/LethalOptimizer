@@ -22,16 +22,16 @@ public sealed partial class Plugin
 
     void InitGraphics()
     {
-        instancing = Config.Bind("Graphics","Instancing",true,"Enable instancing on shared opaque HDRP/Lit room materials.");
-        clutter = Config.Bind("Graphics","SmallProps",true,"Hide distant static room clutter while inside.");
-        simplifyDecals = Config.Bind("Graphics","RoomDecals",true,"Limit interior projector draw distance.");
-        minor = Config.Bind("Graphics","MinorShadows",true,"Limit short range room point-light shadows.");
-        cutoff = Config.Bind("Graphics","PropMeters",33,new ConfigDescription("Clutter cutoff",new AcceptableValueRange<int>(30,35)));
-        resolution = Config.Bind("Graphics","ShadowPixels",256,new ConfigDescription("Minor light shadow cap",new AcceptableValueList<int>(128,256,512)));
+        instancing = Config.Bind(Sections.Group("Graphics","Instancing"),"Instancing",true,"Enable instancing on shared opaque HDRP/Lit room materials.");
+        clutter = Config.Bind(Sections.Group("Graphics","SmallProps"),"SmallProps",true,"Hide distant static room clutter while inside.");
+        simplifyDecals = Config.Bind(Sections.Group("Graphics","RoomDecals"),"RoomDecals",true,"Limit interior projector draw distance.");
+        minor = Config.Bind(Sections.Group("Graphics","MinorShadows"),"MinorShadows",true,"Limit short range room point-light shadows.");
+        cutoff = Config.Bind(Sections.Group("Graphics","PropMeters"),"PropMeters",33,new ConfigDescription("Clutter cutoff",new AcceptableValueRange<int>(30,35)));
+        resolution = Config.Bind(Sections.Group("Graphics","ShadowPixels"),"ShadowPixels",256,new ConfigDescription("Minor light shadow cap",new AcceptableValueList<int>(128,256,512)));
         disable = new ConfigEntry<bool>[passes.Length];
         changedPass = new bool[passes.Length];
         for(int i=0;i<passes.Length;i++)
-            disable[i] = passes[i]==FrameSettingsField.SSAO ? ssao : Config.Bind("Camera","Disable"+passes[i],passes[i]!=FrameSettingsField.Volumetrics,
+            disable[i] = passes[i]==FrameSettingsField.SSAO ? ssao : Config.Bind(Sections.Advanced,"Disable"+passes[i],passes[i]!=FrameSettingsField.Volumetrics,
                 "Disable this HDRP pass on the local interior gameplay camera.");
     }
 

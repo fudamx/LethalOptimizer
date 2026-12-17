@@ -13,8 +13,8 @@ public sealed partial class Plugin
     bool NeedRoutes=>portals.Value || portalFx.Value || portalAI.Value;
     void InitAdvanced()
     {
-        ConfigEntry<bool> Bind(string key,string help)=>Config.Bind("AdvancedRender",key,true,help);
-        gpuMeshes=Config.Bind("AdvancedRender","CombineNonReadableMeshes",false,"Allow asynchronous buffer copies of non-readable structures in 24 m chunks.");
+        ConfigEntry<bool> Bind(string key,string help)=>Config.Bind(Sections.Group("AdvancedRender",key),key,true,help);
+        gpuMeshes=Config.Bind(Sections.Group("AdvancedRender","CombineNonReadableMeshes"),"CombineNonReadableMeshes",false,"Allow asynchronous buffer copies of non-readable structures in 24 m chunks.");
         portalFx=Bind("EnablePortalLightAndParticleCulling","Suspend local point lights and ambient particles behind two closed doors.");
         srpClean=Bind("EnableSRPBatcherUnblocking","Clear empty property blocks and share identical static HDRP materials.");
         portalAI=Bind("ThrottleOccludedEnemyAI","Limit redundant patrol checks behind two closed doors to 15 Hz. Never increase AI frequency.");

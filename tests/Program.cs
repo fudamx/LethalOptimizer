@@ -1,6 +1,16 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Sections.Group("Engine","Preset")==Sections.Quick,
+    Sections.Group("Generation","PreserveEntranceFanAtmosphere")==Sections.Lights,
+    Sections.Group("ModpackOptimizers","OptimizeMirage")==Sections.Pack,
+    Sections.Legacy("Native")==("Default",null),Sections.Legacy("Medium_75")==("Custom","0.75"),
+    Sections.Legacy("Ultra_150")==("Custom","1.5"),Sections.Legacy("Low_60")==("Custom","0.6"),
+    Sections.Legacy("High_125")==("Custom","1.25"),Sections.Legacy("Custom")==("Custom",null),
+    Sections.Target("Native",1337,722)==(1337,722),Sections.Target("Default",800,600)==(0,0),
+    Sections.Target("720p",1,1)==(1280,720),Sections.Target("900p",1,1)==(1600,900),
+    Sections.Target("1080p",1,1)==(1920,1080),Sections.Target("1440p",1,1)==(2560,1440),
+    Sections.Target("2160p_4K",1,1)==(3840,2160),
     Presets.RepeatedLog(999,0), !Presets.RepeatedLog(1000,0),
     Presets.RepeatedLog(int.MinValue,int.MaxValue), !Presets.RepeatedLog(1,2),
     Presets.SharedScale(1920,1.5f)==1, Presets.SharedScale(860,1.5f)==1.5f,

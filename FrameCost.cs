@@ -11,9 +11,9 @@ public sealed partial class Plugin
     ConfigEntry<bool> cacheMaps,stripUi,joinMeshes,cullLayers,boneLimit,quietAudio;
     void InitFrameCost()
     {
-        ConfigEntry<bool> Flag(string key,string description)=>Config.Bind("FrameCost",key,true,description);
-        chunkMeshes=Config.Bind("FrameCost","CombineAdjacentStructures",false,"Merge matching floor and wall surfaces across tiles in 16m cells.");
-        expandMeshes=Config.Bind("FrameCost","ExpandRoomMaterials",false,"Combine compatible opaque multi-material structures and props within each room.");
+        ConfigEntry<bool> Flag(string key,string description)=>Config.Bind(Sections.Group("FrameCost",key),key,true,description);
+        chunkMeshes=Config.Bind(Sections.Group("FrameCost","CombineAdjacentStructures"),"CombineAdjacentStructures",false,"Merge matching floor and wall surfaces across tiles in 16m cells.");
+        expandMeshes=Config.Bind(Sections.Group("FrameCost","ExpandRoomMaterials"),"ExpandRoomMaterials",false,"Combine compatible opaque multi-material structures and props within each room.");
         manualRate=Flag("ThrottleDistantAnimatorRate","Drive safe invisible looping animations beyond 28m at 18 Hz.");
         quickChecks=Flag("CacheVanillaChecks","Reuse player input lookups, stagger distant light checks and skip idle occlusion.");
         cacheMaps=Flag("EnableOnDemandShadows","Cache stationary facility lights. Refresh near actors and moving bodies.");

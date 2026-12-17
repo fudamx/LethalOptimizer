@@ -1,8 +1,41 @@
-# LethalOptimizer 2.0.0
+# LethalOptimizer 2.1.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.0.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-2.0.md) · [1.15.0](PROFILE-1.15.md) · [1.14.1](PROFILE-1.14.1.md) · [1.14.0](PROFILE-1.14.md) · [1.13.0](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.1.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-2.0.md) · [1.15.0](PROFILE-1.15.md) · [1.14.1](PROFILE-1.14.1.md) · [1.14.0](PROFILE-1.14.md) · [1.13.0](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
-## Русский
+## Быстрый старт · 2.1.0
+
+В LethalConfig откройте **LethalOptimizer → 01. Quick Setup** и нажмите Apply после выбора. Вручную редактируйте `BepInEx/config/fudamx.lethaloptimizer.cfg` при закрытой игре.
+
+**Preset** определяет качество. Balanced сохраняет SSAO и обычный туман. Performance уменьшает детализацию тумана. UltraFPS дополнительно снижает лимит теней и отключает SSAO. Custom позволяет настроить отдельные функции вручную.
+
+**ResolutionPreset** меняет только 3D-текстуру PlayerScreen. Размер окна и HUD остаётся прежним.
+
+| Режим | Размер 3D-сцены |
+|---|---|
+| Default | Исходная текстура игры или другого мода. По умолчанию |
+| Native | Текущая ширина и высота игрового окна в пикселях |
+| 720p | 1280 × 720 |
+| 900p | 1600 × 900 |
+| 1080p | 1920 × 1080 |
+| 1440p | 2560 × 1440 |
+| 2160p_4K | 3840 × 2160 |
+| Custom | Исходные размеры × CustomRenderScale от 0,50 до 2,00 |
+
+Для слабой видеокарты попробуйте Custom с масштабом 0,75 и `EnableFSR1 = true`. Резкость `FSRSharpness` по умолчанию равна 0,75. При AutoFSR1 масштаб 0,60 или 0,75 включает FSR автоматически. Чтобы полностью отключить FSR, выключите оба флага. Фиксированные размеры применяются напрямую. Для 4K требуется больше видеопамяти.
+
+При обновлении старый Native становится Default. Low_60, Medium_75, High_125 и Ultra_150 переходят в Custom с коэффициентом 0,60, 0,75, 1,25 и 1,50 соответственно. Активный старый Custom сохраняет свой коэффициент. Если новый ключ уже задан, он имеет приоритет.
+
+| Раздел | Что настраивать |
+|---|---|
+| 02. Frame Rate & Latency | Вертикальная синхронизация, лимит кадров, очередь рендеринга |
+| 03. Shadows & Lighting | Количество источников с тенями и свет у входа |
+| 04. World & Room Culling | Видимость помещений, объединение геометрии, внешний мир |
+| 05. Generation & Loading | Генерация, навигация, пауза при открытии корабля |
+| 06. Modpack Optimizers | Индивидуальные адаптеры модов |
+| 07. Diagnostics Overlay | ShowOverlayHotkey (F10), угол экрана OverlayPosition, размер шрифта OverlayFontSize |
+| 08. Advanced Rendering & CPU | Проходы HDRP, анимация, звук и физика |
+
+## Установка и диагностика
 
 Клиентский мод для Lethal Company с BepInEx 5. Скопируйте только `LethalOptimizer.dll` в `BepInEx/plugins` и перезапустите игру. LethalTrauma и MCP для работы не нужны.
 
@@ -17,11 +50,11 @@
 | Scrap | true | Убирать тени мелкого лежащего лома / Suppress small dropped scrap shadows |
 | Sleep | true | Усыплять неподвижные физические тела через 2 с / Sleep still scrap and ragdoll bodies after 2 s |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
-| Key | F10 | Клавиша панели / Overlay key |
+| ShowOverlayHotkey | F10 | Клавиша панели / Overlay key |
 
 ## Модпаки · 2.0.0
 
-В `BepInEx/config/fudamx.lethaloptimizer.cfg` раздел `[ModpackOptimizers]` действует поверх любого пресета. Все флаги по умолчанию включены. Адаптеры ищут GUID и методы при запуске через Chainloader и Harmony. Дополнительные DLL для установки оптимизатора не нужны. При смене набора модов перезапустите игру. Для повторной индексации геометрии и косметики нужна следующая посадка.
+В `BepInEx/config/fudamx.lethaloptimizer.cfg` раздел `[06. Modpack Optimizers]` действует поверх любого пресета. Все флаги по умолчанию включены. Адаптеры ищут GUID и методы при запуске через Chainloader и Harmony. Дополнительные DLL для установки оптимизатора не нужны. При смене набора модов перезапустите игру. Для повторной индексации геометрии и косметики нужна следующая посадка.
 
 | Ключ | Действие |
 |---|---|
@@ -37,6 +70,9 @@
 | OptimizeThirdPartyModOverhead | Фильтрует одинаковые информационные строки одного источника в дисковом журнале в течение секунды. Проверяет общий лимит теней каждый четвёртый кадр после посадки. Расширяет поиск совпадающих статических HDRP/Lit материалов при наличии LLL. Не уничтожает ресурсы. |
 
 [Методика, ограничения и таблица по GUID](PROFILE-2.0.md)
+
+<details>
+<summary>Настройки предыдущих версий до 2.1.0. Названия разделов и режимов устарели.</summary>
 
 ## Настройки 1.15.0
 
@@ -313,11 +349,13 @@ F10 shows hidden objects and materials changed by the instancing option. Actual 
 
 Тени возвращаются на 3 м ближе порога. Резкие изменения всё ещё возможны. Мод сохраняет игровые скрипты подбора и сетевые обновления. Очистка использует Resources.UnloadUnusedAssets и не удаляет вручную ресурсы других модов. Выигрыш FPS зависит от сцены. Для сравнения переключайте Enabled при одинаковом положении камеры.
 
+</details>
+
 ## English
 
 Version 1.8.0 keeps the light budget during preset changes. [Pacing] switches work independently across all profiles. Cosmetic fan culling, terrain rendering and vanilla HUD guards are enabled by default. Experimental collider switches are off by default and never remove host collision.
 
-Version 1.7.0 limits facility shadow lights to 6 / 4 / 2 by preset. Set ResolutionScalePreset in [Resolution] to Native, Low_60, Medium_75, High_125, Ultra_150 or Custom (CustomRenderScale 0.50–2.00). This scales PlayerScreen independently of UI. Motion vectors can be skipped when motion blur is off. Detached LethalTrauma parts fall back to the original suit when their temporary stain material expires.
+Version 1.7.0 limits facility shadow lights to 6 / 4 / 2 by preset. Use ResolutionPreset in [01. Quick Setup] for Default, Native, 720p, 900p, 1080p, 1440p, 2160p_4K or Custom (0.50–2.00). This scales PlayerScreen independently of UI. Motion vectors can be skipped when motion blur is off. Detached LethalTrauma parts fall back to the original suit when their temporary stain material expires.
 
 Client-side Lethal Company plugin for BepInEx 5. Copy only `LethalOptimizer.dll` to `BepInEx/plugins` and restart. No LethalTrauma or MCP dependency. Edit `BepInEx/config/fudamx.lethaloptimizer.cfg` after first launch with the game closed or use a compatible config manager.
 

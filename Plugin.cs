@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.0.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.1.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -31,17 +31,31 @@ public sealed partial class Plugin : BaseUnityPlugin
     bool landed, applied;
     StartOfRound round;
 
-    void Awake()
+    partial void BeginLayout();
+    partial void FinishLayout();
+    private void Awake()
     {
-        ConfigEntry<bool> Flag(string name,string help) => Config.Bind("Optimization",name,true,help);
+        BeginLayout();
+        preset=Config.Bind(Sections.Quick,"Preset",Preset.Balanced,
+            "Balanced preserves SSAO and fog. Performance reduces fog. UltraFPS reduces shadows and disables SSAO. Custom uses manual switches.");
+        scalePreset=Config.Bind(Sections.Quick,"ResolutionPreset","Default",new ConfigDescription(
+            "3D only. Default keeps the game texture. Native matches window pixels. 720p 1280x720, 900p 1600x900, 1080p 1920x1080, 1440p 2560x1440, 2160p_4K 3840x2160.",
+            new AcceptableValueList<string>(Sections.Choices)));
+        enableFsr=Config.Bind(Sections.Quick,"EnableFSR1",false,"Upscale a Custom render scale below 1.0 using HDRP FSR 1.");
+        sharpness=Config.Bind(Sections.Quick,"FSRSharpness",.75f,new ConfigDescription("FSR edge sharpening strength.",new AcceptableValueRange<float>(0,1)));
+        customScale=Config.Bind(Sections.Quick,"CustomRenderScale",1f,new ConfigDescription("Custom only. Multiplier of original 3D dimensions.",new AcceptableValueRange<float>(.5f,2f)));
+        autoFsr=Config.Bind(Sections.Quick,"AutoFSR1",true,"Also enable FSR at Custom 0.60 and 0.75. Disable both switches for plain scaling.");
+        ConfigEntry<bool> Flag(string name,string help) => Config.Bind(Sections.Group("Optimization",name),name,true,help);
         master = Flag("Enabled","Enable optimizations independently of the overlay.");
         interior = Flag("Interior","Cull distant facility shadows.");
         scrap = Flag("Scrap","Suppress small dropped scrap shadows.");
         sleep = Flag("Sleep","Sleep settled dynamic bodies.");
         decals = Flag("Decals","Limit decal draw distance.");
-        distance = Config.Bind("Optimization","ShadowMeters",40,new ConfigDescription("Outer cutoff",new AcceptableValueRange<int>(Policy.MinDistance,Policy.MaxDistance)));
-        fade = Config.Bind("Optimization","DecalMeters",25,new ConfigDescription("Maximum draw distance",new AcceptableValueRange<int>(Policy.MinDecal,Policy.MaxDecal)));
-        key = Config.Bind("Overlay","Key",Key.F10,"Unity Input System key");
+        distance = Config.Bind(Sections.Group("Optimization","ShadowMeters"),"ShadowMeters",40,new ConfigDescription("Outer cutoff",new AcceptableValueRange<int>(Policy.MinDistance,Policy.MaxDistance)));
+        fade = Config.Bind(Sections.Group("Optimization","DecalMeters"),"DecalMeters",25,new ConfigDescription("Maximum draw distance",new AcceptableValueRange<int>(Policy.MinDecal,Policy.MaxDecal)));
+        key = Config.Bind(Sections.Diagnostics,"ShowOverlayHotkey",Key.F10,"Toggle the performance overlay.");
+        overlayCorner=Config.Bind(Sections.Diagnostics,"OverlayPosition",Corner.TopLeft,"Screen corner for the performance overlay.");
+        overlaySize=Config.Bind(Sections.Diagnostics,"OverlayFontSize",16,new ConfigDescription("Overlay font size in pixels.",new AcceptableValueRange<int>(10,28)));
         InitPack();
         InitRegistration();
         InitEngine(); InitStructure(); InitLoop();
@@ -52,18 +66,21 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitAdvanced();
         InitGeneration();
         InitRenderPacing();
+        FinishLayout();
         Config.SettingChanged += Changed;
     }
     void Changed(object sender, SettingChangedEventArgs args)
     {
-        if(args.ChangedSetting.Definition.Section==Pack)
+        if(args.ChangedSetting.Definition.Section==Sections.Pack)
         {
             nextScale=0; scaleFailed=false;
             if(args.ChangedSetting==cosmetics && !cosmetics.Value) ClearPack();
             return;
         }
-        if(args.ChangedSetting.Definition.Section is "Latency" or "Engine" or "Run") return;
-        if(args.ChangedSetting.Definition.Section is "Resolution" or "Upscaling")
+        var entry=args.ChangedSetting;
+        if(entry==overlayCorner || entry==overlaySize){LayoutOverlay();return;}
+        if(entry.Definition.Section is Sections.Rate or Sections.Diagnostics) return;
+        if(entry==scalePreset || entry==customScale || entry==enableFsr || entry==sharpness || entry==autoFsr)
         {
             scaleFailed=false;
             nextScale=0;

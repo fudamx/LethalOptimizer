@@ -14,8 +14,7 @@ public sealed partial class Plugin
     bool Use(ConfigEntry<bool> x)=>Presets.Resolve(preset.Value,x.Definition.Key,x.Value);
     void InitEngine()
     {
-        preset=Config.Bind("Engine","Preset",Preset.Balanced,"Custom uses the individual Engine switches.");
-        ConfigEntry<bool> Flag(string key,bool value=true)=>Config.Bind("Engine",key,value,"Custom preset only.");
+        ConfigEntry<bool> Flag(string key,bool value=true)=>Config.Bind(Sections.Group("Engine",key),key,value,"Custom preset only.");
         batching=Flag("EnableStaticBatching");
         sleepMonitors=Flag("DisableIdleShipCameras");
         fullLights=Flag("FullDistantLightCulling");

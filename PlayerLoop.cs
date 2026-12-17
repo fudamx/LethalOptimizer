@@ -14,8 +14,8 @@ public sealed partial class Plugin
     ConfigEntry<bool> smallShadows, distantSkins, facilityAnimation, canvasGuard;
     void InitLoop()
     {
-        ConfigEntry<bool> Flag(string key,string help)=>Config.Bind("PlayerLoop",key,true,help);
-        smallShadows=Config.Bind("PlayerLoop","DisableSmallPropShadows",false,
+        ConfigEntry<bool> Flag(string key,string help)=>Config.Bind(Sections.Group("PlayerLoop",key),key,true,help);
+        smallShadows=Config.Bind(Sections.Group("PlayerLoop","DisableSmallPropShadows"),"DisableSmallPropShadows",false,
             "Optional small prop and wall trim shadow removal. Can increase draw calls on HDRP.");
         distantSkins=Flag("CullDistantSkinnedMeshes","Hide offscreen exterior and occluded distant skins inside.");
         facilityAnimation=Flag("OptimizeFacilityAnimators","Sleep finished distant fixtures and doors while idle.");

@@ -20,7 +20,7 @@ public sealed partial class Plugin
     Type accessory;
     void InitPack()
     {
-        ConfigEntry<bool> Flag(string name,string help)=>Config.Bind(Pack,name,true,help);
+        ConfigEntry<bool> Flag(string name,string help)=>Config.Bind(Sections.Group(Pack,name),name,true,help);
         hdGuard=Flag("PreventHDLCDoubleScaling","Use the larger supersampling width instead of multiplying HDLC and optimizer scales.");
         cold=Flag("OptimizeCameraOverhaul","Cache the nearby heat light test for up to 80 ms.");
         entranceGuard=Flag("OptimizeImmersiveEntrance","Stagger distant inactive entrance visibility checks.");
@@ -34,6 +34,7 @@ public sealed partial class Plugin
     }
     void Start()
     {
+        RegisterMenu();
         var plugins=Chainloader.PluginInfos;
         hdInstalled=plugins.ContainsKey("HDLCPatch");
         hasLoader=plugins.ContainsKey("imabatby.lethallevelloader");

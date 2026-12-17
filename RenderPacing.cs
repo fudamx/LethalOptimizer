@@ -12,7 +12,7 @@ public sealed partial class Plugin
     readonly float[] scheduled=new float[6];
     void InitRenderPacing()
     {
-        ConfigEntry<bool> Bind(string name,string help)=>Config.Bind("RenderPacing",name,true,help);
+        ConfigEntry<bool> Bind(string name,string help)=>Config.Bind(Sections.Group("RenderPacing",name),name,true,help);
         portals=Bind("EnablePortalRoomCulling","Use DunGen routes and closed doors. Retain structural shadow casters.");
         spatial=Bind("EnableSpatialChunkCombining","Join compatible opaque structures in 24 m grid cells.");
         reuse=Bind("EnablePhysicsCallbackReuse","Reuse Collision objects. Disable if another mod retains collision callbacks.");

@@ -7,6 +7,25 @@ namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
+    public enum Corner { TopLeft,TopRight,BottomLeft,BottomRight }
+    BepInEx.Configuration.ConfigEntry<Corner> overlayCorner;
+    BepInEx.Configuration.ConfigEntry<int> overlaySize;
+    void LayoutOverlay()
+    {
+        if(!label) return;
+        bool right=overlayCorner.Value is Corner.TopRight or Corner.BottomRight;
+        bool top=overlayCorner.Value is Corner.TopRight or Corner.TopLeft;
+        var rect=(RectTransform)label.transform.parent;
+        rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(right?1:0,top?1:0);
+        rect.anchoredPosition=new Vector2(right?-16:16,top?-16:16);
+        label.fontSize=overlaySize.Value;
+        float scale=overlaySize.Value/16f;
+        rect.sizeDelta=new Vector2(760,274)*scale;
+        label.rectTransform.sizeDelta=new Vector2(734,258)*scale;
+        rect.localScale=Vector3.one*Mathf.Clamp(Mathf.Min((Screen.width-32)/rect.sizeDelta.x,
+            (Screen.height-32)/rect.sizeDelta.y),.1f,1f);
+    }
+
     GameObject panel;
     Text label;
     readonly float[] history = new float[240], sorted = new float[240];
@@ -42,7 +61,7 @@ public sealed partial class Plugin
             label.supportRichText = true;
         }
         else panel.SetActive(!panel.activeSelf);
-        if(panel.activeSelf) { refresh = 0; StartSampling(); }
+        if(panel.activeSelf) { LayoutOverlay(); refresh = 0; StartSampling(); }
         else StopSampling();
         count = index = frames = 0; elapsed = 0;
         cpuSum=gpuSum=cpuSamples=gpuSamples=0;

@@ -6,22 +6,18 @@ using UnityEngine.Rendering.HighDefinition;
 namespace LethalOptimizer.V1110;
 public sealed partial class Plugin
 {
-    ConfigEntry<ResolutionScalePreset> scalePreset;
+    ConfigEntry<string> scalePreset;
     ConfigEntry<float> customScale;
     ConfigEntry<int> shadowLimit;
     ConfigEntry<bool> budgetLights, motion, halfRate;
 
     void InitRendering()
     {
-        scalePreset=Config.Bind("Resolution","ResolutionScalePreset",ResolutionScalePreset.Native,
-            "Scale the original PlayerScreen texture. Native leaves its size unchanged. UI resolution is independent.");
-        customScale=Config.Bind("Resolution","CustomRenderScale",1f,
-            new ConfigDescription("Custom 3D scale. 0.5 halves each dimension; 2 doubles both.",new AcceptableValueRange<float>(.5f,2f)));
-        budgetLights=Config.Bind("Graphics","EnableShadowBudget",true,"Limit realtime shadow lights while landed.");
-        shadowLimit=Config.Bind("Graphics","MaxActiveShadowLights",6,
+        budgetLights=Config.Bind(Sections.Group("Graphics","EnableShadowBudget"),"EnableShadowBudget",true,"Limit realtime shadow lights while landed.");
+        shadowLimit=Config.Bind(Sections.Group("Graphics","MaxActiveShadowLights"),"MaxActiveShadowLights",6,
             new ConfigDescription("Balanced/Custom limit. Performance uses 4 and UltraFPS 2.",new AcceptableValueRange<int>(0,64)));
-        motion=Config.Bind("Camera","DisableMotionVectors",false,"Skip motion vectors without motion blur. Automatic in Performance and UltraFPS.");
-        halfRate=Config.Bind("CPU","ThrottleDistantEnemyAnimators",true,"Half rate only for event-free cosmetic enemy loops behind closed doors beyond 30m.");
+        motion=Config.Bind(Sections.Group("Camera","DisableMotionVectors"),"DisableMotionVectors",false,"Skip motion vectors without motion blur. Automatic in Performance and UltraFPS.");
+        halfRate=Config.Bind(Sections.Group("CPU","ThrottleDistantEnemyAnimators"),"ThrottleDistantEnemyAnimators",true,"Half rate only for event-free cosmetic enemy loops behind closed doors beyond 30m.");
     }
 
     Camera scaledCamera;
@@ -65,20 +61,35 @@ public sealed partial class Plugin
     {
         var local=GameNetworkManager.Instance?.localPlayerController;
         var target=cam && local && !local.isPlayerDead && local.gameplayCamera==cam ? cam.targetTexture : null;
-        float scale=Presets.Scale(scalePreset.Value,customScale.Value);
-        if(target && hdInstalled && hdGuard.Value)
-            scale=Presets.SharedScale(screen && screen==target ? baseWidth : target.width,scale);
+        var mode=scalePreset.Value;
+        var fixedSize=Sections.Target(mode,Screen.width,Screen.height);
+        bool absolute=fixedSize.width>0 && fixedSize.height>0;
+        float scale=mode=="Custom"?Presets.Scale(ResolutionScalePreset.Custom,customScale.Value):1f;
+        if(screen && (target!=screen || scaledCamera!=cam || screen.width!=scaledWidth || screen.height!=scaledHeight))
+            RestoreScale();
+        if(target && hdInstalled && hdGuard.Value && !absolute)
+            scale=Presets.SharedScale(screen ? baseWidth : target.width,scale);
         if(UseFsr(cam,target,scale)) return;
-        if(screen && (target!=screen || scaledCamera!=cam || scale==1f ||
-            screen.width!=scaledWidth || screen.height!=scaledHeight)) RestoreScale();
-        if(!target || target.name!="PlayerScreen" || scale==1f || scaleFailed) return;
+        if(!target || target.name!="PlayerScreen" || (!absolute && scale==1f) || scaleFailed)
+        {
+            if(screen) RestoreScale();
+            return;
+        }
         if(!screen)
         {
             baseWidth=target.width;
             baseHeight=target.height;
         }
-        int w=Presets.Pixels(baseWidth,scale,SystemInfo.maxTextureSize);
-        int h=Presets.Pixels(baseHeight,scale,SystemInfo.maxTextureSize);
+        int limit=SystemInfo.maxTextureSize;
+        int w=absolute ? fixedSize.width : Presets.Pixels(baseWidth,scale,limit);
+        int h=absolute ? fixedSize.height : Presets.Pixels(baseHeight,scale,limit);
+        if(w>limit || h>limit)
+        {
+            RestoreScale();
+            scaleFailed=true;
+            Logger.LogWarning("Requested resolution exceeds the GPU texture limit.");
+            return;
+        }
         if(target.width==w && target.height==h) return;
         if(!Resize(cam,target,w,h))
         {

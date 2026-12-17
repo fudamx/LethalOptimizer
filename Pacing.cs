@@ -15,7 +15,7 @@ public sealed partial class Plugin
     void InitPacing()
     {
         ConfigEntry<bool> Switch(string name,string help,bool enabled=true) =>
-            Config.Bind("Pacing",name,enabled,help);
+            Config.Bind(Sections.Group("Pacing",name),name,enabled,help);
         keepShadows=Switch("PreserveShadowBudget","Keep the light index during configuration changes.");
         cullProps=Switch("CullCosmeticAnimators","Cull verified event-free facility fan controllers offscreen.");
         terrainView=Switch("CullExteriorTerrain","Hide the exterior terrain mesh inside the facility.");

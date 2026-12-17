@@ -32,11 +32,11 @@ public sealed partial class Plugin
 
     void InitRun()
     {
-        disableSync=Config.Bind("Engine","DisableVSync",true,"Override game VSync and frame rate while enabled. Off returns control to the game.");
-        maxFps=Config.Bind("Engine","MaxFPS",0,new ConfigDescription("0 = uncapped when DisableVSync is on.",new AcceptableValueRange<int>(0,1000)));
-        recordHitches=Config.Bind("Run","RecordHitches",true,"Keep 300 frame samples. F10 shows the latest frame above 14 ms.");
-        occludedChecks=Config.Bind("Run","ThrottleOccludedChecks",true,"Reuse distant blocked vision rays and throttle occluded 3D audio.");
-        sliceWake=Config.Bind("Run","BudgetRoomWake",true,"Spread detail visibility work over frames with a 0.4 ms target.");
+        disableSync=Config.Bind(Sections.Group("Engine","DisableVSync"),"DisableVSync",true,"Override game VSync and frame rate while enabled. Off returns control to the game.");
+        maxFps=Config.Bind(Sections.Group("Engine","MaxFPS"),"MaxFPS",0,new ConfigDescription("0 = uncapped when DisableVSync is on.",new AcceptableValueRange<int>(0,1000)));
+        recordHitches=Config.Bind(Sections.Group("Run","RecordHitches"),"RecordHitches",true,"Keep 300 frame samples. F10 shows the latest frame above 14 ms.");
+        occludedChecks=Config.Bind(Sections.Group("Run","ThrottleOccludedChecks"),"ThrottleOccludedChecks",true,"Reuse distant blocked vision rays and throttle occluded 3D audio.");
+        sliceWake=Config.Bind(Sections.Group("Run","BudgetRoomWake"),"BudgetRoomWake",true,"Spread detail visibility work over frames with a 0.4 ms target.");
         SceneManager.sceneUnloaded+=OnLevelUnload;
         Hook(typeof(StartOfRound),"ShipHasLeft",nameof(Leaving));
         Hook(typeof(HDAdditionalLightData),"OnEnable",nameof(LightStarted));

@@ -25,16 +25,16 @@ public sealed partial class Plugin
     void InitializeBudget()
     {
         current = this;
-        ConfigEntry<bool> Flag(string name,string help) => Config.Bind("Distance",name,true,help);
+        ConfigEntry<bool> Flag(string name,string help) => Config.Bind(Sections.Group("Distance",name),name,true,help);
         audioBudget = Flag("Audio","Reduce distant inaudible occlusion updates.");
         hazardBudget = Flag("Hazards","Reduce idle hazard refreshes only.");
         animationBudget = Flag("EnemyVisibility","Limit cosmetic animator visibility checks.");
         skins = Flag("Skinning","Stop distant invisible mesh skinning.");
         particles = Flag("Particles","Pause distant invisible ambient loops.");
         volume = Flag("Volumetrics","Skip distant point light scattering.");
-        hz = Config.Bind("Distance","Hz",12,new ConfigDescription("Distant update frequency",new AcceptableValueRange<int>(10,15)));
-        far = Config.Bind("Distance","Meters",45,new ConfigDescription("Update range",new AcceptableValueRange<int>(40,50)));
-        effects = Config.Bind("Distance","EffectsMeters",38,new ConfigDescription("Visual range",new AcceptableValueRange<int>(35,40)));
+        hz = Config.Bind(Sections.Group("Distance","Hz"),"Hz",12,new ConfigDescription("Distant update frequency",new AcceptableValueRange<int>(10,15)));
+        far = Config.Bind(Sections.Group("Distance","Meters"),"Meters",45,new ConfigDescription("Update range",new AcceptableValueRange<int>(40,50)));
+        effects = Config.Bind(Sections.Group("Distance","EffectsMeters"),"EffectsMeters",38,new ConfigDescription("Visual range",new AcceptableValueRange<int>(35,40)));
         hooks = new Harmony("fudamx.lo1110.distance");
         EngineHooks();
         foliage=Flag("SharedLeaves","Compare shared foliage assets without cloning materials.");

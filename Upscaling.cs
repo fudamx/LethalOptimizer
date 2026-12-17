@@ -16,11 +16,8 @@ public sealed partial class Plugin
     ConfigEntry<bool> autoLatency;
     void InitDisplay()
     {
-        enableFsr=Config.Bind("Upscaling","EnableFSR1",false,"Request HDRP FSR 1 for a reduced PlayerScreen scale, including Custom.");
-        autoFsr=Config.Bind("Upscaling","AutoFSR1",true,"Use FSR 1 at Low_60 and Medium_75. Turn both FSR flags off for ordinary scaling.");
-        sharpness=Config.Bind("Upscaling","FSRSharpness",.75f,new ConfigDescription("RCAS strength, 0 disables sharpening.",new AcceptableValueRange<float>(0,1)));
-        latency=Config.Bind("Latency","LowLatencyMode",LowLatencyMode.Off,"On requests a one-frame queue. OnPlusBoost additionally requests NVIDIA GPU boost.");
-        autoLatency=Config.Bind("Latency","AutoUltraLatency",false,"Use On for UltraFPS when the manual setting is Off. Disable for manual Off.");
+        latency=Config.Bind(Sections.Group("Latency","LowLatencyMode"),"LowLatencyMode",LowLatencyMode.Off,"On requests a one-frame queue. OnPlusBoost additionally requests NVIDIA GPU boost.");
+        autoLatency=Config.Bind(Sections.Group("Latency","AutoUltraLatency"),"AutoUltraLatency",false,"Use On for UltraFPS when the manual setting is Off. Disable for manual Off.");
     }
     HDAdditionalCameraData fsrData;
     bool previousDrs,previousOverride,previousDlss,fsrHooks;
@@ -81,7 +78,7 @@ public sealed partial class Plugin
     bool UseFsr(Camera cam,RenderTexture target,float scale)
     {
         if(!target || target.name!="PlayerScreen" || !fsrHooks || !SystemInfo.supportsComputeShaders ||
-           !Presets.Fsr(scalePreset.Value,scale,enableFsr.Value,autoFsr.Value))
+           !Presets.Fsr(ResolutionScalePreset.Custom,scale,enableFsr.Value || (autoFsr.Value && (scale==.60f || scale==.75f)),false))
         {
             StopFsr();
             return false;

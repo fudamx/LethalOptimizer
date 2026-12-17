@@ -54,8 +54,8 @@ public sealed partial class Plugin
         using(var warm=Discover(true)) warm.MoveNext();
         using(var warm=IndexRoom(null)) warm.MoveNext();
         using(var warm=RegisterDecorations(null).GetEnumerator()) warm.MoveNext();
-        milliseconds=Config.Bind("CPU","BudgetMs",.35f,new ConfigDescription("Registration time target per frame. An in-flight Unity operation can exceed it.",new AcceptableValueRange<float>(.1f,1f)));
-        animations=Config.Bind("CPU","DecorativeAnimators",true,"Cull distant offscreen cosmetic room animation without animation events.");
+        milliseconds=Config.Bind(Sections.Group("CPU","BudgetMs"),"BudgetMs",.35f,new ConfigDescription("Registration time target per frame. An in-flight Unity operation can exceed it.",new AcceptableValueRange<float>(.1f,1f)));
+        animations=Config.Bind(Sections.Group("CPU","DecorativeAnimators"),"DecorativeAnimators",true,"Cull distant offscreen cosmetic room animation without animation events.");
     }
 
     void Register()

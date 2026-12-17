@@ -12,7 +12,7 @@ public sealed partial class Plugin
     ConfigEntry<bool> structure, dedup, lowerTrim, verdict;
     void InitStructure()
     {
-        ConfigEntry<bool> Flag(string key,string help)=>Config.Bind("Structure",key,true,help);
+        ConfigEntry<bool> Flag(string key,string help)=>Config.Bind(Sections.Group("Structure",key),key,true,help);
         structure=Flag("EnableRoomStructureCulling","Cull distant fixed geometry behind bends in DunGen rooms.");
         dedup=Flag("DeduplicateSharedMaterials","Share identical HDRP/Lit instance materials before combining.");
         lowerTrim=Flag("LowerDecorativeColliderThreshold","Include decorative ceiling and upper wall trim above 3.2m.");

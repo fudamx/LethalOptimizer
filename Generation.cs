@@ -21,13 +21,13 @@ public sealed partial class Plugin
 
     void InitGeneration()
     {
-        ConfigEntry<bool> Flag(string name,string help)=>Config.Bind("Generation",name,true,help);
+        ConfigEntry<bool> Flag(string name,string help)=>Config.Bind(Sections.Group("Generation",name),name,true,help);
         paceGeneration=Flag("OptimizeDungeonGenerationPacing","Use DunGen asynchronous generation with a 3.5 ms budget and split post-processing.");
         asyncNav=Flag("OptimizeNavMeshGeneration","Prepare navigation asynchronously before vanilla completion and scope the physics pause to tile construction.");
         sliceGeneration=Flag("TimeSlicePostGeneration","Target 1.2 ms per frame for room and graph registration and mesh combining.");
         preserveFan=Flag("PreserveEntranceFanAtmosphere","Keep the entrance fan and its spot shadows at native frame rate.");
         pauseDoors=Flag("PauseBackgroundWorkOnDoorOpen","Suspend indexing for four seconds from the landing door animation.");
-        hostOnly=Config.Bind("Generation","HostOnlyNavMeshGeneration",false,"Experimental. Skip client baking only on servers with host-authoritative navigation. Vanilla enemies can transfer ownership.");
+        hostOnly=Config.Bind(Sections.Group("Generation","HostOnlyNavMeshGeneration"),"HostOnlyNavMeshGeneration",false,"Experimental. Skip client baking only on servers with host-authoritative navigation. Vanilla enemies can transfer ownership.");
         void Post(Type type,string method,string callback)=>
             hooks.Patch(AccessTools.Method(type,method),postfix:new HarmonyMethod(typeof(Plugin),callback));
         try
