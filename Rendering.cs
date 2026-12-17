@@ -3,7 +3,7 @@ using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.V180;
+namespace LethalOptimizer.V190;
 public sealed partial class Plugin
 {
     ConfigEntry<ResolutionScalePreset> scalePreset;
@@ -66,6 +66,7 @@ public sealed partial class Plugin
         var local=GameNetworkManager.Instance?.localPlayerController;
         var target=cam && local && !local.isPlayerDead && local.gameplayCamera==cam ? cam.targetTexture : null;
         float scale=Presets.Scale(scalePreset.Value,customScale.Value);
+        if(UseFsr(cam,target,scale)) return;
         if(screen && (target!=screen || scaledCamera!=cam || scale==1f ||
             screen.width!=scaledWidth || screen.height!=scaledHeight)) RestoreScale();
         if(!target || target.name!="PlayerScreen" || scale==1f || scaleFailed) return;

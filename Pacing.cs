@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using GameNetcodeStuff;
 
-namespace LethalOptimizer.V180;
+namespace LethalOptimizer.V190;
 
 public sealed partial class Plugin
 {

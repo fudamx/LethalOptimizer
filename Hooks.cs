@@ -3,7 +3,7 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
 
-namespace LethalOptimizer.V180;
+namespace LethalOptimizer.V190;
 public sealed partial class Plugin
 {
     readonly Dictionary<(Transform,string),Transform> boneCache=new();
@@ -79,6 +79,7 @@ public sealed partial class Plugin
         }
         catch(System.Exception e){ Logger.LogWarning(e.Message); }
         InstallPacingHooks();
+        InstallFsrHooks();
         var rig=AccessTools.TypeByName("LethalTrauma.Rig");
         if(rig==null) return;
         foreach(var name in new[]{"Prone","LockMissing","CrawlPose","TrailLeg"})

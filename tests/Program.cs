@@ -1,6 +1,17 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Presets.Fsr(ResolutionScalePreset.Low_60,.6f,false,true),
+    Presets.Fsr(ResolutionScalePreset.Medium_75,.75f,false,true),
+    !Presets.Fsr(ResolutionScalePreset.Medium_75,.75f,false,false),
+    !Presets.Fsr(ResolutionScalePreset.Native,1,true,true),
+    !Presets.Fsr(ResolutionScalePreset.High_125,1.25f,true,true),
+    !Presets.Fsr(ResolutionScalePreset.Custom,.75f,false,true),
+    Presets.Fsr(ResolutionScalePreset.Custom,.75f,true,false),
+    Presets.QueueMode(Preset.Balanced,LowLatencyMode.Off,true)==LowLatencyMode.Off,
+    Presets.QueueMode(Preset.UltraFPS,LowLatencyMode.Off,true)==LowLatencyMode.On,
+    Presets.QueueMode(Preset.UltraFPS,LowLatencyMode.Off,false)==LowLatencyMode.Off,
+    Presets.QueueMode(Preset.UltraFPS,LowLatencyMode.OnPlusBoost,true)==LowLatencyMode.OnPlusBoost,
     Presets.IdleBorder(false,true,true,false,1,2), !Presets.IdleBorder(true,true,true,false,1,2),
     !Presets.IdleBorder(false,false,true,false,1,2), !Presets.IdleBorder(false,true,false,false,1,2),
     !Presets.IdleBorder(false,true,true,true,1,2), !Presets.IdleBorder(false,true,true,false,2,2),

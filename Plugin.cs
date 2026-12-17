@@ -7,9 +7,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V180;
+namespace LethalOptimizer.V190;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.8.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.9.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -45,13 +45,14 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitRegistration();
         InitEngine(); InitStructure(); InitLoop();
         InitGraphics();
-        InitRendering(); InitPacing();
+        InitRendering(); InitPacing(); InitDisplay();
         InitializeBudget();
         Config.SettingChanged += Changed;
     }
     void Changed(object sender, SettingChangedEventArgs args)
     {
-        if(args.ChangedSetting.Definition.Section=="Resolution")
+        if(args.ChangedSetting.Definition.Section=="Latency") return;
+        if(args.ChangedSetting.Definition.Section is "Resolution" or "Upscaling")
         {
             scaleFailed=false;
             nextScale=0;
@@ -139,6 +140,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         foreach(var p in marks) if(p.Key) { p.Key.drawDistance = p.Value.distance; p.Key.fadeScale = p.Value.fade; }
         if(!keepLights) ClearBudget();
         ClearPoses();
+        StopFsr();
         RestoreScale();
         nextScale=nextBudget=nextEnemies=0;
         scaleFailed=false;
@@ -158,6 +160,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void Update()
     {
+        UpdateLatency();
         if(Keyboard.current != null && key.Value != Key.None && Keyboard.current[key.Value].wasPressedThisFrame) Toggle();
         if(panel && panel.activeSelf) Sample();
         if(Time.unscaledTime>=nextScale)
@@ -203,6 +206,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
     void OnDestroy()
     {
+        StopLatency();
         StopSampling();
         hooks?.UnpatchSelf();
         current = null;

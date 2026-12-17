@@ -1,8 +1,14 @@
 namespace LethalOptimizer;
+public enum LowLatencyMode { Off, On, OnPlusBoost }
 public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static bool Fsr(ResolutionScalePreset mode,float scale,bool manual,bool auto) =>
+        scale>0 && scale<1 && (manual || (auto && (mode==ResolutionScalePreset.Low_60 || mode==ResolutionScalePreset.Medium_75)));
+    internal static LowLatencyMode QueueMode(Preset preset,LowLatencyMode requested,bool auto) =>
+        auto && preset==Preset.UltraFPS && requested==LowLatencyMode.Off ? LowLatencyMode.On : requested;
+
     internal static bool IdleBorder(bool selected,bool empty,bool looping,bool busy,float now,float next) =>
         !selected && empty && looping && !busy && now<next;
     internal static bool Cosmetic(string controller) => controller=="IndustrialFan";

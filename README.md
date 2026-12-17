@@ -1,6 +1,6 @@
-# LethalOptimizer 1.8.0
+# LethalOptimizer 1.9.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.8.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.9.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -18,6 +18,26 @@
 | Sleep | true | Усыплять неподвижные физические тела через 2 с / Sleep still scrap and ragdoll bodies after 2 s |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Настройки 1.9.0
+
+В `BepInEx/config/fudamx.lethaloptimizer.cfg` исходный профиль Balanced + Native сохраняет картинку и настройки синхронизации игры.
+
+```ini
+[Upscaling]
+EnableFSR1 = false
+AutoFSR1 = true
+FSRSharpness = 0.75
+
+[Latency]
+LowLatencyMode = Off
+AutoUltraLatency = true
+```
+
+* Выберите `Medium_75` или `Low_60` в разделе `[Resolution]`. AutoFSR1 автоматически включает встроенный FSR 1 HDRP. При Custom с масштабом менее 1 выставьте EnableFSR1 = true. Для обычного уменьшения отключите оба флага. Начиная с 100% FSR не применяется.
+* Камера игры рисует сцену в уменьшенном разрешении. EASU возвращает её к размеру PlayerScreen. Резкость RCAS задаётся от 0 до 1. HDRP округляет размеры до чётных, например 646×390 для Medium_75 при 860×520. Камера интерфейса и панели LethalTrauma остаются без изменений. Стоимость масштабирования может превысить выигрыш при низком исходном разрешении.
+* On запрашивает очередь в один кадр и отключает VSync в активном окне игры. При исходном VSync временно снимается ограничение FPS. Возможны разрывы изображения и снижение FPS. Off и потеря фокуса возвращают сохранённые значения. UltraFPS автоматически выбирает On при Off, для принудительного Off отключите AutoUltraLatency.
+* На NVIDIA с Windows x64 и D3D11 используются [NVAPI Sleep и маркеры](https://docs.nvidia.com/nvapi/group__dx.html) симуляции и отправки команд. OnPlusBoost запрашивает ускорение GPU и [HighQoS](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setthreadinformation) главного потока Windows. Частоты выбирают драйвер и ОС. Возможен рост энергопотребления. При недоступности NVAPI остаётся управление очередью Unity. Интеграция не включает маркеры Present или измерение задержки ввода.
 
 ## Настройки 1.8.0
 
@@ -56,7 +76,7 @@ CustomRenderScale = 1.00
 | Ultra_150 | 150% | 1290×780 |
 | Custom | CustomRenderScale от 0.50 до 2.00 | при 1.10 получается 946×572 |
 
-Для слабой видеокарты попробуйте Medium_75. Для большей чёткости попробуйте High_125. После изменения через менеджер настроек или перезагрузки конфигурации мод меняет размеры существующей текстуры PlayerScreen игровой камеры. Размер окна и интерфейс остаются прежними. Native возвращает исходный размер текстуры, который может отличаться от разрешения монитора. Мод пропускает сторонние цели рендеринга с другим именем.
+Далее описано масштабирование при отключённом FSR. Для слабой видеокарты попробуйте Medium_75. Для большей чёткости попробуйте High_125. После изменения через менеджер настроек или перезагрузки конфигурации мод меняет размеры существующей текстуры PlayerScreen игровой камеры. Размер окна и интерфейс остаются прежними. Native возвращает исходный размер текстуры, который может отличаться от разрешения монитора. Мод пропускает сторонние цели рендеринга с другим именем.
 
 | Раздел | Параметр | По умолчанию | Действие |
 |---|---|---|---|
