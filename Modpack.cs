@@ -23,7 +23,7 @@ public sealed partial class Plugin
         ConfigEntry<bool> Flag(string name,string help)=>Config.Bind(Sections.Group(Pack,name),name,true,help);
         hdGuard=Flag("PreventHDLCDoubleScaling","Use the larger supersampling width instead of multiplying HDLC and optimizer scales.");
         cold=Flag("OptimizeCameraOverhaul","Cache the nearby heat light test for up to 80 ms.");
-        entranceGuard=Flag("OptimizeImmersiveEntrance","Visible entrance portals only, up to 14 m, 24 Hz, 512 px and 28 m depth. Reduced HDRP effects.");
+        entranceGuard=Flag("OptimizeImmersiveEntrance","Visible entrances within 14 m at 30 Hz. Preserve portal resolution, exterior terrain and horizon.");
         bodyGuard=Flag("OptimizeOpenBodyCams","Limit monitor cameras to 18 Hz unless explicitly kept on.");
         brutal=Flag("OptimizeBrutalCompanyMinus","Guard uninitialized UI input and player references.");
         generic=Flag("OptimizeThirdPartyModOverhead","Limit duplicate informational disk logs and reuse identical static tile materials.");
@@ -57,8 +57,10 @@ public sealed partial class Plugin
         Add(Target("com.seeya.cameraoverhaul","CameraOverhaul.PlayerControllerBPatch"),"HasNearbyLightSource",nameof(HeatRead),nameof(HeatWrite));
         var doors=Target("com.github.zehsteam.ImmersiveEntrance","com.github.zehsteam.ImmersiveEntrance.MonoBehaviours.DoorPortal");
         Add(doors,"IsLocalPlayerCameraInRange",null,nameof(PortalDistance));
-        Add(doors,"GetTargetViewTextureSize",null,nameof(PortalResolution));
-        Add(doors,"UpdatePortalCamera",nameof(PortalFrame));
+        Add(doors,"UpdateScreenVisibility",nameof(PortalNearby));
+        Add(Target("com.github.zehsteam.ImmersiveEntrance","com.github.zehsteam.ImmersiveEntrance.Helpers.CameraHelper"),
+            "IsVisibleFromCamera",nameof(PortalVisible));
+        Add(doors,"UpdatePortalCamera",nameof(PortalFrame),null,nameof(WrapPortalRender));
         Add(doors,"SetFarClipPlane",null,nameof(PortalDepth));
         Add(doors,"SetRendering",null,nameof(PortalSleep));
         Add(doors,"OnDisable",null,nameof(PortalRemoved));

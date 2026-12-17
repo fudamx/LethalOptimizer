@@ -1,3 +1,4 @@
+using HarmonyLib;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -9,22 +10,84 @@ public sealed partial class Plugin
     // ImmersiveEntrance draws the linked camera manually. The visible door
     // and the camera it activates are on opposite sides of the teleport.
     static bool OptimizeDoors=>current && current.Active(current.entranceGuard);
+    static Camera DoorEye()
+    {
+        var local=GameNetworkManager.Instance?.localPlayerController;
+        return local && !local.isPlayerDead ? local.gameplayCamera :
+            current.round ? current.round.spectateCamera : null;
+    }
+    static bool WithinDoorRange(Transform pivot)
+    {
+        var cam=DoorEye();
+        return !cam || !pivot || Policy.PortalRange((cam.transform.position-pivot.position).sqrMagnitude);
+    }
+    static bool PortalNearby(bool ____isLocalPlayerInRange,Transform ____pivot)
+    {
+        // Let the owner handle a transition out of range once (weather, screen and linked camera).
+        return ____isLocalPlayerInRange || !OptimizeDoors || WithinDoorRange(____pivot);
+    }
     static void PortalDistance(ref bool __result,Transform ____pivot)
     {
-        if(!__result || !OptimizeDoors || !____pivot) return;
-        var local=GameNetworkManager.Instance?.localPlayerController;
-        var cam=current.round ? current.round.activeCamera : null;
-        if(!cam && local) cam=local.gameplayCamera;
-        if(cam) __result=Policy.PortalRange((cam.transform.position-____pivot.position).sqrMagnitude);
+        if(__result && OptimizeDoors) __result=WithinDoorRange(____pivot);
     }
 
-    // Constrain the size *before* the owner's texture reuse check. It still
-    // allocates, binds both screens and releases its own render textures.
-    static void PortalResolution(ref System.Drawing.Size __result)
+    readonly Plane[] doorPlanes=new Plane[6];
+    static bool PortalVisible(Renderer __0,Camera __1,ref bool __result)
     {
-        if(!OptimizeDoors) return;
-        var size=Policy.PortalSize(__result.Width,__result.Height);
-        __result=new System.Drawing.Size(size.width,size.height);
+        if(!OptimizeDoors) return true;
+        __result=false;
+        if(__0 && __1)
+        {
+            GeometryUtility.CalculateFrustumPlanes(__1,current.doorPlanes);
+            __result=GeometryUtility.TestPlanesAABB(current.doorPlanes,__0.bounds);
+        }
+        return false;
+    }
+
+    static IEnumerable<CodeInstruction> WrapPortalRender(IEnumerable<CodeInstruction> code)
+    {
+        var render=AccessTools.Method(typeof(Camera),nameof(Camera.Render),System.Type.EmptyTypes);
+        var wrapper=AccessTools.Method(typeof(Plugin),nameof(RenderDoorView));
+        foreach(var instruction in code)
+        {
+            if(instruction.Calls(render))
+            {
+                instruction.opcode=System.Reflection.Emit.OpCodes.Call;
+                instruction.operand=wrapper;
+            }
+            yield return instruction;
+        }
+    }
+
+    // Only undo culling owned by this plugin. The original code brackets this
+    // call with its own sun/blackSkyVolume changes. Never touch colliders.
+    readonly List<Renderer> temporarilyShown=new();
+    static void RenderDoorView(Camera camera)
+    {
+        var p=current;
+        if(!OptimizeDoors || !p.doorViews.TryGetValue(camera,out var state) || !state.exterior ||
+            p.temporarilyShown.Count!=0)
+        {
+            camera.Render();
+            return;
+        }
+        try
+        {
+            if(p.ownsTerrain) p.ShowForPortal(p.terrainMesh);
+            foreach(var renderer in p.hidden) p.ShowForPortal(renderer);
+            camera.Render();
+        }
+        finally
+        {
+            foreach(var renderer in p.temporarilyShown) if(renderer) renderer.forceRenderingOff=true;
+            p.temporarilyShown.Clear();
+        }
+    }
+    void ShowForPortal(Renderer renderer)
+    {
+        if(!renderer || !renderer.forceRenderingOff) return;
+        temporarilyShown.Add(renderer);
+        renderer.forceRenderingOff=false;
     }
 
     static readonly FrameSettingsField[] portalPasses={
@@ -37,12 +100,14 @@ public sealed partial class Plugin
     {
         internal double next;
         internal float clip;
+        internal readonly bool exterior;
         readonly HDAdditionalCameraData data;
         readonly bool custom;
         readonly FrameSettings previous;
         readonly FrameSettingsOverrideMask mask;
-        internal PortalState(Camera camera)
+        internal PortalState(Camera camera,bool outside)
         {
+            exterior=outside;
             clip=camera.farClipPlane;
             data=camera.GetComponent<HDAdditionalCameraData>();
             if(!data) return;
@@ -70,14 +135,18 @@ public sealed partial class Plugin
     }
 
     readonly Dictionary<Camera,PortalState> doorViews=new();
-    static bool PortalFrame(Camera ____portalCamera,GameObject ____renderingContainer)
+    static bool PortalFrame(Component __instance,Camera ____portalCamera,GameObject ____renderingContainer)
     {
         if(!OptimizeDoors || !____portalCamera || !____renderingContainer) return true;
         // UpdateScreenVisibility already tests the source screen against the
         // player's frustum each Update. Preserve its enter/exit side effects.
         if(!____renderingContainer.activeSelf) return false;
         if(!current.doorViews.TryGetValue(____portalCamera,out var state))
-            current.doorViews.Add(____portalCamera,state=new PortalState(____portalCamera));
+        {
+            // Resolve once on activation. IsOutside refers to the destination.
+            var outside=AccessTools.Property(__instance.GetType(),"IsOutside")?.GetValue(__instance) is true;
+            current.doorViews.Add(____portalCamera,state=new PortalState(____portalCamera,outside));
+        }
         return Policy.PortalDue(Time.unscaledTimeAsDouble,ref state.next);
     }
 
@@ -87,7 +156,8 @@ public sealed partial class Plugin
     {
         if(!OptimizeDoors || !____portalCamera || !current.doorViews.TryGetValue(____portalCamera,out var state)) return;
         state.clip=____portalCamera.farClipPlane;
-        if(state.clip>28f) ____portalCamera.farClipPlane=28f;
+        float clip=Policy.PortalClip(state.exterior,state.clip);
+        if(clip!=state.clip) ____portalCamera.farClipPlane=clip;
     }
     static void PortalSleep(Camera ____portalCamera,GameObject ____renderingContainer)
     {

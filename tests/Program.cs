@@ -11,12 +11,11 @@ static int CountPortalFrames(int rate)
 double due=0;
 var checks = new[] {
     Policy.PortalRange(196), !Policy.PortalRange(196.01f),
-    Policy.PortalSize(1280,720)==(512,288),Policy.PortalSize(720,1280)==(288,512),
-    Policy.PortalSize(400,260)==(400,260),Policy.PortalSize(3840,2160)==(512,288),
-    Policy.PortalSize(512,512)==(512,512),Policy.PortalSize(0,0)==(0,0),
+    Policy.PortalClip(true,28)==200,Policy.PortalClip(true,252)==252,
+    Policy.PortalClip(false,52)==52,Policy.PortalClip(false,30)==30,
     Policy.PortalDue(1,ref due),!Policy.PortalDue(1.02,ref due),
     Policy.PortalDue(8,ref due),!Policy.PortalDue(8.001,ref due),
-    CountPortalFrames(20)==200,CountPortalFrames(60)==240,CountPortalFrames(144)==240,
+    CountPortalFrames(20)==200,CountPortalFrames(60)==300,CountPortalFrames(144)==300,
     Sections.Group("Engine","Preset")==Sections.Quick,
     Sections.Group("Generation","PreserveEntranceFanAtmosphere")==Sections.Lights,
     Sections.Group("ModpackOptimizers","OptimizeMirage")==Sections.Pack,
