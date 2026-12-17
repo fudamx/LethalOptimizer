@@ -1,6 +1,6 @@
-# LethalOptimizer 1.13.0
+# LethalOptimizer 1.14.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.13.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.14.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.14.md) · [1.13.0](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -18,6 +18,23 @@
 | Sleep | true | Усыплять неподвижные физические тела через 2 с / Sleep still scrap and ragdoll bodies after 2 s |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Настройки 1.14.0
+
+В `BepInEx/config/fudamx.lethaloptimizer.cfg` доступны четыре независимых переключателя.
+
+```ini
+[AdvancedRender]
+CombineNonReadableMeshes = true
+EnablePortalLightAndParticleCulling = true
+EnableSRPBatcherUnblocking = true
+ThrottleOccludedEnemyAI = true
+```
+
+* **Нечитаемые меши.** Для сетки `EnableSpatialChunkCombining` 24 × 24 м доступны дополнительные одноматериальные конструкции, трубы и ограждения. Unity отклоняет `Mesh.AcquireReadOnlyMeshData` на нечитаемых объектах. Мод асинхронно копирует буферы GPU в доступный для чтения временный меш и проверяет его через MeshData. Общий лимит запрошенных данных составляет 32 МиБ на индексацию. При неподдерживаемом формате, ошибке или задержке копирования остаётся исходная геометрия. Исходные меши и коллайдеры не заменяются.
+* **Свет и частицы.** Мод ограничивает точечные источники с радиусом до 12 м и зацикленные фоновые эффекты за двумя распознанными закрытыми дверями на всех путях. Комнаты ближе 15 м защищены. Смена состояния двери вызывает пересчёт в LateUpdate. Этот механизм не меняет параметры теней и работает независимо от отсечения геометрии. Существующие ограничения профиля продолжают действовать.
+* **SRP Batcher.** Мод проверяет пустые блоки свойств рендерера и материала на конструкциях HDRP/Lit. Непустые блоки остаются без изменений. Для одинаковых копий материалов применяется существующая проверка свойств статических объектов. Глобальные настройки HDRP не меняются.
+* **Патруль.** Лимит 15 Гц применяется к частым вызовам DoAIInterval из EnemyAI.Update. Повторно используется только подтверждённое перекрытие того же луча неподвижным препятствием. Допускаются только HoarderBugAI и CrawlerAI в состоянии 0 при поиске, дальше 28 м, за двумя закрытыми дверями и вдали от проёмов. Проверки отключают ограничитель при погоне, интересе к цели, неопределённом маршруте или наличии другого живого игрока. Слух и движение не изменяются. Включение этого режима ограничивает также старый кеш лучей ThrottleOccludedChecks.
 
 ## Настройки 1.13.0
 

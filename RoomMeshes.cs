@@ -18,7 +18,7 @@ public sealed partial class Plugin
            r.probeAnchor || r.additionalVertexStreams || r.GetComponentInParent<LODGroup>() ||
            r.GetComponentInParent<AnimatedObjectTrigger>() || r.GetComponentInParent<SteamValveHazard>() ||
            r.GetComponentInParent<InteractTrigger>() || r.transform.localToWorldMatrix.determinant<=0 ||
-           !r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh || !f.sharedMesh.isReadable ||
+           !r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh || (!f.sharedMesh.isReadable && !gpuMeshes.Value) ||
            f.sharedMesh.subMeshCount!=materials.Count) return false;
         int layer=r.gameObject.layer;
         if(layer is not (0 or 8 or 24) || r.GetComponentInParent<Animation>() ||
@@ -33,9 +33,11 @@ public sealed partial class Plugin
                !Presets.FixedPart(m.name) || f.sharedMesh.GetTopology(i)!=MeshTopology.Triangles) return false;
         }
         bool legacy=materials.Count==1 && Presets.JoinMaterial(materials[0].name);
-        bool grid=spatial.Value && materials.Count==1 && Presets.StructuralSlot(materials[0].name) &&
+        bool grid=spatial.Value && materials.Count==1 && (Presets.StructuralSlot(materials[0].name) ||
+            (!f.sharedMesh.isReadable && Policy.BufferPart(materials[0].name))) &&
             ManagedPart(r.GetComponentInParent<Tile>(),r) &&
             !r.name.ToLowerInvariant().Contains("collider") && r.bounds.size.sqrMagnitude>2.25f;
+        if(!f.sharedMesh.isReadable && !grid) return false;
         if(!grid && (!r.enabled || !joinMeshes.Value || (!expandMeshes.Value && !legacy))) return false;
         // Keep small clutter and structural bounds independent for distance culling.
         int bucket=expandMeshes.Value ? (layer==0 && (r.bounds.size.sqrMagnitude<=2.25f ||
@@ -51,10 +53,13 @@ public sealed partial class Plugin
                     r.renderingLayerMask,r.shadowCastingMode,r.receiveShadows,r.lightProbeUsage,r.reflectionProbeUsage,r.motionVectorGenerationMode);
                 if(!chunks.TryGetValue(chunk,out var entries)) chunks.Add(chunk,entries=new());
                 entries.Add(r);
+                if(!f.sharedMesh.isReadable && entries.Count>1) RequestCopy(f.sharedMesh);
+                if(entries.Count==2 && entries[0] && entries[0].TryGetComponent<MeshFilter>(out var prev) &&
+                   prev.sharedMesh && !prev.sharedMesh.isReadable) RequestCopy(prev.sharedMesh);
                 return true;
             }
         }
-        if(!joinMeshes.Value) return false;
+        if(!joinMeshes.Value || !f.sharedMesh.isReadable) return false;
         var key=(materials[0],bucket,r.gameObject.layer,r.renderingLayerMask,r.shadowCastingMode,r.receiveShadows,
                  r.lightProbeUsage,r.reflectionProbeUsage,r.motionVectorGenerationMode);
         if(!meshGroups.TryGetValue(key,out var list)) meshGroups.Add(key,list=new());
@@ -72,6 +77,7 @@ public sealed partial class Plugin
         }
         meshGroups.Clear();
         if(roomIndex+1!=rooms.Count) yield break;
+        FinishCopies();
         foreach(var group in chunks)
         {
             yield return 0;
@@ -79,6 +85,7 @@ public sealed partial class Plugin
                 CombineGroup(null,group.Value,false,group.Key.Item1);
         }
         chunks.Clear();
+        ReleaseCopies();
     }
     bool CombineGroup(Tile tile,List<MeshRenderer> list,bool small,Transform chunkRoot=null)
     {
@@ -90,7 +97,7 @@ public sealed partial class Plugin
         var parent=chunkRoot ? chunkRoot : tile.transform;
         var root=parent.worldToLocalMatrix;
         var owners=chunkRoot ? new List<Cell>() : null;
-        int vertices=0;
+        int vertices=0,unread=0;
         foreach(var r in list)
         {
             if(!r || (!r.enabled && !(chunkRoot && spatial.Value)) || !r.gameObject.activeInHierarchy || r.HasPropertyBlock() ||
@@ -109,7 +116,14 @@ public sealed partial class Plugin
                 if(!m || !Presets.FixedPart(m.name) || m.renderQueue>2500) return false;
                 vertices+=f.sharedMesh.vertexCount;
                 if(vertices>65534) return false;
-                parts.Add(new CombineInstance{mesh=f.sharedMesh,subMeshIndex=i,transform=root*r.localToWorldMatrix});
+                var source=f.sharedMesh;
+                if(!source.isReadable)
+                {
+                    if(!copies.TryGetValue(source,out var copy) || copy.Failed || !copy.Mesh) return false;
+                    source=copy.Mesh;
+                    unread++;
+                }
+                parts.Add(new CombineInstance{mesh=source,subMeshIndex=i,transform=root*r.localToWorldMatrix});
                 int slot=slots.IndexOf(m);
                 if(slot<0) { slot=slots.Count; slots.Add(m); }
                 map.Add(slot);
@@ -153,6 +167,7 @@ public sealed partial class Plugin
                 details.Add(new Detail{Mesh=dest,Bounds=dest.bounds,Hide=true});
             var sources=list.ToArray();
             joins.Add((node,mesh,sources));
+            joinedUnread+=unread;
             if(chunkRoot && spatial.Value) TrackGrid(dest,sources);
             else foreach(var r in list) r.enabled=false;
             return true;

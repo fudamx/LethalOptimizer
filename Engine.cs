@@ -115,7 +115,7 @@ public sealed partial class Plugin
         CheckCollision();
         WakeChanged();
         FlushStatus();
-        if(landed && round && master.Value && (structure.Value || portals.Value)) TraceRooms(round.activeCamera);
+        if(landed && round && master.Value && (structure.Value || NeedRoutes)) TraceRooms(round.activeCamera);
         if(monitors==null) return;
         foreach(var m in monitors)
             if(m && m.cam && sleeping.ContainsKey(m.cam) && m.cam.enabled) m.cam.enabled=false;

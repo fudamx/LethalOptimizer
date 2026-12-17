@@ -1,6 +1,10 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static bool BufferPart(string name)=>name is "Pipe1" or "RustySteel" or "DarkSteel" or "SteelBar";
+    internal static bool Sealed(int doors)=>doors>=2 && doors<int.MaxValue;
+    internal static bool Patrol(int state,float distanceSq,int closed)=>
+        state==0 && distanceSq>28*28 && Sealed(closed);
     internal static bool LockSocket(string name)=>name is "NormalDoor" or "NormalDoorLevel2" or "CaveDoorSmall";
     internal static bool KnownSocket(string name)=>LockSocket(name) ||
         name is "HallwayConnector" or "Level2WideHallwayOpeningDoor" or "Level2WideDoor" or "TunnelDoor" or "CaveDoorBig";

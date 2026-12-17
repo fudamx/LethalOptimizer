@@ -56,6 +56,9 @@ public sealed partial class Plugin
     void ClearPortals()
     {
         Reveal();
+        portalDark.Clear(); portalPaused.Clear(); patrols.Clear();
+        ClearCopies();
+        audited=emptyBlocks=0;
         locks.Clear();
         routes.Clear();
         mapped=false;
@@ -68,7 +71,7 @@ public sealed partial class Plugin
         concealed.Clear();
         foreach(var group in grids) group.Sync();
         portalRooms=0;
-        foreach(var c in cells.Values) c.Hidden=false;
+        foreach(var c in cells.Values) { c.Hidden=false; Effects(c,false); }
     }
     void BindDoors()
     {
@@ -143,7 +146,7 @@ public sealed partial class Plugin
     }
     void ApplyPortals()
     {
-        RouteCounts();
+
         portalRooms=0;
         foreach(var c in cells.Values)
         {

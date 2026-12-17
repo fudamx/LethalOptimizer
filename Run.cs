@@ -46,6 +46,8 @@ public sealed partial class Plugin
             if(set!=null) hooks.Patch(set,postfix:new HarmonyMethod(typeof(Plugin),nameof(RateChanged)));
         }
         catch(System.Exception e) { Logger.LogWarning(e.Message); }
+        try { hooks.Patch(AccessTools.Method(typeof(EnemyAI),"Update"),transpiler:new HarmonyMethod(typeof(Plugin),nameof(PatrolCalls))); }
+        catch(System.Exception e) { Logger.LogWarning(e.Message); }
         foreach(var method in AccessTools.GetDeclaredMethods(typeof(EnemyAI)))
             if(method.Name is "GetAllPlayersInLineOfSight" or "GetAllPlayersInLineOfSightNonAlloc" or
                 "CheckLineOfSightForPlayer" or "CheckLineOfSightForClosestPlayer")
@@ -155,25 +157,36 @@ public sealed partial class Plugin
         var replacement=AccessTools.Method(typeof(Plugin),nameof(VisionRay));
         foreach(var op in code)
         {
-            if(op.Calls(cast)) { op.opcode=OpCodes.Call; op.operand=replacement; }
+            if(op.Calls(cast))
+            {
+                yield return new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(op);
+                op.opcode=OpCodes.Call; op.operand=replacement;
+            }
             yield return op;
         }
     }
-    static bool VisionRay(Vector3 a,Vector3 b,int mask,QueryTriggerInteraction query)
+    static bool VisionRay(Vector3 a,Vector3 b,int mask,QueryTriggerInteraction query,EnemyAI enemy)
     {
         var p=current;
-        if(!p || !p.landed || !p.master.Value || !p.occludedChecks.Value || (a-b).sqrMagnitude<=625)
+        if(!p || !p.landed || !p.master.Value || (!p.occludedChecks.Value && !p.portalAI.Value) || (a-b).sqrMagnitude<=625)
             return Physics.Linecast(a,b,mask,query);
         ref var w=ref p.walls[(a.GetHashCode()^b.GetHashCode())&63];
         float now=Time.unscaledTime;
         if(w.Until>now && w.Mask==mask && w.Query==query && w.From.Equals(a) && w.To.Equals(b) && w.Unchanged())
-        { p.losHits++; return true; }
+        {
+            if(p.portalAI.Value)
+            {
+                if(!p.SafePatrol(enemy)) return Physics.Linecast(a,b,mask,query);
+                p.blockedRays++;
+            }
+            p.losHits++; return true;
+        }
         if(!Physics.Linecast(a,b,out var hit,mask,query)) return false;
         // Generated walls use the Room layer even when Unity's static flag is unset.
         var block=hit.collider;
         if(block && !hit.rigidbody && !block.isTrigger && (block is MeshCollider || block is BoxCollider) &&
             (block.gameObject.isStatic || block.gameObject.layer==8))
-            w=new Wall{From=a,To=b,Mask=mask,Query=query,Until=now+.075f,Blocker=block,
+            w=new Wall{From=a,To=b,Mask=mask,Query=query,Until=now+(p.portalAI.Value?PatrolStep:.075f),Blocker=block,
                 Layer=block.gameObject.layer,Matrix=block.transform.localToWorldMatrix};
         return true;
     }

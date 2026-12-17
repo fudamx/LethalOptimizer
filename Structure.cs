@@ -23,7 +23,9 @@ public sealed partial class Plugin
     {
         public Bounds Area,Bounds;
         public int Hops,Closed;
-        public bool Hidden;
+        public bool Hidden,EffectsHidden;
+        public readonly List<Light> Lamps=new();
+        public readonly List<ParticleSystem> Fx=new();
         public readonly List<MeshRenderer> Parts=new();
         public readonly List<MeshRenderer> Disabled=new();
         public readonly List<Opening> Doors=new();
@@ -56,7 +58,7 @@ public sealed partial class Plugin
 
     void IndexCell(Tile tile)
     {
-        if(!structure.Value && !portals.Value) return;
+        if(!structure.Value && !NeedRoutes) return;
         var cell=new Cell{ Area=tile.Bounds,Bounds=tile.Bounds };
         foreach(var d in tile.UsedDoorways)
         {
@@ -121,9 +123,9 @@ public sealed partial class Plugin
             return;
         }
         var eye=cam.transform.position;
-        if(portals.Value && !mapped) BindDoors();
-        bool changed=portals.Value && DoorsChanged();
-        if(traced && !changed && (eye-portalEye).sqrMagnitude<(portals.Value?.04f:.25f)) return;
+        if(NeedRoutes && !mapped) BindDoors();
+        bool changed=NeedRoutes && DoorsChanged();
+        if(traced && !changed && (eye-portalEye).sqrMagnitude<(NeedRoutes?.04f:.25f)) return;
         portalEye=eye;
         traced=true;
         route.Clear();
@@ -140,7 +142,14 @@ public sealed partial class Plugin
             if(!cells.TryGetValue(d.Target,out var c)) { ShowAll(); return; }
             Expand(c,d);
         }
-        if(portals.Value) { ApplyPortals(); return; }
+        if(NeedRoutes)
+        {
+            RouteCounts();
+            if(portalFx.Value) foreach(var c in cells.Values)
+                Effects(c,Policy.Sealed(c.Closed) && c.Bounds.SqrDistance(eye)>225f);
+            if(portals.Value) { ApplyPortals(); return; }
+            if(!structure.Value) return;
+        }
         culledParts=0;
         foreach(var c in cells.Values)
         {
@@ -229,7 +238,7 @@ public sealed partial class Plugin
             c.Parts.Add(r);
             c.Area.Encapsulate(r.bounds);
         }
-        if(!dedup.Value || !r.gameObject.isStatic || r.isPartOfStaticBatch || materials.Count!=1 || r.HasPropertyBlock()) return;
+        if((!dedup.Value && !srpClean.Value) || !r.gameObject.isStatic || r.isPartOfStaticBatch || materials.Count!=1 || r.HasPropertyBlock()) return;
         var m=materials[0];
         if(!m.shader || m.shader.name!="HDRP/Lit" || m.renderQueue>2500) return;
         const string suffix=" (Instance)";

@@ -1,6 +1,9 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Policy.Patrol(0,785,2), !Policy.Patrol(0,784,2), !Policy.Patrol(0,1000,1),
+    !Policy.Patrol(1,1000,2), !Policy.Patrol(0,1000,int.MaxValue),
+    !Policy.Sealed(0), Policy.Sealed(3), !Policy.Sealed(int.MaxValue),
     Policy.LockSocket("NormalDoorLevel2"), Policy.LockSocket("CaveDoorSmall"),
     !Policy.LockSocket("TunnelDoor"), Policy.KnownSocket("TunnelDoor"),
     Policy.KnownSocket("Level2WideHallwayOpeningDoor"), !Policy.KnownSocket("Unknown"),

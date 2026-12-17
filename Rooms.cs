@@ -33,6 +33,7 @@ public sealed partial class Plugin
     {
         if(!tile) yield break;
         IndexCell(tile);
+        IndexFx(tile);
         tile.GetComponentsInChildren(true,roomLights);
         yield return 0;
         foreach(var light in roomLights)
@@ -40,6 +41,8 @@ public sealed partial class Plugin
             yield return 0;
             if(!light || light.type==LightType.Directional || light.GetComponentInParent<GrabbableObject>() ||
                light.GetComponentInParent<EnemyAI>() || light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked) continue;
+            if(portalFx.Value && light.type==LightType.Point && light.range<=12 && FixedEffect(light,tile) &&
+               cells.TryGetValue(tile,out var owner)) owner.Lamps.Add(light);
             if(interior.Value || Use(fullLights)) indoor.Add(light);
             if(!minor.Value || light.type!=LightType.Point || light.range>12f ||
                light.shadows==LightShadows.None || !light.TryGetComponent<HDAdditionalLightData>(out var hd)) continue;
@@ -73,6 +76,7 @@ public sealed partial class Plugin
             foreach(var material in materials)
                 if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }
             if(protectedAsset) continue;
+            AuditBlocks((MeshRenderer)r);
             if(!expandMeshes.Value && !QueueJoin((MeshRenderer)r)) Candidate((MeshRenderer)r);
             bool pipe=false;
             foreach(var m in materials)
