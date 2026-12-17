@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.12.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.13.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -48,6 +48,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitRendering(); InitPacing(); InitDisplay(); InitFrameCost();
         InitializeBudget();
         InitRun();
+        InitRenderPacing();
         Config.SettingChanged += Changed;
     }
     void Changed(object sender, SettingChangedEventArgs args)
@@ -133,6 +134,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        ClearPortals();
         ResetRun(keepLights);
         RestoreFrameCost();
         RestoreCollision();
@@ -163,6 +165,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void Update()
     {
+        ApplyReuse();
         UpdateLatency();
         RecordFrame();
         if(Keyboard.current != null && key.Value != Key.None && Keyboard.current[key.Value].wasPressedThisFrame)
@@ -180,6 +183,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         {
             var cam=round.activeCamera;
             RenderTick(cam);
+            if(slices.Value && cam) SliceWork(cam);
             if(cachedLights.Count!=0) RefreshMaps();
             if(manualRate.Value) DriveManual(cam);
             else AnimatePoses(cam);
@@ -219,6 +223,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     {
         StopLatency();
         StopRun();
+        RestoreReuse();
         StopSampling();
         hooks?.UnpatchSelf();
         current = null;

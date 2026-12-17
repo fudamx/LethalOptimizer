@@ -115,7 +115,7 @@ public sealed partial class Plugin
         CheckCollision();
         WakeChanged();
         FlushStatus();
-        if(landed && round && master.Value && structure.Value) TraceRooms(round.activeCamera);
+        if(landed && round && master.Value && (structure.Value || portals.Value)) TraceRooms(round.activeCamera);
         if(monitors==null) return;
         foreach(var m in monitors)
             if(m && m.cam && sleeping.ContainsKey(m.cam) && m.cam.enabled) m.cam.enabled=false;
@@ -174,8 +174,14 @@ public sealed partial class Plugin
         SkinTick(cam,inside && idle);
         FixtureTick(cam,inside);
         if(Use(sync) && Physics.autoSyncTransforms) { changedSync=true; Physics.autoSyncTransforms=false; }
+        if(slices.Value) return;
         MonitorSleep(idle);
-        var eye=cam.transform.position;
+        CheckDark(cam.transform.position);
+        CheckFilters();
+        CheckExterior(inside,idle,cam.transform.position);
+    }
+    void CheckDark(Vector3 eye)
+    {
         if(Use(fullLights)) for(int i=0;i<Mathf.Min(48,indoor.Count);i++)
         {
             var l=indoor[lightCursor++%indoor.Count];
@@ -185,6 +191,9 @@ public sealed partial class Plugin
             if(off && l.enabled) { dark.Add(l); l.enabled=false; }
             else if(!off && dark.Remove(l)) l.enabled=true;
         }
+    }
+    void CheckFilters()
+    {
         if(Use(reverb)) for(int i=0;i<Mathf.Min(12,filters.Count);i++)
         {
             var f=filters[audioCursor++%filters.Count];
@@ -195,6 +204,9 @@ public sealed partial class Plugin
             }
             else if(bypassed.Remove(f)) f.enabled=true;
         }
+    }
+    void CheckExterior(bool inside,bool idle,Vector3 eye)
+    {
         if(Use(exterior))
         {
             if(!inside || !idle)

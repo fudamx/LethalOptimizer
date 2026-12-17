@@ -108,6 +108,12 @@ public sealed partial class Plugin
             }
             else if(changedSkins.Remove(r)) r.updateWhenOffscreen=true;
         }
+        if(slices.Value) return;
+        CheckParticles(eye,range);
+        CheckVolumeLights(eye,range);
+    }
+    void CheckParticles(Vector3 eye,int range)
+    {
         foreach(var p in ambient)
         {
             if(!p) continue;
@@ -118,6 +124,9 @@ public sealed partial class Plugin
             }
             else if(paused.Remove(p) && p.isPaused) p.Play(false);
         }
+    }
+    void CheckVolumeLights(Vector3 eye,int range)
+    {
         foreach(var l in hdr)
         {
             if(!l || l.type!=HDLightType.Point) continue;

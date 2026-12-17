@@ -9,11 +9,11 @@ public sealed partial class Plugin
 {
     readonly Dictionary<(Material,int,int,uint,ShadowCastingMode,bool,LightProbeUsage,ReflectionProbeUsage,MotionVectorGenerationMode),List<MeshRenderer>> meshGroups=new();
     readonly List<(GameObject node,Mesh mesh,MeshRenderer[] sources)> joins=new();
-    readonly Dictionary<(Transform,Vector3Int,Material,uint,ShadowCastingMode,bool,LightProbeUsage,ReflectionProbeUsage,MotionVectorGenerationMode),List<MeshRenderer>> chunks=new();
+    readonly Dictionary<(Transform,Vector3Int,Material,int,uint,ShadowCastingMode,bool,LightProbeUsage,ReflectionProbeUsage,MotionVectorGenerationMode),List<MeshRenderer>> chunks=new();
     readonly List<(MeshRenderer mesh,List<Cell> owners)> sharedChunks=new();
     bool QueueJoin(MeshRenderer r)
     {
-        if(!joinMeshes.Value || !r.enabled || r.isPartOfStaticBatch || r.forceRenderingOff ||
+        if((!joinMeshes.Value && !spatial.Value) || r.isPartOfStaticBatch || r.forceRenderingOff ||
            !r.gameObject.activeInHierarchy || materials.Count==0 || r.HasPropertyBlock() || r.lightmapIndex>=0 || r.realtimeLightmapIndex>=0 ||
            r.probeAnchor || r.additionalVertexStreams || r.GetComponentInParent<LODGroup>() ||
            r.GetComponentInParent<AnimatedObjectTrigger>() || r.GetComponentInParent<SteamValveHazard>() ||
@@ -33,22 +33,28 @@ public sealed partial class Plugin
                !Presets.FixedPart(m.name) || f.sharedMesh.GetTopology(i)!=MeshTopology.Triangles) return false;
         }
         bool legacy=materials.Count==1 && Presets.JoinMaterial(materials[0].name);
-        if(!expandMeshes.Value && !legacy) return false;
+        bool grid=spatial.Value && materials.Count==1 && Presets.StructuralSlot(materials[0].name) &&
+            ManagedPart(r.GetComponentInParent<Tile>(),r) &&
+            !r.name.ToLowerInvariant().Contains("collider") && r.bounds.size.sqrMagnitude>2.25f;
+        if(!grid && (!r.enabled || !joinMeshes.Value || (!expandMeshes.Value && !legacy))) return false;
         // Keep small clutter and structural bounds independent for distance culling.
         int bucket=expandMeshes.Value ? (layer==0 && (r.bounds.size.sqrMagnitude<=2.25f ||
             (materials[0].name.StartsWith("Pipe") && r.bounds.size.sqrMagnitude<=81)) ? 1 : 0) : materials[0].GetInstanceID();
-        if(expandMeshes.Value && chunkMeshes.Value && layer==8 && Presets.StructuralSlot(materials[0].name))
+        if(grid || (!spatial.Value && expandMeshes.Value && chunkMeshes.Value && layer==8 && Presets.StructuralSlot(materials[0].name)))
         {
             var tile=r.GetComponentInParent<Tile>();
             if(tile && tile.transform.parent)
             {
-                var chunk=(tile.transform.parent,Vector3Int.RoundToInt(r.bounds.center/16f),materials[0],
+                var pos=r.bounds.center;
+                var cell=grid ? new Vector3Int(Policy.Chunk(pos.x),0,Policy.Chunk(pos.z)) : Vector3Int.RoundToInt(pos/16f);
+                var chunk=(tile.transform.parent,cell,materials[0],layer,
                     r.renderingLayerMask,r.shadowCastingMode,r.receiveShadows,r.lightProbeUsage,r.reflectionProbeUsage,r.motionVectorGenerationMode);
                 if(!chunks.TryGetValue(chunk,out var entries)) chunks.Add(chunk,entries=new());
                 entries.Add(r);
                 return true;
             }
         }
+        if(!joinMeshes.Value) return false;
         var key=(materials[0],bucket,r.gameObject.layer,r.renderingLayerMask,r.shadowCastingMode,r.receiveShadows,
                  r.lightProbeUsage,r.reflectionProbeUsage,r.motionVectorGenerationMode);
         if(!meshGroups.TryGetValue(key,out var list)) meshGroups.Add(key,list=new());
@@ -87,7 +93,7 @@ public sealed partial class Plugin
         int vertices=0;
         foreach(var r in list)
         {
-            if(!r || !r.enabled || !r.gameObject.activeInHierarchy || r.HasPropertyBlock() ||
+            if(!r || (!r.enabled && !(chunkRoot && spatial.Value)) || !r.gameObject.activeInHierarchy || r.HasPropertyBlock() ||
                r.shadowCastingMode!=first.shadowCastingMode || !r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh) return false;
             if(chunkRoot)
             {
@@ -96,7 +102,7 @@ public sealed partial class Plugin
                 if(cells.TryGetValue(owner,out var area) && !owners.Contains(area)) owners.Add(area);
             }
             r.GetSharedMaterials(materials);
-            if(f.sharedMesh.subMeshCount!=materials.Count) return false;
+            if(f.sharedMesh.subMeshCount!=materials.Count || (chunkRoot && spatial.Value && (materials.Count!=1 || materials[0]!=first.sharedMaterial))) return false;
             for(int i=0;i<materials.Count;i++)
             {
                 var m=materials[i];
@@ -137,16 +143,18 @@ public sealed partial class Plugin
             dest.reflectionProbeUsage=first.reflectionProbeUsage;
             dest.motionVectorGenerationMode=first.motionVectorGenerationMode;
             dest.renderingLayerMask=first.renderingLayerMask;
-            if(chunkRoot) sharedChunks.Add((dest,owners));
-            else if(cells.TryGetValue(tile,out var cell))
+            if(chunkRoot && !spatial.Value) sharedChunks.Add((dest,owners));
+            else if(tile && cells.TryGetValue(tile,out var cell))
             {
                 cell.Parts.Add(dest);
                 cell.Area.Encapsulate(dest.bounds);
             }
             if(clutter.Value && (expandMeshes.Value ? small : first.sharedMaterial.name=="Pipe1" && node.layer==0))
                 details.Add(new Detail{Mesh=dest,Bounds=dest.bounds,Hide=true});
-            joins.Add((node,mesh,list.ToArray()));
-            foreach(var r in list) r.enabled=false;
+            var sources=list.ToArray();
+            joins.Add((node,mesh,sources));
+            if(chunkRoot && spatial.Value) TrackGrid(dest,sources);
+            else foreach(var r in list) r.enabled=false;
             return true;
         }
         catch(System.Exception ex)
@@ -164,9 +172,10 @@ public sealed partial class Plugin
         foreach(var item in joins)
         {
             if(item.node) { item.node.SetActive(false); Destroy(item.node); }
-            foreach(var r in item.sources) if(r) r.enabled=true;
+            foreach(var r in item.sources) if(r && !gridSources.Contains(r)) r.enabled=true;
             if(item.mesh) Destroy(item.mesh);
         }
+        ClearGrid();
         joins.Clear();
     }
 }

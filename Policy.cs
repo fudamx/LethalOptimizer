@@ -1,6 +1,14 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static bool LockSocket(string name)=>name is "NormalDoor" or "NormalDoorLevel2" or "CaveDoorSmall";
+    internal static bool KnownSocket(string name)=>LockSocket(name) ||
+        name is "HallwayConnector" or "Level2WideHallwayOpeningDoor" or "Level2WideDoor" or "TunnelDoor" or "CaveDoorBig";
+
+    internal static bool PortalHide(int hops,int closed,bool sightline)=>
+        hops!=int.MaxValue && closed!=int.MaxValue && (closed>=2 || (hops>=3 && !sightline));
+    internal static int Chunk(float coord)=>(int)System.Math.Floor(coord/24f);
+    internal static int Slice(int frame)=>(int)((uint)frame%6);
     internal static int Rate(int fps)=>fps<=0 ? -1 : System.Math.Min(1000,fps);
     internal static bool Hitch(float ms)=>ms>14f;
     internal static int Advance(int index)=>(index+1)%300;

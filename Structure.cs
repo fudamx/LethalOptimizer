@@ -21,7 +21,9 @@ public sealed partial class Plugin
 
     sealed class Cell
     {
-        public Bounds Area;
+        public Bounds Area,Bounds;
+        public int Hops,Closed;
+        public bool Hidden;
         public readonly List<MeshRenderer> Parts=new();
         public readonly List<MeshRenderer> Disabled=new();
         public readonly List<Opening> Doors=new();
@@ -36,6 +38,10 @@ public sealed partial class Plugin
     sealed class Opening
     {
         public Tile Target;
+        public Cell Next;
+        public DoorLock Lock;
+        public Vector3 Base;
+        public bool Shut,Normal;
         public Vector3 Center;
         public float Radius;
         public bool Passed;
@@ -50,15 +56,15 @@ public sealed partial class Plugin
 
     void IndexCell(Tile tile)
     {
-        if(!structure.Value) return;
-        var cell=new Cell{ Area=tile.Bounds };
+        if(!structure.Value && !portals.Value) return;
+        var cell=new Cell{ Area=tile.Bounds,Bounds=tile.Bounds };
         foreach(var d in tile.UsedDoorways)
         {
             if(!d || !d.ConnectedDoorway || !d.ConnectedDoorway.Tile) continue;
             var t=d.transform;
             var size=d.Socket ? d.Socket.Size : Vector2.zero;
-            bool known=d.Socket && (d.Socket.name=="NormalDoor" || d.Socket.name=="HallwayConnector");
-            cell.Doors.Add(new Opening{Target=d.ConnectedDoorway.Tile,Center=t.TransformPoint(Vector3.up*(size.y*.5f)),
+            bool known=d.Socket && Policy.KnownSocket(d.Socket.name);
+            cell.Doors.Add(new Opening{Base=t.position,Normal=d.Socket && Policy.LockSocket(d.Socket.name),Target=d.ConnectedDoorway.Tile,Center=t.TransformPoint(Vector3.up*(size.y*.5f)),
                 Radius=known && size.x>0 && size.y>0 && t.lossyScale.sqrMagnitude<=3.01f
                     ? Mathf.Max(4f,size.magnitude*.5f+1f) : float.PositiveInfinity});
         }
@@ -66,7 +72,7 @@ public sealed partial class Plugin
     }
 
     // Carry a conservative range of possible unit ray directions through the whole route.
-    // Merge alternate routes by union. No visibility decision depends on a door being closed.
+    // Merge alternative sight cones by union before applying door state.
     void Expand(Cell cell,Opening from)
     {
         cell.Seen=true;
@@ -99,6 +105,7 @@ public sealed partial class Plugin
 
     void ShowAll()
     {
+        Reveal();
         foreach(var cell in cells.Values) cell.Show();
         foreach(var group in sharedChunks) if(group.mesh) group.mesh.enabled=true;
         culledParts=0;
@@ -114,7 +121,9 @@ public sealed partial class Plugin
             return;
         }
         var eye=cam.transform.position;
-        if(traced && (eye-portalEye).sqrMagnitude<.25f) return;
+        if(portals.Value && !mapped) BindDoors();
+        bool changed=portals.Value && DoorsChanged();
+        if(traced && !changed && (eye-portalEye).sqrMagnitude<(portals.Value?.04f:.25f)) return;
         portalEye=eye;
         traced=true;
         route.Clear();
@@ -131,6 +140,7 @@ public sealed partial class Plugin
             if(!cells.TryGetValue(d.Target,out var c)) { ShowAll(); return; }
             Expand(c,d);
         }
+        if(portals.Value) { ApplyPortals(); return; }
         culledParts=0;
         foreach(var c in cells.Values)
         {
@@ -138,7 +148,7 @@ public sealed partial class Plugin
             else if(c.Disabled.Count==0)
             {
                 foreach(var r in c.Parts)
-                    if(r && r.enabled && r.bounds.SqrDistance(eye)>43*43)
+                    if(r && r.enabled && !gridSources.Contains(r) && r.bounds.SqrDistance(eye)>43*43)
                     {
                         r.enabled=false;
                         c.Disabled.Add(r);
@@ -207,13 +217,14 @@ public sealed partial class Plugin
 
     void PreparePart(Tile tile,MeshRenderer r)
     {
-        if(!r.enabled || r.GetComponentInParent<NetworkObject>() ||
+        if((!r.enabled && !(portals.Value && ManagedPart(tile,r))) || r.GetComponentInParent<NetworkObject>() ||
            r.GetComponentInParent<AnimatedObjectTrigger>() || r.GetComponentInParent<SteamValveHazard>() ||
            materials.Count==0 || !materials[0]) return;
         string name=materials[0].name;
         if(!name.Contains("Wall") && !name.Contains("Floor") && !name.Contains("Ceiling") &&
-           !name.StartsWith("Pipe") && !name.Contains("SteelBar") && !name.Contains("Catwalk")) return;
-        if(structure.Value && cells.TryGetValue(tile,out var c))
+           !name.StartsWith("Pipe") && !name.Contains("SteelBar") && !name.Contains("Catwalk") &&
+           !((name is "CaveRocks1" or "WarehouseConcrete") && r.name.Contains("Tile"))) return;
+        if((structure.Value || portals.Value) && cells.TryGetValue(tile,out var c))
         {
             c.Parts.Add(r);
             c.Area.Encapsulate(r.bounds);

@@ -1,6 +1,15 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Policy.LockSocket("NormalDoorLevel2"), Policy.LockSocket("CaveDoorSmall"),
+    !Policy.LockSocket("TunnelDoor"), Policy.KnownSocket("TunnelDoor"),
+    Policy.KnownSocket("Level2WideHallwayOpeningDoor"), !Policy.KnownSocket("Unknown"),
+    Policy.PortalHide(3,0,false), !Policy.PortalHide(3,0,true),
+    !Policy.PortalHide(12,1,true), Policy.PortalHide(12,2,true),
+    !Policy.PortalHide(2,1,false), Policy.PortalHide(2,2,false),
+    !Policy.PortalHide(int.MaxValue,int.MaxValue,false),
+    Policy.Chunk(-.01f)==-1, Policy.Chunk(-24)==-1, Policy.Chunk(23.99f)==0, Policy.Chunk(24)==1,
+    Policy.Slice(6)==0, Policy.Slice(11)==5, Policy.Slice(25)==1,
     Policy.Rate(0)==-1, Policy.Rate(144)==144, Policy.Rate(1200)==1000,
     Policy.Hitch(14.01f), !Policy.Hitch(14f), Policy.Advance(299)==0, Policy.Advance(0)==1,
     Policy.DistantPose(900,true), !Policy.DistantPose(900,false), !Policy.DistantPose(784,true),
