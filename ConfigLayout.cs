@@ -77,7 +77,7 @@ public sealed partial class Plugin
                 var control=make.Invoke(null,new object[]{pair.Value});
                 if(control==null) continue;
                 var settings=options?.GetValue(control);
-                if(pair.Key.Section is Sections.Quick or Sections.Rate or Sections.Diagnostics)
+                if(pair.Key.Section is Sections.Quick or Sections.Rate or Sections.Diagnostics || pair.Key.Key=="OptimizeImmersiveEntrance")
                     settings?.GetType().GetProperty("RequiresRestart",flags)?.SetValue(settings,false);
                 add.Invoke(null,new[]{control,typeof(Plugin).Assembly});
             }

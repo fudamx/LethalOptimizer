@@ -23,7 +23,7 @@ public sealed partial class Plugin
         ConfigEntry<bool> Flag(string name,string help)=>Config.Bind(Sections.Group(Pack,name),name,true,help);
         hdGuard=Flag("PreventHDLCDoubleScaling","Use the larger supersampling width instead of multiplying HDLC and optimizer scales.");
         cold=Flag("OptimizeCameraOverhaul","Cache the nearby heat light test for up to 80 ms.");
-        entranceGuard=Flag("OptimizeImmersiveEntrance","Stagger distant inactive entrance visibility checks.");
+        entranceGuard=Flag("OptimizeImmersiveEntrance","Visible entrance portals only, up to 14 m, 24 Hz, 512 px and 28 m depth. Reduced HDRP effects.");
         bodyGuard=Flag("OptimizeOpenBodyCams","Limit monitor cameras to 18 Hz unless explicitly kept on.");
         brutal=Flag("OptimizeBrutalCompanyMinus","Guard uninitialized UI input and player references.");
         generic=Flag("OptimizeThirdPartyModOverhead","Limit duplicate informational disk logs and reuse identical static tile materials.");
@@ -55,8 +55,13 @@ public sealed partial class Plugin
             catch(Exception e) { Logger.LogWarning($"Skipped {type.Name}.{method}: {e.Message}"); }
         }
         Add(Target("com.seeya.cameraoverhaul","CameraOverhaul.PlayerControllerBPatch"),"HasNearbyLightSource",nameof(HeatRead),nameof(HeatWrite));
-        Add(Target("com.github.zehsteam.ImmersiveEntrance","com.github.zehsteam.ImmersiveEntrance.MonoBehaviours.DoorPortal"),
-            "UpdateScreenVisibility",nameof(CheckPortalScreen));
+        var doors=Target("com.github.zehsteam.ImmersiveEntrance","com.github.zehsteam.ImmersiveEntrance.MonoBehaviours.DoorPortal");
+        Add(doors,"IsLocalPlayerCameraInRange",null,nameof(PortalDistance));
+        Add(doors,"GetTargetViewTextureSize",null,nameof(PortalResolution));
+        Add(doors,"UpdatePortalCamera",nameof(PortalFrame));
+        Add(doors,"SetFarClipPlane",null,nameof(PortalDepth));
+        Add(doors,"SetRendering",null,nameof(PortalSleep));
+        Add(doors,"OnDisable",null,nameof(PortalRemoved));
         Add(Target("Zaggy1024.OpenBodyCams","OpenBodyCams.BodyCamComponent"),"LateUpdate",nameof(CameraLimit),nameof(CameraReturn));
         var ui=Target("Drinkable.BrutalCompanyMinus","BrutalCompanyMinus.UI");
         Add(ui,"OnUpdate",nameof(TypingReady));
@@ -113,13 +118,6 @@ public sealed partial class Plugin
         current.heatPosition=__0.transform.position;
         current.heat=__result;
         current.heatUntil=Time.unscaledTime+.08f;
-    }
-    static bool CheckPortalScreen(Component __instance,bool ____isLocalPlayerInRange)
-    {
-        if(____isLocalPlayerInRange || !current || !current.Active(current.entranceGuard) ||
-            !current.round || (Time.frameCount+__instance.GetInstanceID())%6==0) return true;
-        var cam=current.round.activeCamera;
-        return !cam || (cam.transform.position-__instance.transform.position).sqrMagnitude<6400f;
     }
     static void CameraLimit(bool ___keepCameraOn,ref float ___timePerFrame,out float __state)
     {
@@ -192,6 +190,7 @@ public sealed partial class Plugin
     }
     void ClearPack()
     {
+        RestorePortals();
         WakeRacks();
         foreach(var r in skinsOff) if(r) r.updateWhenOffscreen=true;
         skinsOff.Clear(); racks.Clear(); heatOwner=null;

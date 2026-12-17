@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.1.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.2.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -74,10 +74,12 @@ public sealed partial class Plugin : BaseUnityPlugin
         if(args.ChangedSetting.Definition.Section==Sections.Pack)
         {
             nextScale=0; scaleFailed=false;
+            if(args.ChangedSetting==entranceGuard && !entranceGuard.Value) RestorePortals();
             if(args.ChangedSetting==cosmetics && !cosmetics.Value) ClearPack();
             return;
         }
         var entry=args.ChangedSetting;
+        if(entry==master && !master.Value) RestorePortals();
         if(entry==overlayCorner || entry==overlaySize){LayoutOverlay();return;}
         if(entry.Definition.Section is Sections.Rate or Sections.Diagnostics) return;
         if(entry==scalePreset || entry==customScale || entry==enableFsr || entry==sharpness || entry==autoFsr)

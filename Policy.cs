@@ -1,6 +1,22 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static bool PortalRange(float distanceSq)=>distanceSq<=14*14;
+    internal static (int width,int height) PortalSize(int w,int h)
+    {
+        int longest=System.Math.Max(w,h);
+        if(w<=0 || h<=0 || longest<=512) return (w,h);
+        int Fit(int size)=>System.Math.Max(1,(int)System.Math.Round(size*512d/longest));
+        return (Fit(w),Fit(h));
+    }
+    internal static bool PortalDue(double now,ref double next)
+    {
+        const double step=1d/24;
+        if(now<next) return false;
+        // Keep the cadence on non-divisible frame rates. Never replay a backlog.
+        next=(next<=0 || now-next>=step ? now : next)+step;
+        return true;
+    }
     internal const float DungeonMs=3.5f, IndexMs=1.2f;
     internal static bool ClientSkip(bool optIn,bool listening,bool server,bool client)=>
         optIn && listening && client && !server;
