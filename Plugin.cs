@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.11.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.12.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -47,11 +47,12 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitGraphics();
         InitRendering(); InitPacing(); InitDisplay(); InitFrameCost();
         InitializeBudget();
+        InitRun();
         Config.SettingChanged += Changed;
     }
     void Changed(object sender, SettingChangedEventArgs args)
     {
-        if(args.ChangedSetting.Definition.Section=="Latency") return;
+        if(args.ChangedSetting.Definition.Section is "Latency" or "Engine" or "Run") return;
         if(args.ChangedSetting.Definition.Section is "Resolution" or "Upscaling")
         {
             scaleFailed=false;
@@ -132,6 +133,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        ResetRun(keepLights);
         RestoreFrameCost();
         RestoreCollision();
         slotFrames.Clear();
@@ -162,7 +164,12 @@ public sealed partial class Plugin : BaseUnityPlugin
     void Update()
     {
         UpdateLatency();
-        if(Keyboard.current != null && key.Value != Key.None && Keyboard.current[key.Value].wasPressedThisFrame) Toggle();
+        RecordFrame();
+        if(Keyboard.current != null && key.Value != Key.None && Keyboard.current[key.Value].wasPressedThisFrame)
+        {
+            if(Keyboard.current.shiftKey.isPressed && recordHitches.Value) DumpHitches();
+            else Toggle();
+        }
         if(panel && panel.activeSelf) Sample();
         if(Time.unscaledTime>=nextScale)
         {
@@ -186,19 +193,20 @@ public sealed partial class Plugin : BaseUnityPlugin
                 phase=(phase+1)%3;
             }
         }
-        if((landed && master.Value) || (panel && panel.activeSelf)) Register();
-        if(Time.unscaledTime < next) return;
+        if(landed && master.Value) Register();
+        if(Time.unscaledTime < next && (!round || landed==round.shipHasLanded || departed)) return;
         next = Time.unscaledTime + .25f;
         var s = StartOfRound.Instance;
         if(!s || round != s)
         {
             if(round != s || applied) ResetCache();
-            round = s; landed = false;
+            round = s; landed = departed = false;
             if(!s) return;
         }
-        if(s.shipHasLanded && !s.inShipPhase)
+        if(!s.shipHasLanded || s.inShipPhase) departed=false;
+        if(!departed && s.shipHasLanded && !s.inShipPhase)
         {
-            if(!landed) ResetCache();
+            if(!landed) { ResetCache(); IndexLights(); }
             landed = true;
         }
         else if(landed)
@@ -210,6 +218,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void OnDestroy()
     {
         StopLatency();
+        StopRun();
         StopSampling();
         hooks?.UnpatchSelf();
         current = null;

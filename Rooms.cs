@@ -132,9 +132,11 @@ public sealed partial class Plugin
             detailCutoff=cutoff.Value;
             shadowCutoff=distance.Value;
         }
+        long stop=sliceWake.Value ? System.Diagnostics.Stopwatch.GetTimestamp()+Policy.Ticks(.4f,System.Diagnostics.Stopwatch.Frequency) : long.MaxValue;
         int end=Policy.End(detailIndex,details.Count,192);
         for(;detailIndex<end;detailIndex++)
         {
+            if(System.Diagnostics.Stopwatch.GetTimestamp()>=stop) { wakeOverruns++; break; }
             var d=details[detailIndex];
             float sq=d.Bounds.SqrDistance(lastEye);
             bool hide=d.Hide && lastInside && Policy.Hide(sq,detailCutoff,d.Hidden);

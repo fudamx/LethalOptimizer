@@ -32,10 +32,10 @@ public sealed partial class Plugin
             var rect = box.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
             rect.anchoredPosition = new Vector2(16,-16);
-            rect.sizeDelta = new Vector2(580,240);
+            rect.sizeDelta = new Vector2(760,274);
             label = new GameObject("Metrics",typeof(Text)).GetComponent<Text>();
             label.transform.SetParent(rect,false);
-            label.rectTransform.sizeDelta = new Vector2(554,224);
+            label.rectTransform.sizeDelta = new Vector2(734,258);
             label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             label.fontSize = 16;
             label.raycastTarget=box.raycastTarget=false;
@@ -104,7 +104,7 @@ public sealed partial class Plugin
             $"Mono {Profiler.GetMonoUsedSizeLong()>>20} MB   Unity {Profiler.GetTotalAllocatedMemoryLong()>>20} MB   GC +{delta}\n"+
             $"Script CPU (ms/frame)   {top}\n"+
             $"Fog {muted.Count}   Skins {changedSkins.Count}   FX {paused.Count}   Props {hiddenCount}   Inst. mats {instanced.Count}\n"+
-            $"<color={color}><b>{(verdict.Value?Policy.Bound(cpu,gpu):"BOTTLENECK?")}   {guess}</b></color>";
+            $"<color={color}><b>{(verdict.Value?Policy.Bound(cpu,gpu):"BOTTLENECK?")}   {guess}</b></color>\nLast hitch >14ms ({hitchCount}) {Latest()}";
         if(!Use(ui) || label.text!=display) label.text=display;
     }
     static string Ms(double value) => value>0 ? $"{value:F2} ms" : "unavailable";

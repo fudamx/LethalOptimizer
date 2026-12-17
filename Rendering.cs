@@ -17,7 +17,7 @@ public sealed partial class Plugin
             "Scale the original PlayerScreen texture. Native leaves its size unchanged. UI resolution is independent.");
         customScale=Config.Bind("Resolution","CustomRenderScale",1f,
             new ConfigDescription("Custom 3D scale. 0.5 halves each dimension; 2 doubles both.",new AcceptableValueRange<float>(.5f,2f)));
-        budgetLights=Config.Bind("Graphics","EnableShadowBudget",true,"Limit realtime shadow lights inside the facility.");
+        budgetLights=Config.Bind("Graphics","EnableShadowBudget",true,"Limit realtime shadow lights while landed.");
         shadowLimit=Config.Bind("Graphics","MaxActiveShadowLights",6,
             new ConfigDescription("Balanced/Custom limit. Performance uses 4 and UltraFPS 2.",new AcceptableValueRange<int>(0,64)));
         motion=Config.Bind("Camera","DisableMotionVectors",false,"Skip motion vectors without motion blur. Automatic in Performance and UltraFPS.");
@@ -161,7 +161,7 @@ public sealed partial class Plugin
         nextBudget=Time.unscaledTime+.2f;
         // Scale is also maintained while the ship is in orbit.
         bool inside=cam && Inside(cam);
-        BudgetShadows(cam,inside);
+        BudgetShadows(cam,cam && landed);
         UpdateFrameCost(cam,inside);
         if(inside) MotionPass(cam);
     }

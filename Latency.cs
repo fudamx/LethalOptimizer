@@ -11,7 +11,7 @@ namespace LethalOptimizer.V1110;
 public sealed partial class Plugin
 {
     LowLatencyMode activeLatency;
-    int oldQueue,oldSync,oldRate;
+    int oldQueue;
     NvQueue nv;
     [StructLayout(LayoutKind.Sequential)]
     struct ThreadPower { public uint version,control,state; }
@@ -51,12 +51,7 @@ public sealed partial class Plugin
         StopLatency();
         if(mode==LowLatencyMode.Off) return;
         oldQueue=QualitySettings.maxQueuedFrames;
-        oldSync=QualitySettings.vSyncCount;
-        oldRate=Application.targetFrameRate;
         QualitySettings.maxQueuedFrames=1;
-        QualitySettings.vSyncCount=0;
-        // Don't expose a previously ignored low cap when VSync was enabled.
-        if(oldSync>0) Application.targetFrameRate=-1;
         activeLatency=mode;
         SetThreadBoost(mode==LowLatencyMode.OnPlusBoost);
         if(Application.platform!=RuntimePlatform.WindowsPlayer || IntPtr.Size!=8 ||
@@ -106,8 +101,6 @@ public sealed partial class Plugin
         if(activeLatency==LowLatencyMode.Off) return;
         StopDriver();
         if(QualitySettings.maxQueuedFrames==1) QualitySettings.maxQueuedFrames=oldQueue;
-        if(QualitySettings.vSyncCount==0) QualitySettings.vSyncCount=oldSync;
-        if(oldSync>0 && Application.targetFrameRate==-1) Application.targetFrameRate=oldRate;
         activeLatency=LowLatencyMode.Off;
     }
 }

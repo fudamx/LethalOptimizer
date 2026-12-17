@@ -1,6 +1,10 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static int Rate(int fps)=>fps<=0 ? -1 : System.Math.Min(1000,fps);
+    internal static bool Hitch(float ms)=>ms>14f;
+    internal static int Advance(int index)=>(index+1)%300;
+    internal static bool DistantPose(float sq,bool asleep)=>sq>(asleep?28*28:33*33);
     internal static float TrimHeight(bool lower)=>lower?3.2f:4.5f;
     internal static string Bound(double cpu,double gpu)=>cpu<=0 || gpu<=0 ? "[NO TIMING]" :
         cpu>gpu ? "[CPU BOUND]" : gpu>cpu ? "[GPU BOUND]" : "[MIXED]";
@@ -18,7 +22,7 @@ internal static class Policy
     internal static bool Hide(float squared,int range,bool hidden)
     {
         int limit=System.Math.Min(35,System.Math.Max(30,range));
-        if(hidden) limit-=2;
+        if(hidden) limit-=5;
         return squared>limit*limit;
     }
     internal static float Interval(int hz) => 1f / System.Math.Max(10,System.Math.Min(15,hz));
@@ -26,7 +30,7 @@ internal static class Policy
     internal static bool Cull(float squared, int range, bool alreadyOff)
     {
         int limit = System.Math.Max(MinDistance, System.Math.Min(range, MaxDistance));
-        if (alreadyOff) limit -= 3;
+        if (alreadyOff) limit -= 5;
         return squared > limit * limit;
     }
     internal static int Decal(int value) => System.Math.Max(MinDecal, System.Math.Min(MaxDecal, value));

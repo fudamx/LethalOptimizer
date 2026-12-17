@@ -124,7 +124,7 @@ public sealed partial class Plugin
                 c.Enemy.inSpecialAnimation || c.Enemy.creatureAnimator!=a)))
             { c.Wake(); continue; }
             float sq=(a.transform.position-eye).sqrMagnitude;
-            if(sq<=784) { c.Wake(); continue; }
+            if(!Policy.DistantPose(sq,c.Owned)) { c.Wake(); continue; }
             if(!prepared) { GeometryUtility.CalculateFrustumPlanes(cam,posePlanes); prepared=true; }
             if(!Presets.ManualPose(sq,Seen(c,posePlanes),a.GetCurrentAnimatorStateInfo(0).loop,a.IsInTransition(0)))
             { c.Wake(); continue; }

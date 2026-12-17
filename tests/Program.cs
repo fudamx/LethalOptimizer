@@ -1,6 +1,10 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Policy.Rate(0)==-1, Policy.Rate(144)==144, Policy.Rate(1200)==1000,
+    Policy.Hitch(14.01f), !Policy.Hitch(14f), Policy.Advance(299)==0, Policy.Advance(0)==1,
+    Policy.DistantPose(900,true), !Policy.DistantPose(900,false), !Policy.DistantPose(784,true),
+    Policy.DistantPose(1090,false),
     Presets.StructuralSlot("TileFloor"), Presets.StructuralSlot("BrickWall"), !Presets.StructuralSlot("LT_Wall"),
     !Presets.StructuralSlot("DoorWall"), !Presets.StructuralSlot("BlackRubber"),
     Presets.FixedPart("TileFloor"), Presets.FixedPart("InsideFactoryWallCeiling 1"),
@@ -80,19 +84,19 @@ var checks = new[] {
     !Presets.Resolve(Preset.Custom,"DisableSSAO",false),
     Presets.Fog(Preset.UltraFPS)<Presets.Fog(Preset.Performance),
     !Presets.Far(1444,false), Presets.Far(1445,false),
-    Presets.Far(1400,true), !Presets.Far(1296,true),
+    Presets.Far(1400,true), Presets.Far(1296,true), !Presets.Far(1089,true),
     Policy.Ticks(.35f,10000000) is >=3499 and <=3500,
     Policy.Ticks(-5,10000000)==1000, Policy.Ticks(3,10000000)==10000,
     !Policy.Distant(2025,45), Policy.Distant(2026,45), !Policy.Distant(0,45),
     Policy.End(0,147,192)==147, Policy.End(12,300,192)==204,
     Policy.End(300,300,192)==300, Policy.End(0,0,192)==0,
     !Policy.Hide(1089,33,false), Policy.Hide(1090,33,false),
-    Policy.Hide(1024,33,true), !Policy.Hide(961,33,true),
+    Policy.Hide(1024,33,true), Policy.Hide(961,33,true), !Policy.Hide(784,33,true),
     !Policy.Hide(900,-1,false), Policy.Hide(1226,99,false),
     Policy.Interval(0)==.1f, Policy.Interval(12)==1f/12, Policy.Interval(99)==1f/15,
-    Policy.Cull(1445,38,false), !Policy.Cull(1225,38,true),
+    Policy.Cull(1445,38,false), Policy.Cull(1225,38,true), !Policy.Cull(1089,38,true),
     !Policy.Cull(1600,40,false), Policy.Cull(1601,40,false),
-    Policy.Cull(1444,40,true), !Policy.Cull(1369,40,true),
+    Policy.Cull(1444,40,true), Policy.Cull(1369,40,true), !Policy.Cull(1225,40,true),
     !Policy.Cull(1225,-1,false), Policy.Cull(2026,999,false),
     Policy.Decal(0)==1, Policy.Decal(200)==100, Policy.Decal(25)==25
 };

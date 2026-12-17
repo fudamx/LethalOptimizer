@@ -167,7 +167,8 @@ public sealed partial class Plugin
                 }
             }
         }
-        if(show || budgetLights.Value) { allLights=foundLights.ToArray(); yield return 0; }
+        if(show || budgetLights.Value) { foreach(var light in foundLights) if(light) indexedLights.Add(light);
+            PublishLights(); yield return 0; }
         if(show)
         {
             renderers=foundMeshes.ToArray(); yield return 0;

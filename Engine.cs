@@ -110,6 +110,8 @@ public sealed partial class Plugin
     }
     void LateUpdate()
     {
+        ApplyRate();
+        CapLights();
         CheckCollision();
         WakeChanged();
         FlushStatus();

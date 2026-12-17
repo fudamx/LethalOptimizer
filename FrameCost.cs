@@ -24,11 +24,23 @@ public sealed partial class Plugin
         quietAudio=Flag("ThrottleDistantAudio","Throttle inaudible 3D sources beyond their range.");
     }
 
-    bool PlayingAudio(OccludeAudio c,AudioSource source)
+    bool PlayingAudio(OccludeAudio c,AudioSource source,bool blocked,ref float interval)
     {
         if(!quietAudio.Value || source.spatialBlend<.99f || c.overridingLowPass) return true;
         float range=Mathf.Max(far.Value,source.maxDistance);
-        if((listener-source.transform.position).sqrMagnitude<=range*range) return true;
+        float sq=(listener-source.transform.position).sqrMagnitude;
+        if(blocked && occludedChecks.Value && sq>625 && landed && sq<=range*range)
+        {
+            float now=Time.unscaledTime;
+            if(audioUntil.TryGetValue(c,out float until) && now<until)
+            {
+                interval+=Time.deltaTime;
+                audioHits++;
+                return false;
+            }
+            audioUntil[c]=now+.08f;
+        }
+        if(sq<=range*range) return true;
         return Tick(c);
     }
 
@@ -197,7 +209,7 @@ public sealed partial class Plugin
         hiddenLayers.Clear(); layers.Clear();
         RestoreUi();
         foreach(var s in cachedLights.Values) ReleaseMap(s);
-        cachedLights.Clear();
+        cachedLights.Clear(); staleMaps.Clear(); nextMaps=0;
         System.Array.Clear(nearBodies,0,nearBodies.Length);
         foreach(var p in reducedBones) if(p.Key && p.Key.quality==SkinQuality.Bone2) p.Key.quality=p.Value;
         reducedBones.Clear();
