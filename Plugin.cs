@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.3.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.4.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -66,6 +66,10 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitAdvanced();
         InitGeneration();
         InitRenderPacing();
+        InitPipeline();
+        trimAtlas=Config.Bind(Sections.Advanced,"CompactUnusedReflectionAtlas",false,
+            "Release unused HDRP reflection storage until the first probe. Only applies to empty 16384x8192 caches.");
+
         FinishLayout();
         Config.SettingChanged += Changed;
     }
@@ -79,6 +83,17 @@ public sealed partial class Plugin : BaseUnityPlugin
             return;
         }
         var entry=args.ChangedSetting;
+        // Both paths share the same room index. Never rebuild dungeon meshes
+        // just to switch traversal or portal scheduling.
+        if(entry==directHud || entry==leanGraph) { ReleaseHud(); nextUiProbe=0; rejectedUi=false; return; }
+        if(entry==trimAtlas)
+        {
+            if(!trimAtlas.Value) RestoreAtlas();
+            else if(landed) TryTrimAtlas();
+            return;
+        }
+        if(entry==portalFacing) { ShowAll(); return; }
+        if(entry==fastRoutes || entry==adaptivePortal) return;
         if(entry==master && !master.Value) RestorePortals();
         if(entry==overlayCorner || entry==overlaySize){LayoutOverlay();return;}
         if(entry.Definition.Section is Sections.Rate or Sections.Diagnostics) return;
@@ -196,6 +211,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void Update()
     {
+        if(!master.Value && emptyAtlas) RestoreAtlas();
         ApplyReuse();
         UpdateLatency();
         RecordFrame();
@@ -247,6 +263,7 @@ public sealed partial class Plugin : BaseUnityPlugin
                 if(!preIndex || !runtime || preIndex!=runtime.Generator.CurrentDungeon) ResetCache();
                 preIndex=null;
                 IndexLights();
+                TryTrimAtlas();
             }
             landed = true;
         }
@@ -263,6 +280,8 @@ public sealed partial class Plugin : BaseUnityPlugin
         StopRun();
         RestoreReuse();
         StopSampling();
+        ReleaseHud();
+        RestoreAtlas();
         hooks?.UnpatchSelf();
         current = null;
         Config.SettingChanged -= Changed;

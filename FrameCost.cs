@@ -86,7 +86,7 @@ public sealed partial class Plugin
     };
     void SetUi(Camera cam)
     {
-        if(!stripUi.Value || uiData || cam.cullingMask!=32 || cam.name!="UICamera" ||
+        if(cam==hudCamera || !stripUi.Value || uiData || cam.cullingMask!=32 || cam.name!="UICamera" ||
            !cam.TryGetComponent(out uiData)) return;
         uiCustom=uiData.customRenderingSettings;
         uiBefore=uiData.renderingPathCustomFrameSettings;

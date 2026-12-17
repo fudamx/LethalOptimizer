@@ -145,11 +145,16 @@ public sealed partial class Plugin
         if(!r) return;
         if(!hide)
         {
-            if(concealed.Remove(r,out var old) && r.shadowCastingMode==Mode.ShadowsOnly) r.shadowCastingMode=old;
+            if(concealed.Remove(r,out var old) && r.shadowCastingMode==Mode.ShadowsOnly)
+            {
+                r.shadowCastingMode=old;
+                GridChanged(r);
+            }
             return;
         }
         // Never change a two-sided caster or re-enable a non-caster.
         if(r.shadowCastingMode!=Mode.On || r.bounds.SqrDistance(portalEye)<64) return;
+        GridChanged(r);
         concealed[r]=Mode.On;
         r.shadowCastingMode=Mode.ShadowsOnly;
     }
@@ -171,7 +176,7 @@ public sealed partial class Plugin
             foreach(var owner in g.owners) if(!owner.Hidden) { hide=false; break; }
             Conceal(g.mesh,hide);
         }
-        foreach(var group in grids) group.Sync();
+        SyncGrids();
         culledParts=concealed.Count;
     }
 }

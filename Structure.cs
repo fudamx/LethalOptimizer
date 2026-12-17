@@ -9,10 +9,14 @@ namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
-    ConfigEntry<bool> structure, dedup, lowerTrim, verdict;
+    ConfigEntry<bool> structure, dedup, lowerTrim, verdict, fastRoutes, portalFacing;
     void InitStructure()
     {
         ConfigEntry<bool> Flag(string key,string help)=>Config.Bind(Sections.Group("Structure",key),key,true,help);
+        portalFacing=Config.Bind(Sections.World,"DirectionalDoorways",false,
+            "Reject reverse crossings of aligned factory doorways during line-of-sight traversal.");
+        fastRoutes=Config.Bind(Sections.Advanced,"OptimizeRoomTraversal",false,
+            "Reuse doorway bounds within each visibility calculation and update changed mesh groups immediately.");
         structure=Flag("EnableRoomStructureCulling","Cull distant fixed geometry behind bends in DunGen rooms.");
         dedup=Flag("DeduplicateSharedMaterials","Share identical HDRP/Lit instance materials before combining.");
         lowerTrim=Flag("LowerDecorativeColliderThreshold","Include decorative ceiling and upper wall trim above 3.2m.");
@@ -42,18 +46,36 @@ public sealed partial class Plugin
         public Tile Target;
         public Cell Next;
         public DoorLock Lock;
-        public Vector3 Base;
+        public Vector3 Base, Outward;
         public bool Shut,Normal;
         public Vector3 Center;
         public float Radius;
         public bool Passed;
         public Vector3 Low,High;
+        public bool Prepared;
+        public Vector3 Min,Max;
+
+        public void Prepare(Vector3 eye)
+        {
+            var delta=Center-eye;
+            float distance=delta.magnitude;
+            Min=-Vector3.one;
+            Max=Vector3.one;
+            if(distance>Radius)
+            {
+                var center=delta/distance;
+                var margin=Vector3.one*Policy.Span(Radius/distance);
+                Min=center-margin;
+                Max=center+margin;
+            }
+            Prepared=true;
+        }
     }
 
     readonly Dictionary<Tile,Cell> cells=new();
     readonly Queue<Opening> route=new();
     Vector3 portalEye;
-    bool traced;
+    bool traced,reuseTrace,useFacing;
     int culledParts;
 
     void IndexCell(Tile tile)
@@ -66,7 +88,13 @@ public sealed partial class Plugin
             var t=d.transform;
             var size=d.Socket ? d.Socket.Size : Vector2.zero;
             bool known=d.Socket && Policy.KnownSocket(d.Socket.name);
-            cell.Doors.Add(new Opening{Base=t.position,Normal=d.Socket && Policy.LockSocket(d.Socket.name),Target=d.ConnectedDoorway.Tile,Center=t.TransformPoint(Vector3.up*(size.y*.5f)),
+            var facing=t.forward;
+            var peer=d.ConnectedDoorway.transform;
+            bool aligned=d.Socket && (d.Socket.name is "NormalDoor" or "HallwayConnector") &&
+                Vector3.Dot(facing,peer.forward)<-.999f && (peer.position-t.position).sqrMagnitude<.04f &&
+                Vector3.Dot(facing,t.position-tile.Bounds.center)>1f &&
+                Vector3.Dot(facing,d.ConnectedDoorway.Tile.Bounds.center-t.position)>1f;
+            cell.Doors.Add(new Opening{Base=t.position,Outward=aligned?facing:Vector3.zero,Normal=d.Socket && Policy.LockSocket(d.Socket.name),Target=d.ConnectedDoorway.Tile,Center=t.TransformPoint(Vector3.up*(size.y*.5f)),
                 Radius=known && size.x>0 && size.y>0 && t.lossyScale.sqrMagnitude<=3.01f
                     ? Mathf.Max(4f,size.magnitude*.5f+1f) : float.PositiveInfinity});
         }
@@ -80,18 +108,17 @@ public sealed partial class Plugin
         cell.Seen=true;
         foreach(var door in cell.Doors)
         {
+            // From the far side a straight sightline cannot cross this plane
+            // in the outbound direction. Keep a margin for the eye refresh step.
+            if(useFacing && Policy.BackFacing(Vector3.Dot(door.Outward,portalEye-door.Base))) continue;
             Vector3 low=from==null ? -Vector3.one : from.Low;
             Vector3 high=from==null ? Vector3.one : from.High;
-            var delta=door.Center-portalEye;
-            float distance=delta.magnitude;
-            if(distance>door.Radius)
-            {
-                var center=delta/distance;
-                var margin=Vector3.one*Policy.Span(door.Radius/distance);
-                low=Vector3.Max(low,center-margin);
-                high=Vector3.Min(high,center+margin);
-                if(low.x>high.x || low.y>high.y || low.z>high.z) continue;
-            }
+            // A loop may revisit this opening with a wider cone. Only the
+            // intersection depends on the route, not the aperture itself.
+            if(!door.Prepared || !reuseTrace) door.Prepare(portalEye);
+            low=Vector3.Max(low,door.Min);
+            high=Vector3.Min(high,door.Max);
+            if(low.x>high.x || low.y>high.y || low.z>high.z) continue;
             if(door.Passed)
             {
                 low=Vector3.Min(low,door.Low);
@@ -127,13 +154,15 @@ public sealed partial class Plugin
         bool changed=NeedRoutes && (doorsDirty || !watchDoors) && DoorsChanged();
         bool crossed=effectsOrigin!=null && !effectsOrigin.Bounds.Contains(eye);
         if(traced && !crossed && !changed && (eye-portalEye).sqrMagnitude<(NeedRoutes?.04f:.25f)) return;
+        useFacing=portals.Value && portalFacing.Value;
+        reuseTrace=fastRoutes.Value;
         portalEye=eye;
         traced=true;
         route.Clear();
         foreach(var c in cells.Values)
         {
             c.Seen=false;
-            foreach(var d in c.Doors) d.Passed=false;
+            foreach(var d in c.Doors) d.Passed=d.Prepared=false;
         }
         foreach(var c in cells.Values) if(c.Area.SqrDistance(eye)<1f) Expand(c,null);
         if(route.Count==0) { ShowAll(); return; }

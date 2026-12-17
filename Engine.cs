@@ -109,6 +109,7 @@ public sealed partial class Plugin
     }
     void LateUpdate()
     {
+        TickPipeline();
         ApplyRate();
         PackTick();
         if(!landed || !generic.Value || Time.frameCount%4==0) CapLights();

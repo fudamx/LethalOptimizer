@@ -36,6 +36,36 @@ public sealed partial class Plugin
     readonly List<GridBatch> grids=new();
     readonly Dictionary<Tile,List<GridBatch>> watchedTiles=new();
     readonly HashSet<MeshRenderer> gridSources=new();
+    readonly Dictionary<MeshRenderer,GridBatch> batchOf=new();
+    readonly HashSet<GridBatch> dirtyGrids=new();
+    int nextGrid;
+
+    void GridChanged(MeshRenderer r)
+    {
+        if(batchOf.TryGetValue(r,out var batch)) dirtyGrids.Add(batch);
+    }
+    void SyncGrids()
+    {
+        // Vanilla visibility events already synchronise their own groups.
+        // Our mode changes must be committed together before rendering.
+        if(!reuseTrace)
+        {
+            foreach(var group in grids) group.Sync();
+        }
+        else
+        {
+            foreach(var group in dirtyGrids) group.Sync();
+            // Reconcile edits by other mods even without a tile event.
+            int count=Policy.GridChecks(grids.Count);
+            for(int i=0;i<count;i++)
+            {
+                if(nextGrid>=grids.Count) nextGrid=0;
+                var group=grids[nextGrid++];
+                if(!dirtyGrids.Contains(group)) group.Sync();
+            }
+        }
+        dirtyGrids.Clear();
+    }
     AdjacentRoomCullingModified vanillaCuller;
     Dictionary<Tile,List<Renderer>> vanillaLists;
 
@@ -64,6 +94,7 @@ public sealed partial class Plugin
         foreach(var r in sources)
         {
             gridSources.Add(r);
+            batchOf[r]=group;
             var tile=r.GetComponentInParent<Tile>();
             if(!watchedTiles.TryGetValue(tile,out var list)) watchedTiles.Add(tile,list=new());
             if(!list.Contains(group)) list.Add(group);
@@ -78,6 +109,9 @@ public sealed partial class Plugin
         foreach(var group in grids)
             if(group.Active) foreach(var r in group.Parts) if(r) r.forceRenderingOff=false;
         grids.Clear();
+        batchOf.Clear();
+        dirtyGrids.Clear();
+        nextGrid=0;
         gridSources.Clear();
         watchedTiles.Clear();
     }

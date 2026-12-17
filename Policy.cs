@@ -41,6 +41,11 @@ internal static class Policy
 
     internal static bool PortalHide(int hops,int closed,bool sightline)=>
         hops!=int.MaxValue && closed!=int.MaxValue && (closed>=2 || (hops>=3 && !sightline));
+    internal static bool HudPipeline(string name,int mask,bool texture)=>
+        name=="UICamera" && !texture && (mask==32 || mask==1056);
+    internal static bool BackFacing(float signedMeters)=>signedMeters>1f;
+    internal static bool EmptyAtlas(int width,int height,int count)=>width==16384 && height==8192 && count==0;
+    internal static int GridChecks(int groups)=>(groups+7)/8;
     internal static int Chunk(float coord)=>(int)System.Math.Floor(coord/24f);
     internal static int Slice(int frame)=>(int)((uint)frame%6);
     internal static int Rate(int fps)=>fps<=0 ? -1 : System.Math.Min(1000,fps);

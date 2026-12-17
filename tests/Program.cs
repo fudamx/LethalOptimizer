@@ -10,6 +10,15 @@ static int CountPortalFrames(int rate,bool quiet=false)
 }
 double due=0;
 var checks = new[] {
+    Policy.HudPipeline("UICamera",32,false), Policy.HudPipeline("UICamera",1056,false),
+    !Policy.HudPipeline("UICamera",1056,true), !Policy.HudPipeline("UICamera",1057,false),
+    !Policy.HudPipeline("MainCamera",32,false), !Policy.HudPipeline("UICamera",1024,false),
+    !Policy.BackFacing(-1f), !Policy.BackFacing(0f), !Policy.BackFacing(1f),
+    Policy.BackFacing(1.001f), !Policy.BackFacing(float.NaN),
+    Policy.EmptyAtlas(16384,8192,0), !Policy.EmptyAtlas(16384,8192,1),
+    !Policy.EmptyAtlas(8192,4096,0), !Policy.EmptyAtlas(16384,16384,0),
+    Policy.GridChecks(0)==0,Policy.GridChecks(1)==1,Policy.GridChecks(8)==1,
+    Policy.GridChecks(9)==2,Policy.GridChecks(65)==9,
     CountPortalFrames(60,true)==150, CountPortalFrames(144,true)==150,
     Policy.PortalQuiet(.5,0,0,1), !Policy.PortalQuiet(.49,0,0,1),
     !Policy.PortalQuiet(2,0,.0005f,1), !Policy.PortalQuiet(2,0,0,.99998f),
