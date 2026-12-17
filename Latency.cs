@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {

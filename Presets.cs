@@ -4,6 +4,19 @@ public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static bool StructuralSlot(string name) =>
+        FixedPart(name) && (name.Contains("Wall") || name.Contains("Floor") || name.Contains("Ceiling") ||
+        name.Contains("Catwalk") || name=="RailBase");
+    internal static bool FixedPart(string name)
+    {
+        if(!DungeonAsset(name)) return false;
+        string n=name.ToLowerInvariant();
+        return !n.Contains("door") && !n.Contains("trigger") && !n.Contains("button") && !n.Contains("switch") &&
+               !n.Contains("lever") && !n.Contains("ladder") && !n.Contains("vententrance") && !n.Contains("hazard") &&
+               !n.Contains("interact") && !n.Contains("animated") && !n.Contains("moving") && !n.Contains("trap");
+    }
+    internal static bool ManualPose(float distanceSq,bool visible,bool loop,bool transition) =>
+        distanceSq>28*28 && !visible && loop && !transition;
     internal static bool LowBones(bool visible,float distanceSq) => !visible && distanceSq>400;
     internal static bool Invisible(float alpha,bool clickable) => !clickable && alpha>=0 && alpha<=.005f;
     internal static bool JoinMaterial(string name) => name is "Pipe1" or "BrickWall" or "DarkSteel" or "MetalWall";

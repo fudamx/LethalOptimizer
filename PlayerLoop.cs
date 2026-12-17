@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using GameNetcodeStuff;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
@@ -83,7 +83,7 @@ public sealed partial class Plugin
     {
         public Animator Anim;
         public int Parameter;
-        public bool Sleeping, Previous, Retain, Valve;
+        public bool Sleeping, Previous, Retain, Valve, Lamp;
         public AnimatorCullingMode Mode;
         public void Wake()
         {
@@ -114,7 +114,7 @@ public sealed partial class Plugin
         }
         foreach(var p in a.parameters)
             if(p.type==AnimatorControllerParameterType.Bool && p.name==param)
-                fixtures.Add(a,new Fixture{Anim=a,Parameter=p.nameHash});
+                fixtures.Add(a,new Fixture{Anim=a,Parameter=p.nameHash,Lamp=name=="HangingLight"});
     }
 
     bool NearPlayer(Vector3 point)
@@ -157,6 +157,7 @@ public sealed partial class Plugin
         for(int i=sleepingFixtures.Count-1;i>=0;i--)
         {
             var f=sleepingFixtures[i];
+            if(inside && quickChecks.Value && f.Lamp && !check && ((i+Time.frameCount)&3)!=0) continue;
             var a=f.Anim;
             if(inside && a && !a.enabled && a.gameObject.activeInHierarchy && a.isInitialized &&
                (f.Valve || a.GetBool(f.Parameter)==f.Previous) && (!check || !NearPlayer(a.transform.position))) continue;

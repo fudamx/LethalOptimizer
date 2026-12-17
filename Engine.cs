@@ -6,7 +6,7 @@ using UnityEngine.Rendering.HighDefinition;
 using Unity.Netcode;
 using Tile=DunGen.Tile;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 public sealed partial class Plugin
 {
     ConfigEntry<Preset> preset;

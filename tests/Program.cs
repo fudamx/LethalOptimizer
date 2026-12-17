@@ -1,6 +1,15 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Presets.StructuralSlot("TileFloor"), Presets.StructuralSlot("BrickWall"), !Presets.StructuralSlot("LT_Wall"),
+    !Presets.StructuralSlot("DoorWall"), !Presets.StructuralSlot("BlackRubber"),
+    Presets.FixedPart("TileFloor"), Presets.FixedPart("InsideFactoryWallCeiling 1"),
+    Presets.FixedPart("CatwalkGrate"), Presets.FixedPart("BlackRubber"), Presets.FixedPart("ServerRacksAndOutlets"),
+    !Presets.FixedPart("LT_visor"), !Presets.FixedPart("DoorMetal"), !Presets.FixedPart("RedButton"),
+    !Presets.FixedPart("testTrigger"), !Presets.FixedPart("Switch"), !Presets.FixedPart(null),
+    !Presets.ManualPose(784,false,true,false), Presets.ManualPose(785,false,true,false),
+    !Presets.ManualPose(900,true,true,false), !Presets.ManualPose(900,false,false,false),
+    !Presets.ManualPose(900,false,true,true),
     Presets.LowBones(false,401), !Presets.LowBones(false,400), !Presets.LowBones(true,900),
     Presets.Invisible(.005f,false), !Presets.Invisible(.006f,false), !Presets.Invisible(0,true),
     !Presets.Invisible(float.NaN,false), Presets.JoinMaterial("Pipe1"), Presets.JoinMaterial("BrickWall"),

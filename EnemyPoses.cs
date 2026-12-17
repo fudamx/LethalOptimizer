@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 public sealed partial class Plugin
 {
     sealed class Pose

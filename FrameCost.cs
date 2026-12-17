@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.UI;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
@@ -12,6 +12,10 @@ public sealed partial class Plugin
     void InitFrameCost()
     {
         ConfigEntry<bool> Flag(string key,string description)=>Config.Bind("FrameCost",key,true,description);
+        chunkMeshes=Config.Bind("FrameCost","CombineAdjacentStructures",false,"Merge matching floor and wall surfaces across tiles in 16m cells.");
+        expandMeshes=Config.Bind("FrameCost","ExpandRoomMaterials",false,"Combine compatible opaque multi-material structures and props within each room.");
+        manualRate=Flag("ThrottleDistantAnimatorRate","Drive safe invisible looping animations beyond 28m at 18 Hz.");
+        quickChecks=Flag("CacheVanillaChecks","Reuse player input lookups, stagger distant light checks and skip idle occlusion.");
         cacheMaps=Flag("EnableOnDemandShadows","Cache stationary facility lights. Refresh near actors and moving bodies.");
         stripUi=Flag("OptimizeUICamera","Skip world effects and postprocessing on UI-only UICamera.");
         joinMeshes=Flag("CombineRoomStaticMeshes","Combine compatible structural meshes per tile.");
@@ -197,6 +201,7 @@ public sealed partial class Plugin
         System.Array.Clear(nearBodies,0,nearBodies.Length);
         foreach(var p in reducedBones) if(p.Key && p.Key.quality==SkinQuality.Bone2) p.Key.quality=p.Value;
         reducedBones.Clear();
+        ClearManual();
         RestoreJoins();
     }
 }

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
@@ -73,7 +73,7 @@ public sealed partial class Plugin
             foreach(var material in materials)
                 if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }
             if(protectedAsset) continue;
-            if(!QueueJoin((MeshRenderer)r)) Candidate((MeshRenderer)r);
+            if(!expandMeshes.Value && !QueueJoin((MeshRenderer)r)) Candidate((MeshRenderer)r);
             bool pipe=false;
             foreach(var m in materials)
             {
@@ -96,6 +96,7 @@ public sealed partial class Plugin
             bool trim;
             bool prop=PropShadow(r,sq,out trim);
             if(prop && !trim) Shadow(r,true);
+            if(expandMeshes.Value && !QueueJoin((MeshRenderer)r)) Candidate((MeshRenderer)r);
             bool shadow=trim || interior.Value && small && r.shadowCastingMode!=ShadowCastingMode.Off;
             if(hide || shadow) details.Add(new Detail{Mesh=r,Bounds=b,Hide=hide,Shadow=shadow,Trim=trim});
         }

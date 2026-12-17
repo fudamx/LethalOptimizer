@@ -5,7 +5,7 @@ using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Clock = System.Diagnostics.Stopwatch;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
@@ -209,6 +209,7 @@ public sealed partial class Plugin
                 if(clip && clip.events.Length!=0) { safe=false; break; }
             if(safe && a.GetComponentInChildren<Renderer>(true))
             {
+                if(Presets.FixedPart(a.runtimeAnimatorController.name) && TrackManual(a)) continue;
                 if(animations.Value) decorative.Add(a);
                 if(cullProps.Value && Presets.Cosmetic(a.runtimeAnimatorController.name) &&
                    a.cullingMode==AnimatorCullingMode.AlwaysAnimate && a.GetBehaviours<StateMachineBehaviour>().Length==0)

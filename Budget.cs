@@ -4,7 +4,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
@@ -35,7 +35,7 @@ public sealed partial class Plugin
         hz = Config.Bind("Distance","Hz",12,new ConfigDescription("Distant update frequency",new AcceptableValueRange<int>(10,15)));
         far = Config.Bind("Distance","Meters",45,new ConfigDescription("Update range",new AcceptableValueRange<int>(40,50)));
         effects = Config.Bind("Distance","EffectsMeters",38,new ConfigDescription("Visual range",new AcceptableValueRange<int>(35,40)));
-        hooks = new Harmony("fudamx.lo1100.distance");
+        hooks = new Harmony("fudamx.lo1110.distance");
         EngineHooks();
         foliage=Flag("SharedLeaves","Compare shared foliage assets without cloning materials.");
         try
@@ -71,7 +71,8 @@ public sealed partial class Plugin
     }
     static bool AudioTick(OccludeAudio __instance,AudioSource ___thisAudio) =>
         current==null || !current.ready || !current.audioBudget.Value || ___thisAudio==null ||
-        (!___thisAudio.isVirtual && (___thisAudio.isPlaying ? current.PlayingAudio(__instance,___thisAudio) : current.Tick(__instance)));
+        (!(current.quickChecks.Value && !__instance.overridingLowPass && !___thisAudio.isPlaying &&
+           ((Time.frameCount+__instance.GetInstanceID())&7)!=0) && !___thisAudio.isVirtual && (___thisAudio.isPlaying ? current.PlayingAudio(__instance,___thisAudio) : current.Tick(__instance)));
     static bool EnemyTick(EnemyAI __instance) =>
         !current || !current.animationBudget.Value || current.Tick(__instance);
     static bool SteamTick(SteamValveHazard __instance,bool ___valveHasBeenRepaired) =>

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using Unity.Netcode;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V1100;
+namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
@@ -100,6 +100,7 @@ public sealed partial class Plugin
     void ShowAll()
     {
         foreach(var cell in cells.Values) cell.Show();
+        foreach(var group in sharedChunks) if(group.mesh) group.mesh.enabled=true;
         culledParts=0;
         traced=false;
     }
@@ -144,6 +145,14 @@ public sealed partial class Plugin
                     }
             }
             culledParts+=c.Disabled.Count;
+        }
+        foreach(var group in sharedChunks)
+        {
+            if(!group.mesh || group.owners.Count==0) continue;
+            bool show=group.mesh.bounds.SqrDistance(eye)<=43*43;
+            foreach(var owner in group.owners)
+                if(owner.Seen || owner.Doors.Count==0 || owner.Area.SqrDistance(eye)<=43*43) { show=true; break; }
+            if(group.mesh.enabled!=show) group.mesh.enabled=show;
         }
     }
 

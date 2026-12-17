@@ -1,6 +1,6 @@
-# LethalOptimizer 1.10.0
+# LethalOptimizer 1.11.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.10.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.11.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -18,6 +18,21 @@
 | Sleep | true | Усыплять неподвижные физические тела через 2 с / Sleep still scrap and ragdoll bodies after 2 s |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Настройки 1.11.0
+
+В разделе `[FrameCost]` доступны четыре новых переключателя для всех профилей.
+
+| Параметр | По умолчанию | Назначение |
+|---|---|---|
+| ExpandRoomMaterials | false | Расширяет CombineRoomStaticMeshes на совместимые непрозрачные HDRP/Lit меши слоёв 0, 8 и 24. Объединяет треугольники по ссылке на материал, в том числе у мешей с несколькими материалами. |
+| CombineAdjacentStructures | false | При включённом расширении группирует подходящие стены, потолки и полы соседних секций в ячейках 16 м. Группа видна, пока видна хотя бы одна секция. По умолчанию выключено из-за увеличения числа команд отрисовки в тестовой сцене. |
+| ThrottleDistantAnimatorRate | true | Целевая частота 18 Гц для невидимых циклических анимаций дальше 28 м. При приближении и попадании в поле зрения возвращается штатная частота. При отключении снова действует прежняя настройка ThrottleDistantEnemyAnimators. |
+| CacheVanillaChecks | true | Кэширует поиск Move, Sprint и Interact в текущем наборе действий, распределяет проверки спящих ламп по кадрам и пропускает часть обновлений неиграющих источников при включённом Distance.Audio. |
+
+Для проверки всех материалов включите `ExpandRoomMaterials`. Для объединения соседних секций дополнительно включите `CombineAdjacentStructures`. В тестах на Experimentation эти режимы не показали устойчивого выигрыша FPS. Оба требуют `CombineRoomStaticMeshes`.
+
+Ручной режим исключает контроллеры с событиями анимации, корневым движением, несколькими слоями или StateMachineBehaviour. Двери и предметы не включаются в новую группировку. Исходные коллайдеры сохраняются. Нечитаемые меши, зеркальные трансформации, нестандартные шейдеры, динамические объекты и материалы LT_ пропускаются. Группировка требует дополнительной памяти и иногда увеличивает число видимых треугольников.
 
 ## Настройки 1.10.0
 
