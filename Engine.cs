@@ -6,7 +6,7 @@ using UnityEngine.Rendering.HighDefinition;
 using Unity.Netcode;
 using Tile=DunGen.Tile;
 
-namespace LethalOptimizer.V170;
+namespace LethalOptimizer.V180;
 public sealed partial class Plugin
 {
     ConfigEntry<Preset> preset;
@@ -109,6 +109,7 @@ public sealed partial class Plugin
     }
     void LateUpdate()
     {
+        CheckCollision();
         WakeChanged();
         FlushStatus();
         if(landed && round && master.Value && structure.Value) TraceRooms(round.activeCamera);
@@ -210,9 +211,18 @@ public sealed partial class Plugin
     {
         if(changedSync) Physics.autoSyncTransforms=true;
         changedSync=false;
+        ResetFog();
+        RestoreEngineObjects();
+    }
+    void ResetFog()
+    {
+        if(fogVolume) fogVolume.enabled=false;
         if(fogVolume) Destroy(fogVolume.gameObject);
         if(fogProfile) Destroy(fogProfile);
         fogVolume=null; fogProfile=null;
+    }
+    void RestoreEngineObjects()
+    {
         foreach(var p in sleeping) if(p.Key) p.Key.enabled=p.Value;
         foreach(var c in disabledColliders) if(c) c.enabled=true;
         foreach(var l in dark) if(l) l.enabled=true;

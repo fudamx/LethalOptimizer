@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using GameNetcodeStuff;
 
-namespace LethalOptimizer.V170;
+namespace LethalOptimizer.V180;
 
 public sealed partial class Plugin
 {
@@ -197,6 +197,7 @@ public sealed partial class Plugin
     readonly Status clockText=new(),weightText=new();
     void FlushStatus(bool reset=false)
     {
+        FlushRadar(reset);
         var hud=HUDManager.Instance;
         clockText.Flush(hud ? hud.clockNumber : null,reset);
         weightText.Flush(hud ? hud.weightCounter : null,reset);
@@ -204,6 +205,12 @@ public sealed partial class Plugin
 
     bool AllowText(TMP_Text field,string value)
     {
+        if(!flushingRadar && guardRadar.Value && master.Value && round && field && ReferenceEquals(field,round.mapScreenPlayerName))
+        {
+            if(landed && round.activeCamera && Inside(round.activeCamera) && Idle()) return radarText.Set(field,value);
+            radarText.Flush(null,true);
+            return field.text!=value;
+        }
         var hud=HUDManager.Instance;
         if(!hud || !master.Value || !Policy.VanillaStatus(field,hud.clockNumber,hud.weightCounter)) return true;
         if(!canvasGuard.Value) return !Use(ui) || field.text!=value;

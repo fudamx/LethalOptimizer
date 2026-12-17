@@ -7,9 +7,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V170;
+namespace LethalOptimizer.V180;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.7.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.8.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -45,7 +45,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitRegistration();
         InitEngine(); InitStructure(); InitLoop();
         InitGraphics();
-        InitRendering();
+        InitRendering(); InitPacing();
         InitializeBudget();
         Config.SettingChanged += Changed;
     }
@@ -56,7 +56,7 @@ public sealed partial class Plugin : BaseUnityPlugin
             scaleFailed=false;
             nextScale=0;
         }
-        else ResetCache();
+        else ApplySetting(args.ChangedSetting);
     }
 
     static T[] Find<T>() where T: Object => Object.FindObjectsByType<T>(FindObjectsSortMode.None);
@@ -128,12 +128,16 @@ public sealed partial class Plugin : BaseUnityPlugin
         }
     }
 
-    void ResetCache()
+    void ResetCache() => ResetScene(false);
+    void ResetScene(bool keepLights)
     {
+        RestoreCollision();
+        slotFrames.Clear();
+        cosmetic.Clear();
         foreach(var p in lights) if(p.Key && p.Key.shadows == LightShadows.None) p.Key.shadows = p.Value;
         foreach(var p in meshes) if(p.Key && p.Key.shadowCastingMode == ShadowCastingMode.Off) p.Key.shadowCastingMode = p.Value;
         foreach(var p in marks) if(p.Key) { p.Key.drawDistance = p.Value.distance; p.Key.fadeScale = p.Value.fade; }
-        ClearBudget();
+        if(!keepLights) ClearBudget();
         ClearPoses();
         RestoreScale();
         nextScale=nextBudget=nextEnemies=0;
@@ -146,7 +150,8 @@ public sealed partial class Plugin : BaseUnityPlugin
         lights.Clear(); meshes.Clear(); marks.Clear(); resting.Clear();
         indoor.Clear(); loot.Clear(); bodies.Clear();
         renderers = System.Array.Empty<Renderer>(); enemies = System.Array.Empty<EnemyAI>();
-        allLights = System.Array.Empty<Light>(); projectors = System.Array.Empty<DecalProjector>();
+        if(!keepLights) allLights = System.Array.Empty<Light>();
+        projectors = System.Array.Empty<DecalProjector>();
         lastLightIndex=-1;
         refresh=tick=0; phase=0; applied=false;
     }

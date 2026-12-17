@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using Unity.Netcode;
 using Tile = DunGen.Tile;
 
-namespace LethalOptimizer.V170;
+namespace LethalOptimizer.V180;
 
 public sealed partial class Plugin
 {

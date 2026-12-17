@@ -3,6 +3,17 @@ public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static bool IdleBorder(bool selected,bool empty,bool looping,bool busy,float now,float next) =>
+        !selected && empty && looping && !busy && now<next;
+    internal static bool Cosmetic(string controller) => controller=="IndustrialFan";
+    internal static bool RetainIndex(Preset before,Preset after) =>
+        before!=Preset.Custom && after!=Preset.Custom;
+    internal static bool LocalPhysics(bool server,bool inside,bool occupied,bool teleporting) =>
+        !server && inside && !occupied && !teleporting;
+    internal static bool TrimCollision(string name) =>
+        (name.StartsWith("ceilingtrim",System.StringComparison.Ordinal) ||
+         name.StartsWith("decorativetrim",System.StringComparison.Ordinal)) &&
+        !name.Contains("door") && !name.Contains("vent") && !name.Contains("ladder") && !name.Contains("floor");
     internal static bool DetachedSuit(string name) =>
         name is "LT_LeftLeg" or "LT_RightLeg" or "LT_LeftArm" or "LT_RightArm" or "LT_Head";
 

@@ -3,7 +3,7 @@ using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.V170;
+namespace LethalOptimizer.V180;
 public sealed partial class Plugin
 {
     ConfigEntry<ResolutionScalePreset> scalePreset;
@@ -119,7 +119,8 @@ public sealed partial class Plugin
         }
         ranked.Sort((a,b)=>a.score.CompareTo(b.score));
         int max=Presets.ShadowLimit(preset.Value,shadowLimit.Value);
-        for(int i=0;i<ranked.Count;i++)
+        // Remove outgoing casters before admitting replacements.
+        for(int i=ranked.Count-1;i>=0;i--)
         {
             var l=ranked[i].light;
             if(i>=max)

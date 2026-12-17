@@ -1,6 +1,16 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Presets.IdleBorder(false,true,true,false,1,2), !Presets.IdleBorder(true,true,true,false,1,2),
+    !Presets.IdleBorder(false,false,true,false,1,2), !Presets.IdleBorder(false,true,false,false,1,2),
+    !Presets.IdleBorder(false,true,true,true,1,2), !Presets.IdleBorder(false,true,true,false,2,2),
+    Presets.Cosmetic("IndustrialFan"), !Presets.Cosmetic("HangingLight"), !Presets.Cosmetic("DoorMesh"),
+    Presets.RetainIndex(Preset.Balanced,Preset.UltraFPS), !Presets.RetainIndex(Preset.Custom,Preset.Balanced),
+    !Presets.RetainIndex(Preset.Performance,Preset.Custom),
+    Presets.LocalPhysics(false,true,false,false), !Presets.LocalPhysics(true,true,false,false),
+    !Presets.LocalPhysics(false,false,false,false), !Presets.LocalPhysics(false,true,true,false),
+    !Presets.LocalPhysics(false,true,false,true), Presets.TrimCollision("ceilingtrim01"),
+    !Presets.TrimCollision("ceilingtrimdoor"), !Presets.TrimCollision("floor"), !Presets.TrimCollision("wall"),
     Presets.DetachedSuit("LT_LeftLeg"), Presets.DetachedSuit("LT_RightLeg"),
     !Presets.DetachedSuit("PlayerRagdoll(Clone)"), !Presets.DetachedSuit("LT vitals"),
     Presets.DungeonAsset("Pipe1 (Instance)"), !Presets.DungeonAsset("LT_LeftLeg"),

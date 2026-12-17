@@ -1,6 +1,6 @@
-# LethalOptimizer 1.7.0
+# LethalOptimizer 1.8.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.7.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.8.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -18,6 +18,24 @@
 | Sleep | true | Усыплять неподвижные физические тела через 2 с / Sleep still scrap and ragdoll bodies after 2 s |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Настройки 1.8.0
+
+В `BepInEx/config/fudamx.lethaloptimizer.cfg` раздел `[Pacing]` действует поверх Balanced, Performance, UltraFPS и Custom. Каждый переключатель можно отключить отдельно без перехода на Custom.
+
+| Переключатель | По умолчанию | Действие |
+|---|---|---|
+| PreserveShadowBudget | true | При смене Balanced, Performance и UltraFPS сохраняет индекс комнат и переиспользует список источников. Применяет лимит 6 / 4 / 2 без временного возврата всех теней. Для Custom возможна переиндексация с сохранением бюджета. Требует EnableShadowBudget. |
+| CullCosmeticAnimators | true | Переводит проверенные вентиляторы IndustrialFan без событий, физики и игровой логики в CullCompletely. Светильники со звуковыми событиями, двери, игроки и враги исключены. |
+| CullExteriorTerrain | true | Скрывает terrainMap с сеткой Grid в глубине комплекса при свободном корабельном мониторе. |
+| CullExteriorTerrainCollider | false | Экспериментально отключает коллайдер Grid только на клиенте, когда все живые игроки внутри. |
+| CullDistantTrimColliders | false | На клиенте временно отключает только статичные декоративные MeshCollider с префиксом CeilingTrim или DecorativeTrim дальше 50 м от всех живых игроков. |
+| GuardRadarText | true | Объединяет частые изменения ванильного имени цели на свободном мониторе до 10 Гц, пока локальный игрок внутри. |
+| GuardInventoryFrames | true | Пропускает повторные значения и ограничивает до 5 Гц декоративную смену спрайтов пустых невыбранных рамок инвентаря. Не фильтрует события Graphic, визора и LT vitals. |
+
+Хост продолжает рассчитывать внешнюю физику. Коллайдеры на хосте и в одиночной игре сохраняются. На клиенте экспериментальные флаги могут повлиять на локальные лучи и физику модов. При выходе, телепортации или отключении функции мод возвращает изменённые состояния. Оставьте оба флага физики выключенными для обычной игры.
+
+Для исходной картинки оставьте Balanced и Native. Если при 1920×1080 время GPU близко к длительности кадра, попробуйте Medium_75. Размер 3D-текстуры зависит от исходного PlayerScreen.
 
 ## Настройки 1.7.0
 
@@ -151,6 +169,8 @@ F10 shows hidden objects and materials changed by the instancing option. Actual 
 Тени возвращаются на 3 м ближе порога. Резкие изменения всё ещё возможны. Мод сохраняет игровые скрипты подбора и сетевые обновления. Очистка использует Resources.UnloadUnusedAssets и не удаляет вручную ресурсы других модов. Выигрыш FPS зависит от сцены. Для сравнения переключайте Enabled при одинаковом положении камеры.
 
 ## English
+
+Version 1.8.0 keeps the light budget during preset changes. [Pacing] switches work independently across all profiles. Cosmetic fan culling, terrain rendering and vanilla HUD guards are enabled by default. Experimental collider switches are off by default and never remove host collision.
 
 Version 1.7.0 limits facility shadow lights to 6 / 4 / 2 by preset. Set ResolutionScalePreset in [Resolution] to Native, Low_60, Medium_75, High_125, Ultra_150 or Custom (CustomRenderScale 0.50–2.00). This scales PlayerScreen independently of UI. Motion vectors can be skipped when motion blur is off. Detached LethalTrauma parts fall back to the original suit when their temporary stain material expires.
 

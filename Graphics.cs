@@ -2,7 +2,7 @@ using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace LethalOptimizer.V170;
+namespace LethalOptimizer.V180;
 
 public sealed partial class Plugin
 {

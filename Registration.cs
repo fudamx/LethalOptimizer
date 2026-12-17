@@ -5,7 +5,7 @@ using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Clock = System.Diagnostics.Stopwatch;
 
-namespace LethalOptimizer.V170;
+namespace LethalOptimizer.V180;
 
 public sealed partial class Plugin
 {
@@ -126,12 +126,15 @@ public sealed partial class Plugin
                     if(Use(exterior) && r.transform.position.y>-90 && !r.GetComponentInParent<DunGen.Tile>() && !r.GetComponentInParent<GrabbableObject>())
                     {
                         var n=r.name.ToLowerInvariant();
+                        if(n=="terrainmap" && r is MeshRenderer && r.TryGetComponent<MeshCollider>(out var ground) &&
+                           ground.sharedMesh && ground.sharedMesh.name=="Grid") continue;
                         if(n.Contains("tree") || n.Contains("bush") || n.Contains("terrain") || n.Contains("shiphull") ||
                            (r is ParticleSystemRenderer && (n.Contains("rain") || n.Contains("snow") || n.Contains("storm"))))
                             if(!outside.Contains(r)) outside.Add(r);
                     }
                     if(r is SkinnedMeshRenderer sk && (skins.Value || distantSkins.Value)) foundSkins.Add(sk);
                 }
+                else if(c is MeshCollider surface && master.Value && landed) RegisterSurface(surface);
                 else if(c is Animator anim && master.Value && landed) TrackFixture(anim);
                 else if(c is AudioReverbFilter filter && filter.GetComponent<AudioSource>() && !filter.GetComponentInParent<GameNetcodeStuff.PlayerControllerB>() && !filters.Contains(filter)) filters.Add(filter);
                 else if(c is Light light && (show || budgetLights.Value)) foundLights.Add(light);
@@ -186,7 +189,7 @@ public sealed partial class Plugin
     readonly List<Renderer> visualParts=new();
     IEnumerable<int> RegisterDecorations(DunGen.Tile tile)
     {
-        if(!tile || !animations.Value) yield break;
+        if(!tile || (!animations.Value && !cullProps.Value)) yield break;
         tile.GetComponentsInChildren(true,roomAnimators);
         foreach(var a in roomAnimators)
         {
@@ -199,7 +202,17 @@ public sealed partial class Plugin
             bool safe=true;
             foreach(var clip in a.runtimeAnimatorController.animationClips)
                 if(clip && clip.events.Length!=0) { safe=false; break; }
-            if(safe && a.GetComponentInChildren<Renderer>(true)) decorative.Add(a);
+            if(safe && a.GetComponentInChildren<Renderer>(true))
+            {
+                if(animations.Value) decorative.Add(a);
+                if(cullProps.Value && Presets.Cosmetic(a.runtimeAnimatorController.name) &&
+                   a.cullingMode==AnimatorCullingMode.AlwaysAnimate && a.GetBehaviours<StateMachineBehaviour>().Length==0)
+                {
+                    culled.TryAdd(a,a.cullingMode);
+                    cosmetic.Add(a);
+                    a.cullingMode=AnimatorCullingMode.CullCompletely;
+                }
+            }
         }
         roomAnimators.Clear();
     }
@@ -211,7 +224,7 @@ public sealed partial class Plugin
         for(int i=0;i<Mathf.Min(8,decorative.Count);i++)
         {
             var a=decorative[animatorCursor++%decorative.Count];
-            if(!a) continue;
+            if(!a || cosmetic.Contains(a)) continue;
             bool off=a.isActiveAndEnabled && Policy.Distant((cam.transform.position-a.transform.position).sqrMagnitude,far.Value);
             if(off)
             {
