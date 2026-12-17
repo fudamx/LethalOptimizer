@@ -131,7 +131,7 @@ public sealed partial class Plugin
     }
     void CapLights()
     {
-        if(!landed || !master.Value || !round) return;
+        if((!landed && (!preIndex || HoldIndex())) || !master.Value || !round) return;
         var cam=round.activeCamera;
         bool cap=cam && budgetLights.Value;
         if(!cap && !recordHitches.Value) return;

@@ -77,7 +77,7 @@ public sealed partial class Plugin
     }
     bool TrackManual(Animator a,EnemyAI owner=null)
     {
-        if(!manualRate.Value || !a || !a.runtimeAnimatorController || !assessed.Add(a) ||
+        if(!manualRate.Value || !a || ProtectedFan(a) || !a.runtimeAnimatorController || !assessed.Add(a) ||
            !a.isActiveAndEnabled || a.applyRootMotion || a.updateMode!=AnimatorUpdateMode.Normal ||
            a.layerCount!=1 || a.GetComponentInParent<PlayerControllerB>() ||
            a.GetComponentInParent<DeadBodyInfo>() || a.GetBehaviours<StateMachineBehaviour>().Length!=0 ||

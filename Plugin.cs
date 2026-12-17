@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.14.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.15.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -137,6 +137,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetScene(bool keepLights)
     {
         preIndex=null;
+        RestoreEntrance();
         ClearPortals();
         ResetRun(keepLights);
         RestoreFrameCost();
@@ -200,7 +201,7 @@ public sealed partial class Plugin : BaseUnityPlugin
                 phase=(phase+1)%3;
             }
         }
-        if(master.Value && (landed || (preIndex && rooms!=null && roomIndex<rooms.Count))) Register();
+        if(master.Value && !HoldIndex() && (landed || (preIndex && rooms!=null && roomIndex<rooms.Count))) Register();
         if(Time.unscaledTime < next && (!round || landed==round.shipHasLanded || departed)) return;
         next = Time.unscaledTime + .25f;
         var s = StartOfRound.Instance;
@@ -230,6 +231,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
     void OnDestroy()
     {
+        Reveal();
         StopLatency();
         StopRun();
         RestoreReuse();

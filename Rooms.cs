@@ -36,6 +36,7 @@ public sealed partial class Plugin
         yield return 0;
         IndexFx(tile);
         yield return 0;
+        bool hall=EntranceHall(tile);
         tile.GetComponentsInChildren(true,roomLights);
         yield return 0;
         foreach(var light in roomLights)
@@ -43,6 +44,7 @@ public sealed partial class Plugin
             yield return 0;
             if(!light || light.type==LightType.Directional || light.GetComponentInParent<GrabbableObject>() ||
                light.GetComponentInParent<EnemyAI>() || light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked) continue;
+            if(hall && ProtectSpot(light)) continue;
             if(portalFx.Value && light.type==LightType.Point && light.range<=12 && FixedEffect(light,tile) &&
                cells.TryGetValue(tile,out var owner)) owner.Lamps.Add(light);
             if(interior.Value || Use(fullLights)) indoor.Add(light);

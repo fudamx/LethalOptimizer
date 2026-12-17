@@ -1,6 +1,19 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal const float DungeonMs=3.5f, IndexMs=1.2f;
+    internal static bool ClientSkip(bool optIn,bool listening,bool server,bool client)=>
+        optIn && listening && client && !server;
+    internal static bool Fan(string name)=>name!=null &&
+        (name.StartsWith("IndustrialFan",System.StringComparison.OrdinalIgnoreCase) ||
+         name.StartsWith("CeilingFan",System.StringComparison.OrdinalIgnoreCase));
+    internal static bool Pause(bool enabled,double now,double until)=>enabled && now<until;
+    internal static bool NoisyPrediction(string text)=>
+        (text.Length==1 && text[0]>='D' && text[0]<='T') ||
+        text.StartsWith("Setting prob to 0;",System.StringComparison.Ordinal) ||
+        text.StartsWith("Enemy probability without number falloff:",System.StringComparison.Ordinal) ||
+        text.StartsWith("Enemy number falloff probability:",System.StringComparison.Ordinal) ||
+        (text.StartsWith("Enemy '",System.StringComparison.Ordinal) && text.Contains("' rarity:"));
     internal static int NavWorkers(int pool)=>System.Math.Max(1,System.Math.Min(3,pool-2));
     internal static int TileSlice(int count)=>System.Math.Max(1,(count+14)/15);
     internal static bool BufferPart(string name)=>name is "Pipe1" or "RustySteel" or "DarkSteel" or "SteelBar";

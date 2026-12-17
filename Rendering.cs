@@ -116,7 +116,7 @@ public sealed partial class Plugin
             float sq=(point-eye).sqrMagnitude;
             bool sun=l.type==LightType.Directional;
             bool visible=sun || GeometryUtility.TestPlanesAABB(shadowPlanes,new Bounds(point,Vector3.one*(2*l.range)));
-            ranked.Add((sun ? -1 : visible ? sq : sq+10000,l));
+            ranked.Add((entranceSpots.ContainsKey(l) && sq<=45*45 ? -2 : sun ? -1 : visible ? sq : sq+10000,l));
         }
         ranked.Sort((a,b)=>a.score.CompareTo(b.score));
         int max=Presets.ShadowLimit(preset.Value,shadowLimit.Value);

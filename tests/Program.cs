@@ -1,6 +1,14 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Policy.NoisyPrediction("G"),Policy.NoisyPrediction("Setting prob to 0; 2 > 1"),
+    Policy.NoisyPrediction("Enemy 'Hawk' rarity: 5"), !Policy.NoisyPrediction("Enemy 'Hawk' missing"),
+    !Policy.NoisyPrediction(""),!Policy.NoisyPrediction("Error spawning nest"),
+    Policy.Fan("IndustrialFan"), Policy.Fan("CeilingFanBlades"), !Policy.Fan(null), !Policy.Fan("DoorMesh"),
+    Policy.ClientSkip(true,true,false,true), !Policy.ClientSkip(true,true,true,true),
+    !Policy.ClientSkip(false,true,false,true), !Policy.ClientSkip(true,false,false,true),
+    !Policy.ClientSkip(true,true,false,false), Policy.IndexMs==1.2f, Policy.DungeonMs==3.5f,
+    Policy.Pause(true,3.999,4), !Policy.Pause(true,4,4), !Policy.Pause(false,1,4),
     Policy.NavWorkers(0)==1, Policy.NavWorkers(3)==1, Policy.NavWorkers(4)==2, Policy.NavWorkers(11)==3,
     Policy.TileSlice(0)==1, Policy.TileSlice(15)==1, Policy.TileSlice(16)==2, Policy.TileSlice(140)==10,
     Policy.Patrol(0,785,2), !Policy.Patrol(0,784,2), !Policy.Patrol(0,1000,1),

@@ -22,9 +22,12 @@ public sealed partial class Plugin
     void InitGeneration()
     {
         ConfigEntry<bool> Flag(string name,string help)=>Config.Bind("Generation",name,true,help);
-        paceGeneration=Flag("OptimizeDungeonGenerationPacing","Use DunGen asynchronous generation with a 6 ms budget and split post-processing.");
+        paceGeneration=Flag("OptimizeDungeonGenerationPacing","Use DunGen asynchronous generation with a 3.5 ms budget and split post-processing.");
         asyncNav=Flag("OptimizeNavMeshGeneration","Prepare navigation asynchronously before vanilla completion and scope the physics pause to tile construction.");
-        sliceGeneration=Flag("TimeSlicePostGeneration","Target 2 ms per frame for room and graph registration and mesh combining.");
+        sliceGeneration=Flag("TimeSlicePostGeneration","Target 1.2 ms per frame for room and graph registration and mesh combining.");
+        preserveFan=Flag("PreserveEntranceFanAtmosphere","Keep the entrance fan and its spot shadows at native frame rate.");
+        pauseDoors=Flag("PauseBackgroundWorkOnDoorOpen","Suspend indexing for four seconds from the landing door animation.");
+        hostOnly=Config.Bind("Generation","HostOnlyNavMeshGeneration",false,"Experimental. Skip client baking only on servers with host-authoritative navigation. Vanilla enemies can transfer ownership.");
         void Post(Type type,string method,string callback)=>
             hooks.Patch(AccessTools.Method(type,method),postfix:new HarmonyMethod(typeof(Plugin),callback));
         try
@@ -35,6 +38,27 @@ public sealed partial class Plugin
         }
         catch(Exception ex) { Logger.LogWarning(ex.Message); }
         try { Post(typeof(RoundManager),"FinishGeneratingLevel",nameof(StartIndex)); }
+        catch(Exception ex) { Logger.LogWarning(ex.Message); }
+        try
+        {
+            Post(typeof(StartOfRound),"openingDoorsSequence",nameof(WatchOpening));
+            Post(typeof(RoundManager),"LoadNewLevelWait",nameof(SplitServer));
+            Hook(typeof(RoundManager),"SpawnMapObjects",nameof(QueueMap));
+            Hook(typeof(Dungeon),"SpawnDoorPrefab",nameof(QueueDoor));
+            if(Harmony.GetPatchInfo(AccessTools.Method(typeof(RoundManager),"SpawnSyncedProps"))==null)
+            {
+                hooks.Patch(AccessTools.Method(typeof(RoundManager),"GeneratedFloorPostProcessing"),
+                    prefix:new HarmonyMethod(typeof(Plugin),nameof(QueueFloor)));
+                hooks.Patch(AccessTools.Method(typeof(RoundManager),"SpawnSyncedProps"),
+                    prefix:new HarmonyMethod(typeof(Plugin),nameof(QueueSynced)));
+            }
+        }
+        catch(Exception ex) { Logger.LogWarning(ex.Message); }
+        try
+        {
+            hooks.Patch(AccessTools.Method(typeof(RoundManager),"PredictAllOutsideEnemies"),
+                transpiler:new HarmonyMethod(typeof(Plugin),nameof(GenerationLogs)));
+        }
         catch(Exception ex) { Logger.LogWarning(ex.Message); }
         Hook(typeof(DungeonGenerator),"Generate",nameof(PaceDungeon));
         try
@@ -68,13 +92,14 @@ public sealed partial class Plugin
     static void StartIndex(RoundManager __instance)
     {
         var p=current;
-        if(p) p.stagedWeather=p.stagedHazards=null;
+        if(p) { p.Reveal(); p.stagedWeather=p.stagedHazards=null; }
         if(!p || !p.master.Value || !p.sliceGeneration.Value || p.landed || !p.round ||
            !__instance.dungeonCompletedGenerating || !__instance.dungeonGenerator) return;
         var d=__instance.dungeonGenerator.Generator.CurrentDungeon;
         if(d && d!=p.preIndex && d.AllTiles.Count>0)
         {
             p.ResetCache();
+            p.firstIndexFrame=Time.frameCount+1;
             p.preIndex=d;
             p.rooms=d.AllTiles;
         }
@@ -87,33 +112,75 @@ public sealed partial class Plugin
     static void PaceDungeon(DungeonGenerator __instance)
     {
         if(!ActiveGenerator(__instance) || !current.paceGeneration.Value) return;
+        current.Reveal();
         __instance.GenerateAsynchronously=true;
-        __instance.MaxAsyncFrameMilliseconds=6f;
+        __instance.MaxAsyncFrameMilliseconds=Policy.DungeonMs;
     }
 
     static void WrapTiles(DungeonGenerator generator,ref IEnumerator __result)
     {
-        if(ActiveGenerator(generator) && current.asyncNav.Value && generator.GenerateAsynchronously)
-            __result=current.TileSteps(__result);
+        if(ActiveGenerator(generator) && (current.asyncNav.Value || current.paceGeneration.Value) && generator.GenerateAsynchronously)
+            __result=current.TileSteps(generator,__result);
     }
-    IEnumerator TileSteps(IEnumerator source)
+    IEnumerator TileSteps(DungeonGenerator generator,IEnumerator source)
     {
+        var timer=Timer(generator);
+        var queue=paceGeneration.Value ? new List<object[]>() : null;
+        var spawn=AccessTools.Method(typeof(Dungeon),"SpawnDoorPrefab");
+        bool completed=false;
+        var gcSlice=UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds;
+        bool limitGc=paceGeneration.Value && UnityEngine.Scripting.GarbageCollector.isIncremental && gcSlice>1000000;
+        if(limitGc) UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds=1000000;
+        Dungeon.TileInstantiated+=HideConstruction;
         try
         {
             while(true)
             {
+                timer?.Restart();
                 var old=Physics.simulationMode;
+                bool pause=asyncNav.Value && old!=SimulationMode.Script;
+                doorOwner=generator.CurrentDungeon;
+                doorQueue=queue;
+                bool more;
                 try
                 {
-                    if(old!=SimulationMode.Script) Physics.simulationMode=SimulationMode.Script;
+                    if(pause) Physics.simulationMode=SimulationMode.Script;
                     physicsSlices++;
-                    if(!source.MoveNext()) yield break;
+                    more=source.MoveNext();
                 }
-                finally { if(old!=SimulationMode.Script) Physics.simulationMode=old; }
+                finally
+                {
+                    doorOwner=null;
+                    doorQueue=null;
+                    if(pause) Physics.simulationMode=old;
+                }
+                if(queue!=null && queue.Count>0)
+                {
+                    var clock=System.Diagnostics.Stopwatch.StartNew();
+                    foreach(var args in queue)
+                    {
+                        if(clock.Elapsed.TotalMilliseconds>=Policy.DungeonMs || timer?.Elapsed.TotalMilliseconds>=Policy.DungeonMs)
+                        {
+                            yield return null;
+                            clock.Restart();
+                            timer?.Restart();
+                        }
+                        spawn.Invoke(generator.CurrentDungeon,args);
+                    }
+                    queue.Clear();
+                }
+                if(!more) { completed=true; yield break; }
                 yield return source.Current;
             }
         }
-        finally { (source as IDisposable)?.Dispose(); }
+        finally
+        {
+            Dungeon.TileInstantiated-=HideConstruction;
+            if(limitGc && UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds==1000000)
+                UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds=gcSlice;
+            if(!completed) Reveal();
+            (source as IDisposable)?.Dispose();
+        }
     }
 
     // Drain queued built-ins at DunGen's own yield before AfterBuiltIn callbacks.
@@ -143,12 +210,14 @@ public sealed partial class Plugin
         allowAdapter=adapter && adapter.enabled && adapter.AutoGenerateFullRebakeSurfaces &&
             adapter.BakeMode==DunGen.Adapters.UnityNavMeshAdapter.RuntimeNavMeshBakeMode.FullDungeonBake &&
             callbacks?.Count==1 && NavMesh.GetSettingsCount()==1;
+        var timer=Timer(generator);
         var queue=new List<System.Reflection.MethodInfo>(3);
         try
         {
             while(true)
             {
                 bool more;
+                timer?.Restart();
                 collecting=generator;
                 pendingProps=queue;
                 try { more=source.MoveNext(); }
@@ -159,6 +228,7 @@ public sealed partial class Plugin
                     yield return null;
                     op.Invoke(generator,null);
                 }
+                if(queue.Count>0) yield return RevealSteps();
                 queue.Clear();
                 if(requestedNav)
                 {
@@ -173,10 +243,10 @@ public sealed partial class Plugin
                 yield return source.Current;
             }
         }
-        finally { (source as IDisposable)?.Dispose(); }
+        finally { Reveal(); (source as IDisposable)?.Dispose(); }
     }
 
-    // Only the ordinary solo factory. Keep the original finish callback and RPC
+    // Keep the original finish callback and RPC
     // intact, waiting in DunGen until the exterior data has been installed.
     NavMeshSurface scheduling;
     int workerLimit;
@@ -206,7 +276,7 @@ public sealed partial class Plugin
     {
         var rm=RoundManager.Instance;
         if(!canStageOutside || !ActiveGenerator(generator) || !asyncNav.Value || !rm.IsServer ||
-           rm.currentDungeonType!=0 || !StartOfRound.Instance || StartOfRound.Instance.connectedPlayersAmount!=0 ||
+           !StartOfRound.Instance || !Unity.Netcode.NetworkManager.Singleton || !Unity.Netcode.NetworkManager.Singleton.IsServer ||
            !rm.dungeonIsGenerating || !preparedSurface || !generator.CurrentDungeon) yield break;
         var go=GameObject.FindGameObjectWithTag("OutsideLevelNavMesh");
         if(!go || !go.TryGetComponent<NavMeshSurface>(out var s) || !s.isActiveAndEnabled) yield break;
@@ -273,7 +343,13 @@ public sealed partial class Plugin
     static bool ConsumeNav(NavMeshSurface __instance)
     {
         var p=current;
-        if(!p || !p.master.Value || !p.asyncNav.Value) return true;
+        if(!p || !p.master.Value) return true;
+        var rm=RoundManager.Instance;
+        if(p.SkipClient() && rm && rm.dungeonGenerator &&
+           (__instance.gameObject.CompareTag("OutsideLevelNavMesh") ||
+            (rm.dungeonGenerator.Generator.CurrentDungeon &&
+             __instance.gameObject==rm.dungeonGenerator.Generator.CurrentDungeon.gameObject))) return false;
+        if(!p.asyncNav.Value) return true;
         if(p.buildingOutside && __instance==p.exteriorTarget)
         {
             p.deferredOutside=true;

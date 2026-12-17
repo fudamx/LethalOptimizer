@@ -38,7 +38,7 @@ public sealed partial class Plugin
         // Compile the CPU-heavy registration methods once in the loading screen.
         try
         {
-            foreach(var name in new[]{nameof(IndexCell),nameof(IndexFx),nameof(PreparePart),nameof(AuditBlocks),
+            foreach(var name in new[]{nameof(EntranceHall),nameof(ProtectSpot),nameof(ProtectedFan),nameof(TrackManual),nameof(IndexCell),nameof(IndexFx),nameof(PreparePart),nameof(AuditBlocks),
                 nameof(QueueJoin),nameof(CombineGroup),nameof(Candidate),nameof(DungeonMesh),nameof(TrackGrid),
                 nameof(JoinRoom),nameof(MapDoors),nameof(FinishTile)})
             {
@@ -69,9 +69,9 @@ public sealed partial class Plugin
         bool building=rooms!=null && roomIndex<rooms.Count;
         if(!building && discovery==null && Time.unscaledTime<refresh) return;
         long start=Clock.GetTimestamp();
-        long limit=Policy.Ticks(building && sliceGeneration.Value ? 2f : milliseconds.Value,Clock.Frequency);
+        long limit=Policy.Ticks(building && sliceGeneration.Value ? Policy.IndexMs : milliseconds.Value,Clock.Frequency);
         // Keep headroom for the final indivisible native call.
-        long until=start+limit*2/3;
+        long until=start+(building && sliceGeneration.Value ? limit/2 : limit*2/3);
         do
         {
             if(building)
@@ -217,7 +217,7 @@ public sealed partial class Plugin
         foreach(var a in roomAnimators)
         {
             yield return 0;
-            if(!a || !a.runtimeAnimatorController || a.applyRootMotion ||
+            if(!a || ProtectedFan(a) || !a.runtimeAnimatorController || a.applyRootMotion ||
                a.GetComponentInParent<EnemyAI>() || a.GetComponentInParent<GrabbableObject>() ||
                a.GetComponentInParent<DoorLock>() || a.GetComponentInParent<AnimatedObjectTrigger>() ||
                a.GetComponentInParent<SteamValveHazard>() || a.GetComponentInParent<GameNetcodeStuff.PlayerControllerB>() ||

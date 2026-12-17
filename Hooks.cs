@@ -25,6 +25,26 @@ public sealed partial class Plugin
             yield return c;
         }
     }
+    // Scope filtering to vanilla generation sites. Avoid changing the global logger,
+    // error/warning calls, or the random draws and other arguments evaluated at the site.
+    static IEnumerable<CodeInstruction> GenerationLogs(IEnumerable<CodeInstruction> code)
+    {
+        var log=AccessTools.Method(typeof(Debug),nameof(Debug.Log),new[]{typeof(object)});
+        var filter=AccessTools.Method(typeof(Plugin),nameof(GenerationTrace));
+        foreach(var c in code)
+        {
+            if(c.Calls(log)) c.operand=filter;
+            yield return c;
+        }
+    }
+    static void GenerationTrace(object message)
+    {
+        var p=current;
+        if(!p || !p.master.Value || !p.paceGeneration.Value || !p.Use(p.throttle) ||
+           message is not string text || !Policy.NoisyPrediction(text))
+            Debug.Log(message);
+    }
+
     static bool TextChanged(TMPro.TMP_Text __instance,string value) =>
         !current || !current.ready || current.AllowText(__instance,value);
     static readonly object gate=new();
