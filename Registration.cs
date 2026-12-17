@@ -29,11 +29,27 @@ public sealed partial class Plugin
     readonly Dictionary<Animator,AnimatorCullingMode> culled=new();
     readonly Plane[] planes=new Plane[6];
     int animatorCursor;
-    long worstSlice;
+    long worstSlice,indexPeak;
+    int indexFrames;
     int overruns;
 
     void InitRegistration()
     {
+        // Compile the CPU-heavy registration methods once in the loading screen.
+        try
+        {
+            foreach(var name in new[]{nameof(IndexCell),nameof(IndexFx),nameof(PreparePart),nameof(AuditBlocks),
+                nameof(QueueJoin),nameof(CombineGroup),nameof(Candidate),nameof(DungeonMesh),nameof(TrackGrid),
+                nameof(JoinRoom),nameof(MapDoors),nameof(FinishTile)})
+            {
+                var method=HarmonyLib.AccessTools.Method(typeof(Plugin),name);
+                var iterator=System.Attribute.GetCustomAttribute(method,typeof(System.Runtime.CompilerServices.IteratorStateMachineAttribute))
+                    as System.Runtime.CompilerServices.IteratorStateMachineAttribute;
+                if(iterator!=null) method=HarmonyLib.AccessTools.Method(iterator.StateMachineType,"MoveNext");
+                method.MethodHandle.GetFunctionPointer();
+            }
+        }
+        catch(System.Exception ex) { Logger.LogDebug(ex.Message); }
         // Force iterator MoveNext compilation outside gameplay without walking the scene.
         using(var warm=Discover(true)) warm.MoveNext();
         using(var warm=IndexRoom(null)) warm.MoveNext();
@@ -53,7 +69,7 @@ public sealed partial class Plugin
         bool building=rooms!=null && roomIndex<rooms.Count;
         if(!building && discovery==null && Time.unscaledTime<refresh) return;
         long start=Clock.GetTimestamp();
-        long limit=Policy.Ticks(milliseconds.Value,Clock.Frequency);
+        long limit=Policy.Ticks(building && sliceGeneration.Value ? 2f : milliseconds.Value,Clock.Frequency);
         // Keep headroom for the final indivisible native call.
         long until=start+limit*2/3;
         do
@@ -65,7 +81,7 @@ public sealed partial class Plugin
                 indexing.Dispose(); indexing=null;
                 roomIndex++;
                 if(roomIndex%16==0 || roomIndex==rooms.Count) sweeping=true;
-                if(roomIndex>=rooms.Count) break;
+                if(roomIndex>=rooms.Count || (sliceGeneration.Value && roomIndex%Policy.TileSlice(rooms.Count)==0)) break;
             }
             else
             {
@@ -77,6 +93,7 @@ public sealed partial class Plugin
             }
         } while(Clock.GetTimestamp()<until);
         long elapsed=Clock.GetTimestamp()-start;
+        if(building) { indexFrames++; if(elapsed>indexPeak) indexPeak=elapsed; }
         if(elapsed>limit) overruns++;
         if(elapsed>worstSlice) worstSlice=elapsed;
     }

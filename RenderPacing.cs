@@ -61,6 +61,7 @@ public sealed partial class Plugin
         audited=emptyBlocks=0;
         locks.Clear();
         routes.Clear();
+        indexPeak=indexFrames=0;
         mapped=false;
         System.Array.Clear(scheduled,0,scheduled.Length);
     }
@@ -68,6 +69,7 @@ public sealed partial class Plugin
     {
         foreach(var p in concealed) if(p.Key && p.Key.shadowCastingMode==Mode.ShadowsOnly)
             p.Key.shadowCastingMode=p.Value;
+        effectsOrigin=null;
         concealed.Clear();
         foreach(var group in grids) group.Sync();
         portalRooms=0;
@@ -75,10 +77,15 @@ public sealed partial class Plugin
     }
     void BindDoors()
     {
-        mapped=true;
+        foreach(var _ in MapDoors()) { }
+    }
+    IEnumerable<int> MapDoors()
+    {
+        doorsDirty=true;
         var doors=Find<DoorLock>();
         foreach(var c in cells.Values) foreach(var edge in c.Doors)
         {
+            yield return 0;
             if(!cells.TryGetValue(edge.Target,out edge.Next) || !edge.Normal) continue;
             foreach(var d in doors)
             {
@@ -90,9 +97,11 @@ public sealed partial class Plugin
             }
             if(edge.Lock) locks.Add(edge);
         }
+        mapped=true;
     }
     bool DoorsChanged()
     {
+        doorsDirty=false;
         bool change=false;
         foreach(var edge in locks)
         {

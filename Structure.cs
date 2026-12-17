@@ -124,8 +124,9 @@ public sealed partial class Plugin
         }
         var eye=cam.transform.position;
         if(NeedRoutes && !mapped) BindDoors();
-        bool changed=NeedRoutes && DoorsChanged();
-        if(traced && !changed && (eye-portalEye).sqrMagnitude<(NeedRoutes?.04f:.25f)) return;
+        bool changed=NeedRoutes && (doorsDirty || !watchDoors) && DoorsChanged();
+        bool crossed=effectsOrigin!=null && !effectsOrigin.Bounds.Contains(eye);
+        if(traced && !crossed && !changed && (eye-portalEye).sqrMagnitude<(NeedRoutes?.04f:.25f)) return;
         portalEye=eye;
         traced=true;
         route.Clear();
@@ -145,8 +146,7 @@ public sealed partial class Plugin
         if(NeedRoutes)
         {
             RouteCounts();
-            if(portalFx.Value) foreach(var c in cells.Values)
-                Effects(c,Policy.Sealed(c.Closed) && c.Bounds.SqrDistance(eye)>225f);
+            RefreshEffects(eye,changed);
             if(portals.Value) { ApplyPortals(); return; }
             if(!structure.Value) return;
         }

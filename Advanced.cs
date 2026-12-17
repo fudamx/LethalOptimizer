@@ -14,7 +14,7 @@ public sealed partial class Plugin
     void InitAdvanced()
     {
         ConfigEntry<bool> Bind(string key,string help)=>Config.Bind("AdvancedRender",key,true,help);
-        gpuMeshes=Bind("CombineNonReadableMeshes","Allow asynchronous buffer copies of non-readable structures in 24 m chunks.");
+        gpuMeshes=Config.Bind("AdvancedRender","CombineNonReadableMeshes",false,"Allow asynchronous buffer copies of non-readable structures in 24 m chunks.");
         portalFx=Bind("EnablePortalLightAndParticleCulling","Suspend local point lights and ambient particles behind two closed doors.");
         srpClean=Bind("EnableSRPBatcherUnblocking","Clear empty property blocks and share identical static HDRP materials.");
         portalAI=Bind("ThrottleOccludedEnemyAI","Limit redundant patrol checks behind two closed doors to 15 Hz. Never increase AI frequency.");
@@ -68,6 +68,22 @@ public sealed partial class Plugin
                 c.Fx.Add(p);
         }
         tileFx.Clear();
+    }
+    Cell effectsOrigin;
+    bool doorsDirty=true,watchDoors;
+    static void DoorEvent()
+    {
+        if(current) current.doorsDirty=true;
+    }
+    void RefreshEffects(Vector3 eye,bool changed)
+    {
+        if(!portalFx.Value) return;
+        if(!changed && effectsOrigin!=null && effectsOrigin.Bounds.Contains(eye)) return;
+        effectsOrigin=null;
+        foreach(var c in cells.Values)
+            if(c.Bounds.Contains(eye)) { effectsOrigin=c; break; }
+        foreach(var c in cells.Values)
+            Effects(c,effectsOrigin!=null && Policy.Sealed(c.Closed) && c.Bounds.SqrDistance(eye)>225f);
     }
     void Effects(Cell c,bool hide)
     {

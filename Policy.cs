@@ -1,6 +1,8 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static int NavWorkers(int pool)=>System.Math.Max(1,System.Math.Min(3,pool-2));
+    internal static int TileSlice(int count)=>System.Math.Max(1,(count+14)/15);
     internal static bool BufferPart(string name)=>name is "Pipe1" or "RustySteel" or "DarkSteel" or "SteelBar";
     internal static bool Sealed(int doors)=>doors>=2 && doors<int.MaxValue;
     internal static bool Patrol(int state,float distanceSq,int closed)=>

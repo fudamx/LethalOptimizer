@@ -1,6 +1,8 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Policy.NavWorkers(0)==1, Policy.NavWorkers(3)==1, Policy.NavWorkers(4)==2, Policy.NavWorkers(11)==3,
+    Policy.TileSlice(0)==1, Policy.TileSlice(15)==1, Policy.TileSlice(16)==2, Policy.TileSlice(140)==10,
     Policy.Patrol(0,785,2), !Policy.Patrol(0,784,2), !Policy.Patrol(0,1000,1),
     !Policy.Patrol(1,1000,2), !Policy.Patrol(0,1000,int.MaxValue),
     !Policy.Sealed(0), Policy.Sealed(3), !Policy.Sealed(int.MaxValue),

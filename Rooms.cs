@@ -33,7 +33,9 @@ public sealed partial class Plugin
     {
         if(!tile) yield break;
         IndexCell(tile);
+        yield return 0;
         IndexFx(tile);
+        yield return 0;
         tile.GetComponentsInChildren(true,roomLights);
         yield return 0;
         foreach(var light in roomLights)
@@ -63,6 +65,7 @@ public sealed partial class Plugin
         }
         yield return 0;
         if(!tile) yield break;
+        yield return 0;
         tile.GetComponentsInChildren(true,scratch);
         foreach(var r in scratch)
         {
@@ -77,6 +80,7 @@ public sealed partial class Plugin
                 if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }
             if(protectedAsset) continue;
             AuditBlocks((MeshRenderer)r);
+            yield return 0;
             if(!expandMeshes.Value && !QueueJoin((MeshRenderer)r)) Candidate((MeshRenderer)r);
             bool pipe=false;
             foreach(var m in materials)
@@ -107,6 +111,8 @@ public sealed partial class Plugin
         scratch.Clear(); materials.Clear();
         foreach(var step in FinishTile(tile)) yield return step;
         foreach(var step in RegisterDecorations(tile)) yield return step;
+        if(sliceGeneration.Value && NeedRoutes && !mapped && roomIndex+1==rooms.Count)
+            foreach(var step in MapDoors()) yield return step;
     }
 
     void LimitDecal(DecalProjector d,int meters)
@@ -145,7 +151,7 @@ public sealed partial class Plugin
             float sq=d.Bounds.SqrDistance(lastEye);
             bool hide=d.Hide && lastInside && Policy.Hide(sq,detailCutoff,d.Hidden);
             bool noShadow=d.Shadow && Policy.Cull(sq,d.Trim?28:shadowCutoff,d.ShadowOff);
-            if((d.Hidden==hide && d.ShadowOff==noShadow) || !d.Mesh) continue;
+            if((d.Hidden==hide && d.ShadowOff==noShadow) || !d.Mesh || (d.Mesh is MeshRenderer source && gridSources.Contains(source))) continue;
             if(hide!=d.Hidden && (!hide || !d.Mesh.forceRenderingOff))
             {
                 d.Mesh.forceRenderingOff=hide;

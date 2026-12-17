@@ -1,6 +1,6 @@
-# LethalOptimizer 1.14.0
+# LethalOptimizer 1.14.1
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.14.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.14.md) · [1.13.0](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.14.1/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.14.1.md) · [1.14.0](PROFILE-1.14.md) · [1.13.0](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -19,13 +19,27 @@
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
 
+## Настройки 1.14.1
+
+```ini
+[Generation]
+OptimizeDungeonGenerationPacing = true
+OptimizeNavMeshGeneration = true
+TimeSlicePostGeneration = true
+```
+
+* **DunGen.** Игра уже запускает генерацию асинхронно с бюджетом 1 мс. Переключатель задаёт 6 мс и распределяет обработку локального декора, глобального декора и замков по разным кадрам до завершающих обработчиков DunGen.
+* **Навигация.** Для полного построения сетки адаптером DunGen с одним обработчиком, одним типом агента и совместимой дочерней геометрии мод заранее вызывает `NavMeshSurface.UpdateNavMesh` на новой сетке. Для этих операций используется до трёх рабочих потоков с резервом двух при достаточном размере пула. Общий пул Unity не изменяется. Игра завершает генерацию после готовности сетки. Мод подставляет её при штатном вызове `BuildNavMesh` для этой же поверхности. В одиночной игре на обычной фабрике (тип 0) наружная поверхность также обновляется асинхронно после размещения препятствий. Завершение DunGen ждёт окончания этой операции. Для других типов интерьеров и в сетевой игре наружная поверхность остаётся на штатном пути. Во время синхронного шага создания тайлов физика переключается в `SimulationMode.Script`. Прежний режим восстанавливается в `finally` до передачи управления следующему кадру.
+* **Индексация.** Работа начинается после генерации во время подлёта корабля. Мод ограничивает количество комнат за кадр и проверяет время между операциями. Цель для обработки комнат, проёмов и объединения мешей составляет 2 мс на кадр. Расчёт числа комнат ориентирован на 15 кадров. Большая карта или долгий неделимый вызов Unity могут увеличить время. При отключении действует прежний `CPU.BudgetMs`.
+* **Эффекты.** Состояние света и частиц пересчитывается при входе в другую секцию, смене состояния двери и восстановлении видимости. `CombineNonReadableMeshes` теперь по умолчанию выключен. Для существующего профиля с явным значением `true` установите `false` вручную в разделе `[AdvancedRender]`, если хотите отключить чтение с GPU.
+
 ## Настройки 1.14.0
 
 В `BepInEx/config/fudamx.lethaloptimizer.cfg` доступны четыре независимых переключателя.
 
 ```ini
 [AdvancedRender]
-CombineNonReadableMeshes = true
+CombineNonReadableMeshes = false
 EnablePortalLightAndParticleCulling = true
 EnableSRPBatcherUnblocking = true
 ThrottleOccludedEnemyAI = true

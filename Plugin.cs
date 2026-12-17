@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.14.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.14.1")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -49,6 +49,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitializeBudget();
         InitRun();
         InitAdvanced();
+        InitGeneration();
         InitRenderPacing();
         Config.SettingChanged += Changed;
     }
@@ -135,6 +136,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        preIndex=null;
         ClearPortals();
         ResetRun(keepLights);
         RestoreFrameCost();
@@ -198,7 +200,7 @@ public sealed partial class Plugin : BaseUnityPlugin
                 phase=(phase+1)%3;
             }
         }
-        if(landed && master.Value) Register();
+        if(master.Value && (landed || (preIndex && rooms!=null && roomIndex<rooms.Count))) Register();
         if(Time.unscaledTime < next && (!round || landed==round.shipHasLanded || departed)) return;
         next = Time.unscaledTime + .25f;
         var s = StartOfRound.Instance;
@@ -211,14 +213,20 @@ public sealed partial class Plugin : BaseUnityPlugin
         if(!s.shipHasLanded || s.inShipPhase) departed=false;
         if(!departed && s.shipHasLanded && !s.inShipPhase)
         {
-            if(!landed) { ResetCache(); IndexLights(); }
+            if(!landed)
+            {
+                var runtime=RoundManager.Instance?.dungeonGenerator;
+                if(!preIndex || !runtime || preIndex!=runtime.Generator.CurrentDungeon) ResetCache();
+                preIndex=null;
+                IndexLights();
+            }
             landed = true;
         }
         else if(landed)
         {
             ResetCache(); landed = false;
         }
-        if(!master.Value && applied) ResetCache();
+        if(!master.Value && (applied || preIndex)) ResetCache();
     }
     void OnDestroy()
     {

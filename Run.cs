@@ -102,7 +102,7 @@ public sealed partial class Plugin
     }
     void OnLevelUnload(Scene scene)
     {
-        if(landed && (scene.name.StartsWith("Level",System.StringComparison.Ordinal) || !round || round.inShipPhase)) Depart();
+        if((landed || preIndex) && (scene.name.StartsWith("Level",System.StringComparison.Ordinal) || !round || round.inShipPhase)) Depart();
     }
     void Depart()
     {

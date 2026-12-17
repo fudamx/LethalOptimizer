@@ -38,7 +38,7 @@ public sealed partial class Plugin
             ManagedPart(r.GetComponentInParent<Tile>(),r) &&
             !r.name.ToLowerInvariant().Contains("collider") && r.bounds.size.sqrMagnitude>2.25f;
         if(!f.sharedMesh.isReadable && !grid) return false;
-        if(!grid && (!r.enabled || !joinMeshes.Value || (!expandMeshes.Value && !legacy))) return false;
+        if(!grid && ((!r.enabled && !(preIndex && spatial.Value && legacy && ManagedPart(r.GetComponentInParent<Tile>(),r))) || !joinMeshes.Value || (!expandMeshes.Value && !legacy))) return false;
         // Keep small clutter and structural bounds independent for distance culling.
         int bucket=expandMeshes.Value ? (layer==0 && (r.bounds.size.sqrMagnitude<=2.25f ||
             (materials[0].name.StartsWith("Pipe") && r.bounds.size.sqrMagnitude<=81)) ? 1 : 0) : materials[0].GetInstanceID();
@@ -97,10 +97,11 @@ public sealed partial class Plugin
         var parent=chunkRoot ? chunkRoot : tile.transform;
         var root=parent.worldToLocalMatrix;
         var owners=chunkRoot ? new List<Cell>() : null;
+        bool managed=tile && preIndex && spatial.Value && !first.enabled;
         int vertices=0,unread=0;
         foreach(var r in list)
         {
-            if(!r || (!r.enabled && !(chunkRoot && spatial.Value)) || !r.gameObject.activeInHierarchy || r.HasPropertyBlock() ||
+            if(!r || (!managed && !r.enabled && !(chunkRoot && spatial.Value)) || (managed && !ManagedPart(tile,r)) || !r.gameObject.activeInHierarchy || r.HasPropertyBlock() ||
                r.shadowCastingMode!=first.shadowCastingMode || !r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh) return false;
             if(chunkRoot)
             {
@@ -158,7 +159,7 @@ public sealed partial class Plugin
             dest.motionVectorGenerationMode=first.motionVectorGenerationMode;
             dest.renderingLayerMask=first.renderingLayerMask;
             if(chunkRoot && !spatial.Value) sharedChunks.Add((dest,owners));
-            else if(tile && cells.TryGetValue(tile,out var cell))
+            else if(!managed && tile && cells.TryGetValue(tile,out var cell))
             {
                 cell.Parts.Add(dest);
                 cell.Area.Encapsulate(dest.bounds);
@@ -168,7 +169,7 @@ public sealed partial class Plugin
             var sources=list.ToArray();
             joins.Add((node,mesh,sources));
             joinedUnread+=unread;
-            if(chunkRoot && spatial.Value) TrackGrid(dest,sources);
+            if(managed || (chunkRoot && spatial.Value)) TrackGrid(dest,sources);
             else foreach(var r in list) r.enabled=false;
             return true;
         }
