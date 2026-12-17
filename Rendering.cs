@@ -66,6 +66,8 @@ public sealed partial class Plugin
         var local=GameNetworkManager.Instance?.localPlayerController;
         var target=cam && local && !local.isPlayerDead && local.gameplayCamera==cam ? cam.targetTexture : null;
         float scale=Presets.Scale(scalePreset.Value,customScale.Value);
+        if(target && hdInstalled && hdGuard.Value)
+            scale=Presets.SharedScale(screen && screen==target ? baseWidth : target.width,scale);
         if(UseFsr(cam,target,scale)) return;
         if(screen && (target!=screen || scaledCamera!=cam || scale==1f ||
             screen.width!=scaledWidth || screen.height!=scaledHeight)) RestoreScale();

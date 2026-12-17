@@ -1,6 +1,11 @@
 using LethalOptimizer;
 object clock=new object(), weight=new object();
 var checks = new[] {
+    Presets.RepeatedLog(999,0), !Presets.RepeatedLog(1000,0),
+    Presets.RepeatedLog(int.MinValue,int.MaxValue), !Presets.RepeatedLog(1,2),
+    Presets.SharedScale(1920,1.5f)==1, Presets.SharedScale(860,1.5f)==1.5f,
+    Presets.SharedScale(1032,1.5f)==1.25f, Presets.SharedScale(1920,.75f)==.75f,
+    Presets.SharedScale(0,1)==1,
     Policy.NoisyPrediction("G"),Policy.NoisyPrediction("Setting prob to 0; 2 > 1"),
     Policy.NoisyPrediction("Enemy 'Hawk' rarity: 5"), !Policy.NoisyPrediction("Enemy 'Hawk' missing"),
     !Policy.NoisyPrediction(""),!Policy.NoisyPrediction("Error spawning nest"),

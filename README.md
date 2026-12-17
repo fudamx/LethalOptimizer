@@ -1,6 +1,6 @@
-# LethalOptimizer 1.15.0
+# LethalOptimizer 2.0.0
 
-[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v1.15.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-1.15.md) · [1.14.1](PROFILE-1.14.1.md) · [1.14.0](PROFILE-1.14.md) · [1.13.0](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL / Download DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.0.0/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-2.0.md) · [1.15.0](PROFILE-1.15.md) · [1.14.1](PROFILE-1.14.1.md) · [1.14.0](PROFILE-1.14.md) · [1.13.0](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
 
 ## Русский
 
@@ -18,6 +18,25 @@
 | Sleep | true | Усыплять неподвижные физические тела через 2 с / Sleep still scrap and ragdoll bodies after 2 s |
 | Decals, DecalMeters | true, 25 | Ограничить дальность декалей, 1–100 м / Limit decal distance, 1–100 m |
 | Key | F10 | Клавиша панели / Overlay key |
+
+## Модпаки · 2.0.0
+
+В `BepInEx/config/fudamx.lethaloptimizer.cfg` раздел `[ModpackOptimizers]` действует поверх любого пресета. Все флаги по умолчанию включены. Адаптеры ищут GUID и методы при запуске через Chainloader и Harmony. Дополнительные DLL для установки оптимизатора не нужны. При смене набора модов перезапустите игру. Для повторной индексации геометрии и косметики нужна следующая посадка.
+
+| Ключ | Действие |
+|---|---|
+| PreventHDLCDoubleScaling | Для увеличенного PlayerScreen от HDLCPatch выбирает большую ширину из уже заданной и 860 × масштаб. Например, при 1920×1161 и Ultra_150 сохраняется 1920×1161. Выключите для прежних 2880×1742. Понижающие масштабы не меняются. |
+| OptimizeCameraOverhaul | Кэш проверки источников тепла у того же игрока до 80 мс при смещении менее 25 см. |
+| OptimizeImmersiveEntrance | Проверка неактивного экрана входа с 80 м раз в шесть кадров. |
+| OptimizeOpenBodyCams | До 18 Гц, сохраняет меньшую частоту и режим принудительного включения. Сон оставлен встроенной проверке видимости монитора. |
+| OptimizeMoreCompany | У проиндексированных аксессуаров отключает обновление скелетной сетки за кадром. Скрывает невидимые стойки костюмов в отсутствие зрителя на корабле. |
+| OptimizeMirage | Для пространственного OccludeAudio у Masked за двумя закрытыми дверями дальше 35 м интервал повторной проверки до 200 мс. Требуются активные проверки окклюзии. Голосовой поток и логика ИИ сохраняются. |
+| OptimizeLethalLevelLoader | При включённой поэтапной генерации хост ждёт RuntimeDungeon до 15 с. Стандартные модули DunGen обрабатывают также совместимые пользовательские тайлы по своим настройкам. |
+| OptimizeBrutalCompanyMinus | Защита интерфейса от отсутствующего игрока, меню и ошибки определения клавиши. |
+| OptimizeBetterItemScan | Пропускает повторное скрытие уже скрытого итога сканирования. |
+| OptimizeThirdPartyModOverhead | Фильтрует одинаковые информационные строки одного источника в дисковом журнале в течение секунды. Проверяет общий лимит теней каждый четвёртый кадр после посадки. Расширяет поиск совпадающих статических HDRP/Lit материалов при наличии LLL. Не уничтожает ресурсы. |
+
+[Методика, ограничения и таблица по GUID](PROFILE-2.0.md)
 
 ## Настройки 1.15.0
 

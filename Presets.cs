@@ -52,6 +52,9 @@ internal static class Presets
         ResolutionScalePreset.Custom => float.IsNaN(custom)?1f:System.Math.Clamp(custom,.5f,2f),
         _ => 1f
     };
+    internal static bool RepeatedLog(int now,int last)=>unchecked((uint)(now-last))<1000;
+    internal static float SharedScale(int width,float scale) =>
+        width>860 && scale>1 ? System.Math.Max(1f,860f*scale/width) : scale;
     internal static int Pixels(int native,float scale,int limit) =>
         System.Math.Clamp((int)System.Math.Round(native*(double)scale,System.MidpointRounding.AwayFromZero),1,limit);
     internal static int ShadowLimit(Preset preset,int custom) => preset switch

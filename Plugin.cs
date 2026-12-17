@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "1.15.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.0.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -42,6 +42,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         distance = Config.Bind("Optimization","ShadowMeters",40,new ConfigDescription("Outer cutoff",new AcceptableValueRange<int>(Policy.MinDistance,Policy.MaxDistance)));
         fade = Config.Bind("Optimization","DecalMeters",25,new ConfigDescription("Maximum draw distance",new AcceptableValueRange<int>(Policy.MinDecal,Policy.MaxDecal)));
         key = Config.Bind("Overlay","Key",Key.F10,"Unity Input System key");
+        InitPack();
         InitRegistration();
         InitEngine(); InitStructure(); InitLoop();
         InitGraphics();
@@ -55,6 +56,12 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
     void Changed(object sender, SettingChangedEventArgs args)
     {
+        if(args.ChangedSetting.Definition.Section==Pack)
+        {
+            nextScale=0; scaleFailed=false;
+            if(args.ChangedSetting==cosmetics && !cosmetics.Value) ClearPack();
+            return;
+        }
         if(args.ChangedSetting.Definition.Section is "Latency" or "Engine" or "Run") return;
         if(args.ChangedSetting.Definition.Section is "Resolution" or "Upscaling")
         {
@@ -136,6 +143,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        ClearPack();
         preIndex=null;
         RestoreEntrance();
         ClearPortals();

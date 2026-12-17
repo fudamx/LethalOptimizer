@@ -38,7 +38,7 @@ public sealed partial class Plugin
                 audioHits++;
                 return false;
             }
-            audioUntil[c]=now+.08f;
+            audioUntil[c]=now+(MaskedAudio(source,sq) ? .20f : .08f);
         }
         if(sq<=range*range) return true;
         return Tick(c);

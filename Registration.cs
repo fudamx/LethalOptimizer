@@ -136,6 +136,7 @@ public sealed partial class Plugin
             t.GetComponents(components);
             foreach(var c in components)
             {
+                if(c && master.Value) PackObject(c);
                 if(!c) continue;
                 if(master.Value && landed)
                 {

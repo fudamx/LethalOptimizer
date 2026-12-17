@@ -145,6 +145,14 @@ public sealed partial class Plugin
     }
     IEnumerator ServerSteps(RoundManager rm,IEnumerator source)
     {
+        if(hasLoader && loader.Value && rm.currentLevel && rm.currentLevel.spawnEnemiesAndScrap)
+        {
+            float deadline=Time.realtimeSinceStartup+15;
+            while(rm && rm.IsServer && Time.realtimeSinceStartup<deadline &&
+                  !UnityEngine.Object.FindFirstObjectByType<DunGen.RuntimeDungeon>())
+                yield return new WaitForSecondsRealtime(.1f);
+            if(!rm || !rm.IsServer) yield break;
+        }
         try
         {
             while(true)

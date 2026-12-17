@@ -232,8 +232,13 @@ public sealed partial class Plugin
         string name=materials[0].name;
         if(!name.Contains("Wall") && !name.Contains("Floor") && !name.Contains("Ceiling") &&
            !name.StartsWith("Pipe") && !name.Contains("SteelBar") && !name.Contains("Catwalk") &&
-           !((name is "CaveRocks1" or "WarehouseConcrete") && r.name.Contains("Tile"))) return;
-        if((structure.Value || portals.Value) && cells.TryGetValue(tile,out var c))
+           !((name is "CaveRocks1" or "WarehouseConcrete") && r.name.Contains("Tile")))
+        {
+            if(!hasLoader || !generic.Value || !Presets.DungeonAsset(name) || !DungeonMesh(tile,r) ||
+               r.GetComponentInParent<GrabbableObject>() || r.GetComponentInParent<DoorLock>() ||
+               r.GetComponentInParent<EnemyAI>()) return;
+        }
+        else if((structure.Value || portals.Value) && cells.TryGetValue(tile,out var c))
         {
             c.Parts.Add(r);
             c.Area.Encapsulate(r.bounds);
