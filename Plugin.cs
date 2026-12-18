@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.12.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.13.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -365,6 +365,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void OnDestroy()
     {
+        foreach(var set in floorMaps.Values) foreach(var tex in set) if(tex) Destroy(tex);
         StopWatchdog();
         RestoreGenerator();
         RestoreVisibility();

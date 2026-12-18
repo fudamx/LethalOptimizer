@@ -48,6 +48,7 @@ public sealed partial class Plugin
         Hook(typeof(EnemyAI),"DisableAnimatorWhenNotVisible",nameof(EnemyTick));
         Hook(typeof(SteamValveHazard),"Update",nameof(SteamTick));
         Hook(typeof(Turret),"Update",nameof(TurretTick));
+        Hook(typeof(Landmine),"SpawnExplosion",nameof(LampExplosion));
         Hook(typeof(Landmine),"Update",nameof(MineTick));
     }
     void Hook(System.Type type,string method,string prefix)

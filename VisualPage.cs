@@ -12,11 +12,13 @@ public sealed partial class Plugin
             var profile=plugin.graphicsPreset;
             bool Effective(ConfigEntry<bool> e)=>Presets.Visual(Read(profile),Read(e),e==plugin.anisotropic || e==plugin.darkDoorGlass);
             SpatialAA CurrentAA()=>Presets.Edges(Read(profile),Read(plugin.spatialAA));
+            FloorStyle Style()=>Presets.Floor(Read(profile),Read(plugin.paving));
             void Customize()
             {
                 if(Read(profile)==VisualPreset.Custom) return;
-                foreach(var e in new[]{plugin.anisotropic,plugin.detailMap,plugin.contactShadows,plugin.gtao,plugin.reflections,plugin.qualityFog,plugin.filmic,plugin.darkDoorGlass,plugin.preserveFan})
+                foreach(var e in new[]{plugin.anisotropic,plugin.detailMap,plugin.contactShadows,plugin.gtao,plugin.reflections,plugin.qualityFog,plugin.filmic,plugin.sway,plugin.panels,plugin.wetBlood,plugin.darkDoorGlass,plugin.preserveFan})
                     draft[e]=Effective(e);
+                draft[plugin.paving]=Style();
                 draft[plugin.spatialAA]=CurrentAA();
                 draft[profile]=VisualPreset.Custom;
             }
@@ -30,6 +32,13 @@ public sealed partial class Plugin
             Option(plugin.contactShadows,"Контактные тени","Короткие тени в местах касания предметов с полом.");
             Option(plugin.gtao,"Затенение GTAO","Мягко затемняет стыки стен и пола в радиусе 65 см.");
             Option(plugin.reflections,"Отражения SSR","Отражает видимые объекты на гладком металле. Требуется поддержка SSR.");
+            Option(plugin.sway,"Подвесные лампы","Бег и взрывы раскачивают плафон вместе с лучом света.");
+            Option(plugin.panels,"Стены корабля","Добавляет металлические отражения на обшивке при включённом SSR.");
+            Option(plugin.wetBlood,"Влажная кровь","Добавляет блики на лужах и брызгах крови при включённом SSR.");
+            Select(plugin.paving,"Пол комплекса",3,"Меняет покрытие пола фабрики. На коллизии не влияет.",
+                new[]{FloorStyle.Vanilla,FloorStyle.IndustrialConcrete,FloorStyle.MetalPlate,FloorStyle.FacilityTile},
+                v=>!Russian ? v switch { FloorStyle.IndustrialConcrete=>"Industrial concrete",FloorStyle.MetalPlate=>"Metal plate",FloorStyle.FacilityTile=>"Facility tile",_=>"Vanilla" }
+                    : v switch { FloorStyle.IndustrialConcrete=>"Пром. бетон",FloorStyle.MetalPlate=>"Сталь",FloorStyle.FacilityTile=>"Плитка",_=>"Исходный" },Style,Customize);
             Option(plugin.qualityFog,"Объёмный туман","Уточняет сетку тумана и рассеивание света в лучах фонаря.");
             Option(plugin.filmic,"Свечение ламп","Смягчает яркие источники света и сохраняет нейтральные полутона.");
             Select(plugin.spatialAA,"Сглаживание",3,"SMAA сглаживает края без смешивания соседних кадров.",
@@ -49,6 +58,11 @@ public sealed partial class Plugin
                 bool heavy=key is "GraphicsPreset" or "EnableScreenSpaceReflections" or "HighQualityVolumetricFog";
                 impact.text=heavy?(Russian?"-FPS · ВЫСОКАЯ НАГРУЗКА":"-FPS · HIGH GPU COST")
                                  :(Russian?"-FPS · СРЕДНЯЯ НАГРУЗКА":"-FPS · MEDIUM GPU COST");
+            }
+            if(key is "SwayingCeilingLamps" or "ReflectiveShipWalls" or "ReflectiveBloodDecals" or "FacilityFloorStyle")
+            {
+                cost=key=="SwayingCeilingLamps";
+                impact.text=cost?(Russian?"-FPS · ДИНАМИЧЕСКИЕ ТЕНИ":"-FPS · DYNAMIC SHADOWS"):(Russian?"КАЧЕСТВО · МАТЕРИАЛЫ":"QUALITY · MATERIALS");
             }
             impact.color=cost?new Color32(255,199,83,255):cream;
         }

@@ -1,11 +1,18 @@
 namespace LethalOptimizer;
 public enum VisualPreset { Vanilla, Crisp, Atmospheric, Custom }
+public enum FloorStyle { Vanilla, IndustrialConcrete, MetalPlate, FacilityTile }
 public enum SpatialAA { Vanilla, Off, SMAA }
 public enum LowLatencyMode { Off, On, OnPlusBoost }
 public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static FloorStyle Floor(VisualPreset preset,FloorStyle manual)=>preset switch
+    {
+        VisualPreset.Atmospheric=>FloorStyle.IndustrialConcrete,
+        VisualPreset.Custom=>manual,
+        _=>FloorStyle.Vanilla
+    };
     internal static float Gloss(string name,float metal)
     {
         if(!DungeonAsset(name)) return 0;

@@ -82,6 +82,7 @@ public sealed partial class Plugin
             {
                 "EnableAmbientOcclusionGTAO"=>"gtao","EnableScreenSpaceReflections"=>"ssr",
                 "HighQualityVolumetricFog"=>"fog","EnableFilmicLightBloom"=>"filmic",
+                "SwayingCeilingLamps"=>"sway","ReflectiveShipWalls"=>"panels","ReflectiveBloodDecals"=>"wet","FacilityFloorStyle"=>"paving",
                 "GraphicsPreset"=>"quality","AntiAliasingMode"=>"edges","ForceAnisotropic16x"=>"angle",
                 "DarkDoorGlass"=>"glass","EnableContactShadows"=>"contact","EnhanceFlatMaterialsWithDetailMap"=>"grain",
                 "ResolutionPreset"=>"res","EnableFSR1"=>"fsr","FSRSharpness"=>"sharp",

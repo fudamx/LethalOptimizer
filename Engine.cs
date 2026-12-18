@@ -109,6 +109,7 @@ public sealed partial class Plugin
     }
     void LateUpdate()
     {
+        SwingLamps();
         ShipTick();
         TickPipeline();
         ApplyRate();

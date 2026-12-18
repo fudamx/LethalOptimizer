@@ -18,6 +18,10 @@ public sealed partial class Plugin
     void InitVisuals()
     {
         InitAtmosphere();
+        sway=Config.Bind("Graphics","SwayingCeilingLamps",true,"Move hanging lamps and their lights together in Custom.");
+        panels=Config.Bind("Graphics","ReflectiveShipWalls",true,"Polished ship panels with SSR.");
+        wetBlood=Config.Bind("Graphics","ReflectiveBloodDecals",true,"Wet HDRP blood decals with SSR.");
+        paving=Config.Bind("Graphics","FacilityFloorStyle",FloorStyle.Vanilla,"Factory floor material for Custom.");
         graphicsPreset=Config.Bind("Graphics","GraphicsPreset",VisualPreset.Custom,"Custom keeps your individual values including glass and fan settings.");
         spatialAA=Config.Bind("Graphics","AntiAliasingMode",SpatialAA.Vanilla,"Custom only. Spatial SMAA, original camera settings or no AA.");
         anisotropic=Config.Bind("Graphics","ForceAnisotropic16x",false,"Custom only. Increase oblique world texture clarity.");
@@ -84,6 +88,7 @@ public sealed partial class Plugin
         }
         if(activeMist) activeMist.anisotropy.value=round && round.localPlayerController && round.localPlayerController.isInsideFactory ? .35f : .15f;
         RefreshWorldTextures();
+        WetFilms();
     }
 
     static void AddContacts(VolumeProfile profile)
@@ -101,6 +106,7 @@ public sealed partial class Plugin
         refreshTextures=false;
         if(Visual(contactShadows)) ApplyContacts();
         if(allowSsr) ApplyGloss();
+        DiscoverAmbience();
         if(!Visual(anisotropic)) return;
         oldFilter??=QualitySettings.anisotropicFiltering;
         QualitySettings.anisotropicFiltering=AnisotropicFiltering.ForceEnable;
@@ -159,6 +165,7 @@ public sealed partial class Plugin
 
     void ResetVisuals(bool unload)
     {
+        RestoreAmbience();
         RestoreCamera();
         ReleaseAtmosphere(unload);
         if(visualCamera && visualCamera.antialiasing==selectedAA) visualCamera.antialiasing=savedAA;

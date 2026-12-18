@@ -18,6 +18,14 @@ public sealed partial class Plugin
         }
         static readonly Dictionary<string,string> english=new()
         {
+            ["Подвесные лампы"]="Hanging lamps",
+            ["Бег и взрывы раскачивают плафон вместе с лучом света."]="Running and explosions swing the fixture and its beam together.",
+            ["Стены корабля"]="Ship walls",
+            ["Добавляет металлические отражения на обшивке при включённом SSR."]="Adds metallic reflections to ship panels with SSR enabled.",
+            ["Влажная кровь"]="Wet blood",
+            ["Добавляет блики на лужах и брызгах крови при включённом SSR."]="Adds highlights to blood pools and spatters with SSR enabled.",
+            ["Пол комплекса"]="Factory floor",
+            ["Меняет покрытие пола фабрики. На коллизии не влияет."]="Changes the factory floor finish without affecting collisions.",
             ["Затенение GTAO"]="Ambient occlusion GTAO",
             ["Мягко затемняет стыки стен и пола в радиусе 65 см."]="Adds soft shading within 65 cm of floor and wall joints.",
             ["Отражения SSR"]="Reflections SSR",
