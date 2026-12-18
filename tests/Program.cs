@@ -17,6 +17,8 @@ static int ShipFrames(int hz)
 }
 double due=0;
 var checks = new[] {
+    Policy.SleepOrbitFeed(false,true,false), !Policy.SleepOrbitFeed(true,true,false),
+    !Policy.SleepOrbitFeed(false,false,false), !Policy.SleepOrbitFeed(false,true,true),
     Policy.MoonMargin(10000)==0, Policy.MoonMargin(8100) is >9.9f and <10, Policy.MoonMargin(12100) is >9.9f and <10,
     Policy.MoonSector(-.1f)==-1, Policy.MoonSector(-40)==-1, Policy.MoonSector(39.99f)==0, Policy.MoonSector(40)==1,
     Policy.MicroShadow(1.43f), !Policy.MicroShadow(1.2f*1.2f), !Policy.MicroShadow(0),

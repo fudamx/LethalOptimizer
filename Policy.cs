@@ -19,6 +19,8 @@ internal static class Policy
         name.StartsWith("metalwalkway") || name.StartsWith("bridge") || name.StartsWith("cementraisedbridge") ||
         name.StartsWith("building") || name.StartsWith("scaffolding") || name.StartsWith("girder") ||
         name.StartsWith("silo") || name.StartsWith("brickwall");
+    internal static bool SleepOrbitFeed(bool visible,bool sameTarget,bool protectedCamera)=>
+        !visible && sameTarget && !protectedCamera;
     internal static bool ShipAway(bool inside,bool aboard,bool closed,float distanceSquared)=>
         inside || (!aboard && closed && distanceSquared>18*18);
     internal static bool MonitorDue(double now,ref double next)

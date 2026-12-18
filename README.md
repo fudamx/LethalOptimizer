@@ -1,6 +1,15 @@
-# LethalOptimizer 2.8.0
+# LethalOptimizer 2.8.1
 
-[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.8.0/LethalOptimizer.dll) · [Замеры на лунах](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.8.1/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+
+## 2.8.1 · Камера шлема на орбите
+
+~~~ini
+[Ship]
+OptimizeOrbitShip = true
+~~~
+
+Пока корабль на орбите и радар переключён в специальный режим, оптимизатор пропускает отрисовку камеры шлема при неактивном штатном экране RawImage. Проверяется совпадение текстуры. Основная камера и радар исключены. При переходе к высадке действуют обычные правила мониторов. Если сторонний мод показывает ту же текстуру на другом экране, отключите OptimizeOrbitShip. Параметр работает независимо от OptimizeShipMonitorCameras.
 
 ## 2.8.0 · Наружные объекты
 

@@ -8,7 +8,7 @@ namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
-    ConfigEntry<bool> shipCameras,shipBatch,shipClutter;
+    ConfigEntry<bool> shipCameras,shipBatch,shipClutter,orbitShip;
     StartOfRound shipSession;
     Transform batchedShip;
     ManualCameraRenderer[] feeds;
@@ -20,6 +20,8 @@ public sealed partial class Plugin
 
     void InitShip()
     {
+        orbitShip=Config.Bind("Ship","OptimizeOrbitShip",true,
+            "Sleep the stock helmet feed on orbit while its own display is inactive. Disable if another mod mirrors that texture.");
         shipCameras=Config.Bind("Ship","OptimizeShipMonitorCameras",true,"Limit ship monitor feeds to 24 Hz and sleep when nobody is aboard.");
         shipBatch=Config.Bind("Ship","BatchShipStaticMeshes",true,"Batch fixed hull fixtures once per ship. Disable before hosting or joining to opt out.");
         shipClutter=Config.Bind("Ship","CullShipClutterWhenAway",true,"Hide stored scrap and displayed suits inside the factory or over 18 m from a closed ship.");
@@ -66,6 +68,18 @@ public sealed partial class Plugin
         var p=s.localPlayerController;
         if(shipBatch.Value && batchedShip!=s.elevatorTransform && s.mapScreen)
             BatchHull(s.elevatorTransform);
+        // The orbit map override can leave both cameras enabled even though
+        // the helmet RawImage is inactive. Never suppress the radar itself here.
+        var map=s.mapScreen;
+        if(orbitShip.Value && s.inShipPhase && map && map.isActiveAndEnabled && map.overrideCameraForOtherUse)
+        {
+            var head=map.headMountedCam;
+            var display=map.headMountedCamUI;
+            if(head && head.enabled && display && head.targetTexture &&
+               Policy.SleepOrbitFeed(display.isActiveAndEnabled,display.texture==head.targetTexture,
+                   head==map.cam || head==p.gameplayCamera || head==s.activeCamera))
+                PaceFeed(head,true);
+        }
         if(shipCameras.Value)
         {
             feeds??=s.elevatorTransform.GetComponentsInChildren<ManualCameraRenderer>(true);
