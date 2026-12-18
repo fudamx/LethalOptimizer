@@ -2,6 +2,23 @@ namespace LethalOptimizer;
 internal static class Policy
 {
     internal static bool UltraOption(bool ultra,bool automatic,bool manual)=>manual || (ultra && automatic);
+    internal static int MoonSector(float coordinate)=>(int)System.Math.Floor(coordinate/40d);
+    internal static bool MicroShadow(float sizeSq)=>sizeSq>0 && sizeSq<1.2f*1.2f;
+    internal static bool RemoteDetail(float sizeSq,float distanceSq)=>sizeSq>0 && sizeSq<4 && distanceSq>10000;
+    // A fixed box cannot cross the range boundary before the eye travels this far.
+    internal static float MoonMargin(float distanceSq)=>System.Math.Max(0f,System.Math.Abs((float)System.Math.Sqrt(distanceSq)-100f)-.01f);
+    internal static bool GroundDetail(string name)=>name.StartsWith("grass") || name.StartsWith("groundgrass") ||
+        name.StartsWith("microshrub") || name.StartsWith("smallshrub") || name.StartsWith("bush") ||
+        name.StartsWith("pebble") || name.StartsWith("weed") || name.StartsWith("shrub");
+    internal static bool MoonDetail(string name)=>GroundDetail(name) || name.StartsWith("litter") ||
+        name.StartsWith("debris") || name.StartsWith("miscshelf") || name=="bolt" ||
+        name=="meterboxdevice" || name=="cordconnector";
+    internal static bool MoonStructure(string name)=>name.StartsWith("rock") || name.StartsWith("boulder") ||
+        name.StartsWith("largepipe") || name.StartsWith("pipe") || name.StartsWith("catwalk") ||
+        name.StartsWith("chainlink") || name.StartsWith("fence") || name.StartsWith("walkway") ||
+        name.StartsWith("metalwalkway") || name.StartsWith("bridge") || name.StartsWith("cementraisedbridge") ||
+        name.StartsWith("building") || name.StartsWith("scaffolding") || name.StartsWith("girder") ||
+        name.StartsWith("silo") || name.StartsWith("brickwall");
     internal static bool ShipAway(bool inside,bool aboard,bool closed,float distanceSquared)=>
         inside || (!aboard && closed && distanceSquared>18*18);
     internal static bool MonitorDue(double now,ref double next)

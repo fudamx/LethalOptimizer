@@ -120,6 +120,7 @@ public sealed partial class Plugin
             if(!landed || idleChecks.Value || !generic.Value || Time.frameCount%4==0) CapLights();
         }
         TickOutsideLights();
+        TickMoonProps();
         // Catch external edits (including destroyed outputs) without an all-grid sweep.
         if(landed && incremental.Value && grids.Count!=0)
         {

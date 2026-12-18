@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.7.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.8.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -64,6 +64,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitRendering(); InitPacing(); InitDisplay(); InitFrameCost();
         InitializeBudget();
         InitShip();
+        InitMoonProps();
         InitRun();
         InitAdvanced();
         InitGeneration();
@@ -87,6 +88,7 @@ public sealed partial class Plugin : BaseUnityPlugin
             return;
         }
         var entry=args.ChangedSetting;
+        if(entry.Definition.Section=="Exterior") { ResetMoonProps(); refresh=0; return; }
         if(entry.Definition.Section=="Ship") { RestoreShip(); return; }
         if(!master.Value || !paceGeneration.Value) RestoreGenerator();
         if(!master.Value || !paceGeneration.Value) RestoreVisibility();
@@ -187,6 +189,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        ResetMoonProps();
         dungeonBatch.Clear();
         RestoreGenerationCulledObjects();
         ClearPack();
@@ -312,6 +315,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void OnDisable()
     {
+        ResetMoonProps();
         RestoreShip();
         GameplayGc(false);
         StopLatency();

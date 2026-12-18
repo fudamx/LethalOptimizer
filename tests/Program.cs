@@ -17,6 +17,14 @@ static int ShipFrames(int hz)
 }
 double due=0;
 var checks = new[] {
+    Policy.MoonMargin(10000)==0, Policy.MoonMargin(8100) is >9.9f and <10, Policy.MoonMargin(12100) is >9.9f and <10,
+    Policy.MoonSector(-.1f)==-1, Policy.MoonSector(-40)==-1, Policy.MoonSector(39.99f)==0, Policy.MoonSector(40)==1,
+    Policy.MicroShadow(1.43f), !Policy.MicroShadow(1.2f*1.2f), !Policy.MicroShadow(0),
+    Policy.RemoteDetail(3.99f,10001), !Policy.RemoteDetail(4,10001), !Policy.RemoteDetail(1,10000),
+    Policy.GroundDetail("grass"), Policy.GroundDetail("pebble"), !Policy.GroundDetail("rock"),
+    !Policy.MoonDetail("tree"), !Policy.MoonDetail("cliff"), !Policy.MoonDetail("terrainmap"),
+    Policy.MoonStructure("largepipecorner"), Policy.MoonStructure("chainlinkfence"),
+    !Policy.MoonStructure("shiphull"), !Policy.MoonStructure("hangardoorleft"),
     Policy.ShipAway(true,false,false,0), Policy.ShipAway(false,false,true,325),
     !Policy.ShipAway(false,false,true,324), !Policy.ShipAway(false,false,false,400),
     !Policy.ShipAway(false,true,true,400), ShipFrames(120)==240, ShipFrames(165)==240, ShipFrames(15)==150,

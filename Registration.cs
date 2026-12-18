@@ -157,6 +157,7 @@ public sealed partial class Plugin
                 if(c is Renderer r)
                 {
                     if(show) foundMeshes.Add(r);
+                    if(landed && r is MeshRenderer moonMesh) IndexMoonProp(moonMesh);
                     if(Use(exterior) && r.transform.position.y>-90 && !r.GetComponentInParent<DunGen.Tile>() && !r.GetComponentInParent<GrabbableObject>())
                     {
                         var n=r.name.ToLowerInvariant();
@@ -196,6 +197,7 @@ public sealed partial class Plugin
                 }
             }
         }
+        while(moonGroups.Count!=0) { yield return 0; FlushMoonGroup(); }
         if(show || budgetLights.Value) { foreach(var light in foundLights) if(light) indexedLights.Add(light);
             PublishLights(); yield return 0; }
         if(show)
