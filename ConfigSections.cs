@@ -8,6 +8,8 @@ internal static class Sections
         Diagnostics="07. Diagnostics Overlay", Advanced="08. Advanced Rendering & CPU";
     internal static string Group(string old,string key)=>key switch
     {
+        "GraphicsPreset" or "EnableContactShadows" or "AntiAliasingMode" or "EnhanceFlatMaterialsWithDetailMap"
+            or "ForceAnisotropic16x"=>"Graphics",
         "Preset" or "Enabled" or "ResolutionPreset" or "ResolutionScalePreset" or "CustomRenderScale"
             or "EnableFSR1" or "FSRSharpness" or "AutoFSR1"=>Quick,
         "DisableVSync" or "MaxFPS" or "LowLatencyMode" or "AutoUltraLatency"=>Rate,

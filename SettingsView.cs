@@ -168,7 +168,7 @@ public sealed partial class Plugin
         {
             if(!root || !root.gameObject.activeInHierarchy) return;
             refresh?.Invoke();
-            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?L("ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ"):"LETHAL OPTIMIZER  /  2.9.3";
+            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?L("ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ"):"LETHAL OPTIMIZER  /  2.10.0";
         }
         internal void Clear() { bool redraw=draft.ContainsKey(plugin.language); draft.Clear(); if(redraw && root && root.gameObject.activeInHierarchy) Show(page); else Refresh(); }
 
@@ -371,10 +371,12 @@ public sealed partial class Plugin
             Paint(body,dark);
             Frame(body,edge);
 
-            int[] widths={120,153,206,214,159};
+            int[] widths={103,146,170,178,139,116};
             float left=-426;
             for(int i=0;i<labels.Length;i++)
             {
+                if(i==1) left+=widths[5];
+                if(i==5) left=-426+widths[0];
                 int n=i,w=widths[i];
                 var tab=Box(root,"Tab"+i,left+w*.5f,209,w-2,36);
                 left+=w;
@@ -385,7 +387,7 @@ public sealed partial class Plugin
                 names.Add(TextAt(tab,labels[i],11,0,w-42,17,true));
                 Click(tab,()=>Show(n),false);
                 names[n].enableAutoSizing=false;
-                names[n].fontSize=15;
+                names[n].fontSize=13;
                 Focus(tab,()=>{});
                 tab.GetComponent<MenuFocus>().tab=icon;
             }
@@ -468,6 +470,7 @@ public sealed partial class Plugin
                 case 2: Ship();break;
                 case 3: Mods();break;
                 case 4: Game();break;
+                case 5: VisualPage();break;
             }
             scroll.StopMovement();
             hints[0]();
@@ -493,6 +496,7 @@ public sealed partial class Plugin
                 int gain=Policy.Gain(name,level);
                 impact.text=Policy.Impact(name,level,Russian);
                 impact.color=gain==2?new Color32(95,244,170,255):gain==1?new Color32(255,199,83,255):cream;
+                if(page==5) VisualBadge(name);
                 description.text=L(hint);
                 foreach(Transform child in list) child.GetChild(0).GetComponent<TMP_Text>().color=cream;
                 label.color=orange;
@@ -520,8 +524,9 @@ public sealed partial class Plugin
         void Flag(ConfigEntry<bool> e,string title,int d,int l,string hint)=>
             Switch(e.Definition.Key,title,d,l,hint,()=>Read(e),()=>Set(e,!Read(e)));
 
-        void Select<T>(ConfigEntry<T> e,string title,int diagram,string hint,T[] values,Func<T,string> format)
+        void Select<T>(ConfigEntry<T> e,string title,int diagram,string hint,T[] values,Func<T,string> format,Func<T> current=null,Action prepare=null)
         {
+            current??=()=>Read(e);
             var r=Row(e.Definition.Key,title,diagram,2,hint);
             Click(r,()=>{
                 HidePopup();
@@ -533,15 +538,15 @@ public sealed partial class Plugin
                 {
                     var v=values[i];
                     var opt=Box(popup,"Option"+i,-55,y-i*30,164,30);
-                    Click(opt,()=>{Set(e,v);HidePopup();if(ReferenceEquals(e,plugin.language)) Show(page);});
+                    Click(opt,()=>{prepare?.Invoke();Set(e,v);HidePopup();if(ReferenceEquals(e,plugin.language)) Show(page);});
                     Frame(opt,edge);
-                    TextAt(opt,format(v),0,0,154,17,true).color=Equals(Read(e),v)?orange:cream;
+                    TextAt(opt,format(v),0,0,154,17,true).color=Equals(current(),v)?orange:cream;
                 }
             });
             var box=Box(r,"Selector",133,0,164,26);
             Frame(box,edge);
             var value=TextAt(box,"", -9,0,135,17,true);
-            refresh+=()=>value.text=L(format(Read(e)));
+            refresh+=()=>value.text=L(format(current()));
             for(int side=-1;side<=1;side+=2)
             {
                 var stroke=Box(box,"Chevron",66+side*3,0,10,2);
@@ -592,7 +597,6 @@ public sealed partial class Plugin
             Range("MaxActiveShadowLights","Источники с тенями",3,2,"Меньше источников — выше FPS. Performance использует 4, UltraFPS — 2.",0,64,true,
                 ()=>Read(plugin.shadowLimit),v=>Set(plugin.shadowLimit,(int)v),v=>v.ToString("0"));
             Flag(plugin.cacheMaps,"Тени по запросу",3,2,"Сохраняет карты теней ламп и обновляет их рядом с движением.");
-            Flag(plugin.preserveFan,"Вентилятор у входа",3,0,"Сохраняет плавное вращение лопастей и их динамические тени.");
         }
         void Ship()
         {

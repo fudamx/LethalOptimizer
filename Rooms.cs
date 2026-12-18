@@ -38,7 +38,7 @@ public sealed partial class Plugin
         IndexFx(tile);
         yield return 0;
         if(!tile) yield break;
-        if(animations.Value || cullProps.Value || preserveFan.Value && tile.name.StartsWith("StartRoom",System.StringComparison.Ordinal))
+        if(animations.Value || cullProps.Value || KeepFan && tile.name.StartsWith("StartRoom",System.StringComparison.Ordinal))
             tile.GetComponentsInChildren(true,roomAnimators);
         else roomAnimators.Clear();
         bool hall=EntranceHall(tile);
@@ -87,6 +87,7 @@ public sealed partial class Plugin
             foreach(var material in materials)
                 if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }
             if(protectedAsset) continue;
+            foreach(var m in materials) RegisterFlat(m);
             AuditBlocks((MeshRenderer)r);
             // One atomic renderer visit. Parentage, material slots and tile membership are valid until the next yield.
             bool pipe=false;

@@ -67,7 +67,7 @@ public sealed partial class Plugin
         }
         checkedSlots.Clear();
         tintedDoors.Clear();
-        if(!apply || !darkDoorGlass.Value) return;
+        if(!apply || !Visual(darkDoorGlass)) return;
         foreach(var door in Find<DoorLock>())
         {
             var parent=door.transform.parent;

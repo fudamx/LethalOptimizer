@@ -1,0 +1,46 @@
+using BepInEx.Configuration;
+using UnityEngine;
+
+namespace LethalOptimizer.V1110;
+
+public sealed partial class Plugin
+{
+    sealed partial class SettingsView
+    {
+        void VisualPage()
+        {
+            var profile=plugin.graphicsPreset;
+            bool Effective(ConfigEntry<bool> e)=>Presets.Visual(Read(profile),Read(e),e==plugin.anisotropic || e==plugin.darkDoorGlass);
+            SpatialAA CurrentAA()=>Presets.Edges(Read(profile),Read(plugin.spatialAA));
+            void Customize()
+            {
+                if(Read(profile)==VisualPreset.Custom) return;
+                foreach(var e in new[]{plugin.anisotropic,plugin.detailMap,plugin.contactShadows,plugin.darkDoorGlass,plugin.preserveFan})
+                    draft[e]=Effective(e);
+                draft[plugin.spatialAA]=CurrentAA();
+                draft[profile]=VisualPreset.Custom;
+            }
+            void Option(ConfigEntry<bool> e,string title,string hint)=>
+                Switch(e.Definition.Key,title,3,0,hint,()=>Effective(e),()=>{ Customize(); Set(e,!Read(e)); });
+
+            Select(profile,"Профиль графики",3,"Crisp улучшает чёткость. Atmospheric добавляет рельеф и тени.",
+                new[]{VisualPreset.Vanilla,VisualPreset.Crisp,VisualPreset.Atmospheric,VisualPreset.Custom},v=>v.ToString());
+            Option(plugin.anisotropic,"Анизотропия 16x","Сохраняет детали пола и решёток при взгляде под углом.");
+            Option(plugin.detailMap,"Микрорельеф","Добавляет мелкие царапины на однотонные поверхности комплекса.");
+            Option(plugin.contactShadows,"Контактные тени","Короткие тени в местах касания предметов с полом.");
+            Select(plugin.spatialAA,"Сглаживание",3,"SMAA сглаживает края без смешивания соседних кадров.",
+                new[]{SpatialAA.Vanilla,SpatialAA.Off,SpatialAA.SMAA},v=>v==SpatialAA.Off?L("ВЫКЛ"):v.ToString(),CurrentAA,Customize);
+            Option(plugin.darkDoorGlass,"Тёмное стекло дверей","Убирает яркий синий оттенок у стёкол внутренних дверей.");
+            Option(plugin.preserveFan,"Вентилятор у входа","Сохраняет плавное вращение лопастей и их динамические тени.");
+        }
+
+        void VisualBadge(string key)
+        {
+            bool cost=key is "GraphicsPreset" or "EnableContactShadows" or "EnhanceFlatMaterialsWithDetailMap" or "AntiAliasingMode";
+            impact.text=cost ? (Russian?"-1..3 FPS · УЛУЧШЕНИЕ ГРАФИКИ":"-1..3 FPS · VISUAL UPGRADE")
+                             : (Russian?"0 FPS · КАЧЕСТВО":"0 FPS · QUALITY");
+            if(key=="GraphicsPreset") impact.text=Russian?"ОКОЛО -5 FPS · ATMOSPHERIC":"EST. -5 FPS · ATMOSPHERIC";
+            impact.color=cost?new Color32(255,199,83,255):cream;
+        }
+    }
+}

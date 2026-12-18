@@ -1,9 +1,16 @@
 namespace LethalOptimizer;
+public enum VisualPreset { Vanilla, Crisp, Atmospheric, Custom }
+public enum SpatialAA { Vanilla, Off, SMAA }
 public enum LowLatencyMode { Off, On, OnPlusBoost }
 public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static bool Visual(VisualPreset preset,bool manual,bool crisp)=>
+        preset==VisualPreset.Custom?manual:preset==VisualPreset.Atmospheric || preset==VisualPreset.Crisp && crisp;
+    internal static SpatialAA Edges(VisualPreset preset,SpatialAA manual)=>
+        preset==VisualPreset.Custom?manual:preset==VisualPreset.Vanilla?SpatialAA.Vanilla:SpatialAA.SMAA;
+
     internal static bool StructuralSlot(string name) =>
         FixedPart(name) && (name.Contains("Wall") || name.Contains("Floor") || name.Contains("Ceiling") ||
         name.Contains("Catwalk") || name=="RailBase");

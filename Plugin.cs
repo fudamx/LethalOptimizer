@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.9.3")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.10.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -77,6 +77,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         trimAtlas=Config.Bind(Sections.Advanced,"CompactUnusedReflectionAtlas",false,
             "Release unused HDRP reflection storage until the first probe. Only applies to empty 16384x8192 caches.");
 
+        InitVisuals();
         FinishLayout();
         Config.SettingChanged += Changed;
     }
@@ -91,7 +92,12 @@ public sealed partial class Plugin : BaseUnityPlugin
             return;
         }
         var entry=args.ChangedSetting;
-        if(entry==darkDoorGlass || entry==master)
+        if(entry.Definition.Section=="Graphics" || entry==master)
+        {
+            ResetVisuals(false);
+            if(entry!=graphicsPreset && entry!=master) return;
+        }
+        if(entry==darkDoorGlass || entry==master || entry==graphicsPreset)
         {
             RefreshGlass(master.Value && landed);
             if(entry==darkDoorGlass) return;
@@ -258,6 +264,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         if(Time.unscaledTime>=nextScale)
         {
             nextScale=Time.unscaledTime+.2f;
+            ApplyVisuals(master.Value && round && round.localPlayerController ? round.localPlayerController.gameplayCamera : null);
             ScaleView(master.Value && round ? round.activeCamera : null);
         }
         if(landed && round && master.Value)
@@ -285,6 +292,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         var s = StartOfRound.Instance;
         if(!s || round != s)
         {
+            if(round != s) ResetVisuals(true);
             if(round != s || applied) ResetCache();
             round = s; landed = departed = false;
             if(!s) return;
@@ -297,6 +305,7 @@ public sealed partial class Plugin : BaseUnityPlugin
                 var runtime=RoundManager.Instance?.dungeonGenerator;
                 if(!preIndex || !runtime || preIndex!=runtime.Generator.CurrentDungeon) ResetCache();
                 preIndex=null;
+                refreshTextures=true;
                 IndexLights();
                 RefreshGlass(master.Value);
                 TryTrimAtlas();
@@ -305,6 +314,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         }
         else if(landed)
         {
+            ResetVisuals(true);
             RefreshGlass(false);
             ResetCache(); landed = false;
         }
@@ -331,6 +341,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void OnDisable()
     {
+        ResetVisuals(true);
         RefreshGlass(false);
         ResetMoonProps();
         RestoreShip();

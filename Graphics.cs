@@ -43,12 +43,14 @@ public sealed partial class Plugin
         return local && !local.isPlayerDead && local.isInsideFactory && local.gameplayCamera==cam;
     }
 
+    bool contactOverride;
     void AdjustCamera(Camera cam,bool inside)
     {
         bool strip=Strip && GameNetworkManager.Instance?.localPlayerController?.gameplayCamera==cam;
+        bool contact=Visual(contactShadows) && GameNetworkManager.Instance?.localPlayerController?.gameplayCamera==cam;
         inside &= cameraOverrides.Value;
         if(view && (inside!=viewInside || strip!=viewStrip || view.gameObject!=cam.gameObject)) RestoreCamera();
-        if((!inside && !strip) || view || !cam.TryGetComponent(out view)) return;
+        if((!inside && !strip && !contact) || view || !cam.TryGetComponent(out view)) return;
         viewInside=inside;
         viewStrip=strip;
         custom=view.customRenderingSettings;
@@ -71,7 +73,13 @@ public sealed partial class Plugin
             view.renderingPathCustomFrameSettings.SetEnabled(field,false);
             view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)field]=true;
         }
-        if(any || strip) view.customRenderingSettings=true;
+        contactOverride=contact;
+        if(contact)
+        {
+            view.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.ContactShadows,true);
+            view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.ContactShadows]=true;
+        }
+        if(any || strip || contact) view.customRenderingSettings=true;
     }
     void RestoreCamera()
     {
@@ -93,6 +101,12 @@ public sealed partial class Plugin
         {
             view.renderingPathCustomFrameSettings.SetEnabled(field,previous.IsEnabled(field));
             view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)field]=previousMask.mask[(uint)field];
+        }
+        if(contactOverride)
+        {
+            var contact=FrameSettingsField.ContactShadows;
+            view.renderingPathCustomFrameSettings.SetEnabled(contact,previous.IsEnabled(contact));
+            view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)contact]=previousMask.mask[(uint)contact];
         }
         view.customRenderingSettings=custom;
         view=null;

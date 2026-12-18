@@ -80,6 +80,8 @@ public sealed partial class Plugin
         {
             string photo=key switch
             {
+                "GraphicsPreset"=>"quality","AntiAliasingMode"=>"edges","ForceAnisotropic16x"=>"angle",
+                "DarkDoorGlass"=>"glass","EnableContactShadows"=>"contact","EnhanceFlatMaterialsWithDetailMap"=>"grain",
                 "ResolutionPreset"=>"res","EnableFSR1"=>"fsr","FSRSharpness"=>"sharp",
                 "EnablePortalRoomCulling"=>"portal","MaxActiveShadowLights"=>"shadow",
                 "PreserveEntranceFanAtmosphere"=>"fan","OptimizeShipMonitorCameras"=>"ship",

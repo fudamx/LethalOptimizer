@@ -41,7 +41,8 @@ public sealed partial class Plugin
         foreach(var pair in entries.ToArray())
         {
             var key=pair.Key;
-            if(key.Section.Length==0 || char.IsDigit(key.Section[0])) continue;
+            if(key.Section.Length==0 || (char.IsDigit(key.Section[0]) && key.Section!=Sections.World)) continue;
+            if(key.Section==Sections.World && Sections.Group(key.Section,key.Key)!="Graphics") continue;
             var target=new ConfigDefinition(Sections.Group(key.Section,key.Key),key.Section=="Overlay" && key.Key=="Key"?"ShowOverlayHotkey":key.Key);
             if(target.Equals(key)) continue;
             if(!entries.ContainsKey(target)) entries.Add(target,pair.Value);

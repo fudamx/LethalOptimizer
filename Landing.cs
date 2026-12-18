@@ -15,10 +15,10 @@ public sealed partial class Plugin
 {
     ConfigEntry<bool> preserveFan,hostOnly,pauseDoors;
     readonly Dictionary<Light,ShadowUpdateMode> entranceSpots=new();
-    bool ProtectedFan(Animator a)=>preserveFan.Value && Policy.Fan(a.name);
+    bool ProtectedFan(Animator a)=>KeepFan && Policy.Fan(a.name);
     bool EntranceHall(Tile tile)
     {
-        if(!preserveFan.Value || !tile.name.StartsWith("StartRoom",StringComparison.Ordinal)) return false;
+        if(!KeepFan || !tile.name.StartsWith("StartRoom",StringComparison.Ordinal)) return false;
         foreach(var a in roomAnimators)
             if(a && ProtectedFan(a)) return true;
         return false;

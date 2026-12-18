@@ -7,7 +7,7 @@ public sealed partial class Plugin
 {
     sealed partial class SettingsView
     {
-        static readonly string[] labels={"ОБЩИЕ","СВЕТ И МИР","КОРАБЛЬ И УЛИЦА","ГЕНЕРАЦИЯ И МОДЫ","ИГРА И ЗВУК"};
+        static readonly string[] labels={"ОБЩИЕ","СВЕТ И МИР","КОРАБЛЬ И УЛИЦА","ГЕНЕРАЦИЯ И МОДЫ","ИГРА И ЗВУК","ГРАФИКА"};
         bool Russian=>Read(plugin.language)=="Русский";
         string L(string value)=>!Russian && english.TryGetValue(value,out var translated)?translated:value;
         void LocalButtons()
@@ -18,6 +18,19 @@ public sealed partial class Plugin
         }
         static readonly Dictionary<string,string> english=new()
         {
+            ["ГРАФИКА"]="GRAPHICS",
+            ["Профиль графики"]="Graphics preset",
+            ["Crisp улучшает чёткость. Atmospheric добавляет рельеф и тени."]="Crisp sharpens surfaces. Atmospheric adds grain and shadows.",
+            ["Анизотропия 16x"]="Anisotropic filtering 16x",
+            ["Сохраняет детали пола и решёток при взгляде под углом."]="Keeps floors and grates detailed at grazing angles.",
+            ["Микрорельеф"]="Surface grain",
+            ["Добавляет мелкие царапины на однотонные поверхности комплекса."]="Adds fine scratches to plain facility surfaces.",
+            ["Контактные тени"]="Contact shadows",
+            ["Короткие тени в местах касания предметов с полом."]="Adds short shadows where objects meet the floor.",
+            ["Сглаживание"]="Anti-aliasing",
+            ["SMAA сглаживает края без смешивания соседних кадров."]="SMAA smooths edges without blending consecutive frames.",
+            ["Тёмное стекло дверей"]="Dark door glass",
+            ["Убирает яркий синий оттенок у стёкол внутренних дверей."]="Reduces bright blue tint on interior door windows.",
             ["ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ"]="UNSAVED CHANGES",
             ["< ОПТИМИЗАТОР"]="< OPTIMIZER",
             ["< НАЗАД"]="< BACK",

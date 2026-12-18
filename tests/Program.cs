@@ -232,6 +232,19 @@ var checks = new[] {
     Policy.UltraOption(true,true,false), !Policy.UltraOption(true,false,false),
     Policy.UltraOption(false,false,true), !Policy.UltraOption(false,true,false),
     Policy.GhostDelay(.1f)==.5f, Policy.GhostDelay(.7f)==.7f,
+    Sections.Group("Graphics","GraphicsPreset")=="Graphics",
+    Sections.Group("Graphics","EnableContactShadows")=="Graphics",
+    Sections.Group("Graphics","ForceAnisotropic16x")=="Graphics",
+    Sections.Group("Graphics","AntiAliasingMode")=="Graphics",
+    Sections.Group("Graphics","EnhanceFlatMaterialsWithDetailMap")=="Graphics",
+    !Presets.Visual(VisualPreset.Vanilla,true,true),
+    Presets.Visual(VisualPreset.Crisp,false,true), !Presets.Visual(VisualPreset.Crisp,true,false),
+    Presets.Visual(VisualPreset.Atmospheric,false,false), Presets.Visual(VisualPreset.Atmospheric,false,true),
+    Presets.Visual(VisualPreset.Custom,true,false), !Presets.Visual(VisualPreset.Custom,false,true),
+    Presets.Edges(VisualPreset.Vanilla,SpatialAA.SMAA)==SpatialAA.Vanilla,
+    Presets.Edges(VisualPreset.Crisp,SpatialAA.Off)==SpatialAA.SMAA,
+    Presets.Edges(VisualPreset.Atmospheric,SpatialAA.Vanilla)==SpatialAA.SMAA,
+    Presets.Edges(VisualPreset.Custom,SpatialAA.Off)==SpatialAA.Off,
     Policy.Decal(0)==1, Policy.Decal(200)==100, Policy.Decal(25)==25
 };
 for(int i=0;i<checks.Length;i++) if(!checks[i]) throw new System.Exception($"Failed {i}");
