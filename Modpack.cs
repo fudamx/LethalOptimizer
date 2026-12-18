@@ -27,6 +27,7 @@ public sealed partial class Plugin
         adaptivePortal=Config.Bind(Sections.Advanced,"EnableAdaptivePortalRefresh",true,
             "ImmersiveEntrance: 15 Hz for a stationary view, 30 Hz on movement or actor activity. Full texture resolution at both rates.");
         bodyGuard=Flag("OptimizeOpenBodyCams","Limit monitor cameras to 18 Hz unless explicitly kept on.");
+        ghostSearch=Flag("OptimizeFacilityGhostSearches","Reuse ordered network fixture lookups during short BrutalCompanyMinus ghost bursts.");
         brutal=Flag("OptimizeBrutalCompanyMinus","Guard uninitialized UI input and player references.");
         generic=Flag("OptimizeThirdPartyModOverhead","Limit duplicate informational disk logs and reuse identical static tile materials.");
         loader=Flag("OptimizeLethalLevelLoader","Wait for the runtime dungeon before starting host generation.");
@@ -67,6 +68,23 @@ public sealed partial class Plugin
         Add(doors,"SetRendering",null,nameof(PortalSleep));
         Add(doors,"OnDisable",null,nameof(PortalRemoved));
         Add(Target("Zaggy1024.OpenBodyCams","OpenBodyCams.BodyCamComponent"),"LateUpdate",nameof(CameraLimit),final:nameof(CameraReturn));
+        var ghost=Target("Drinkable.BrutalCompanyMinus","BrutalCompanyMinus.Minus.Handlers.FacilityGhost");
+        if(ghost!=null)
+        {
+            Add(Target("Drinkable.BrutalCompanyMinus","BrutalCompanyMinus.Log"),"LogInfo",nameof(GhostInfo));
+            try
+            {
+                var iterator=AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(RoundManager),"FlickerPoweredLights"));
+                if(iterator!=null) hooks.Patch(iterator,transpiler:new HarmonyMethod(typeof(Plugin),nameof(GhostSearches)));
+            }
+            catch(Exception e) { Logger.LogWarning("Skipped flashlights: "+e.Message); }
+            var net=Target("Drinkable.BrutalCompanyMinus","BrutalCompanyMinus.Net");
+            Add(typeof(Unity.Netcode.NetworkObject),"InvokeBehaviourNetworkSpawn",nameof(InvalidateFixtures));
+            Add(typeof(Unity.Netcode.NetworkObject),"InvokeBehaviourNetworkDespawn",nameof(InvalidateFixtures));
+            Add(ghost,"OnUpdate",null,rewrite:nameof(GhostSearches));
+            Add(net,"MessWithDoorsClientRpc",null,rewrite:nameof(GhostSearches));
+            Add(net,"MessWithBreakerClientRpc",null,rewrite:nameof(GhostSearches));
+        }
         var ui=Target("Drinkable.BrutalCompanyMinus","BrutalCompanyMinus.UI");
         Add(ui,"OnUpdate",nameof(TypingReady));
         Add(ui,"OnPlayerControllerBUpdate",nameof(MenuReady));

@@ -10,9 +10,15 @@ namespace LethalOptimizer.V1110;
 public sealed partial class Plugin
 {
     ConfigEntry<bool> structure, dedup, lowerTrim, verdict, fastRoutes, portalFacing;
+    ConfigEntry<bool> incremental, outsideCull, idleChecks;
+    Cell traceOrigin;
+    int traversals;
     void InitStructure()
     {
         ConfigEntry<bool> Flag(string key,string help)=>Config.Bind(Sections.Group("Structure",key),key,true,help);
+        incremental=Flag("IncrementalRoomTraversal","Reuse conservative visibility within the same tile until a door changes. Synchronize changed mesh batches.");
+        outsideCull=Flag("OptimizeExteriorLightsAndCull","Suspend isolated moon lights inside and skip safely hidden LOD groups. Restore for exit portals.");
+        idleChecks=Flag("ReduceIdleChecks","Coalesce dormant fixture checks and redundant shadow audits.");
         portalFacing=Config.Bind(Sections.World,"DirectionalDoorways",false,
             "Reject reverse crossings of aligned factory doorways during line-of-sight traversal.");
         fastRoutes=Config.Bind(Sections.Advanced,"OptimizeRoomTraversal",false,
@@ -28,6 +34,7 @@ public sealed partial class Plugin
         public Bounds Area,Bounds;
         public int Hops,Closed;
         public bool Hidden,EffectsHidden;
+        public readonly List<(LODGroup group,LOD[] levels)> Lods=new();
         public readonly List<Light> Lamps=new();
         public readonly List<ParticleSystem> Fx=new();
         public readonly List<MeshRenderer> Parts=new();
@@ -48,20 +55,37 @@ public sealed partial class Plugin
         public DoorLock Lock;
         public Vector3 Base, Outward;
         public bool Shut,Normal;
-        public Vector3 Center;
+        public Vector3 Center,Extent;
         public float Radius;
         public bool Passed;
         public Vector3 Low,High;
         public bool Prepared;
         public Vector3 Min,Max;
 
-        public void Prepare(Vector3 eye)
+        public void Prepare(Vector3 eye,Cell origin)
         {
             var delta=Center-eye;
             float distance=delta.magnitude;
             Min=-Vector3.one;
             Max=Vector3.one;
-            if(distance>Radius)
+            if(origin!=null && !float.IsInfinity(Radius))
+            {
+                // All rays from any point in the source tile to any point of the
+                // aperture lie inside this difference box. Bound each normalized
+                // component separately instead of inflating by the tile diagonal.
+                var extent=origin.Bounds.extents+Extent;
+                var near=Vector3.Max(Vector3.zero,new Vector3(Mathf.Abs(delta.x),Mathf.Abs(delta.y),Mathf.Abs(delta.z))-extent);
+                var far=near;
+                for(int i=0;i<3;i++) far[i]=Mathf.Abs(delta[i])+extent[i];
+                for(int i=0;i<3;i++)
+                {
+                    int j=(i+1)%3,k=(i+2)%3;
+                    float a=near[j]*near[j]+near[k]*near[k],b=far[j]*far[j]+far[k]*far[k];
+                    Min[i]=-Policy.RayMax(extent[i]-delta[i],a,b);
+                    Max[i]=Policy.RayMax(extent[i]+delta[i],a,b);
+                }
+            }
+            else if(distance>Radius)
             {
                 var center=delta/distance;
                 var margin=Vector3.one*Policy.Span(Radius/distance);
@@ -94,10 +118,22 @@ public sealed partial class Plugin
                 Vector3.Dot(facing,peer.forward)<-.999f && (peer.position-t.position).sqrMagnitude<.04f &&
                 Vector3.Dot(facing,t.position-tile.Bounds.center)>1f &&
                 Vector3.Dot(facing,d.ConnectedDoorway.Tile.Bounds.center-t.position)>1f;
+            float radius=known && size.x>0 && size.y>0 && t.lossyScale.sqrMagnitude<=3.01f
+                ? Mathf.Max(4f,size.magnitude*.5f+1f) : float.PositiveInfinity;
+            var extent=Vector3.one*radius;
+            if(aligned && !float.IsInfinity(radius))
+            {
+                // A fixed socket is planar. Enclose its transformed width and
+                // height with extra clearance for trims and offset door frames.
+                var right=t.TransformVector(Vector3.right*(size.x*.5f));
+                var up=t.TransformVector(Vector3.up*(size.y*.5f));
+                for(int axis=0;axis<3;axis++)
+                    extent[axis]=Mathf.Abs(right[axis])+Mathf.Abs(up[axis])+1.25f;
+            }
             cell.Doors.Add(new Opening{Base=t.position,Outward=aligned?facing:Vector3.zero,Normal=d.Socket && Policy.LockSocket(d.Socket.name),Target=d.ConnectedDoorway.Tile,Center=t.TransformPoint(Vector3.up*(size.y*.5f)),
-                Radius=known && size.x>0 && size.y>0 && t.lossyScale.sqrMagnitude<=3.01f
-                    ? Mathf.Max(4f,size.magnitude*.5f+1f) : float.PositiveInfinity});
+                Radius=radius,Extent=extent});
         }
+        IndexLods(tile,cell);
         cells[tile]=cell;
     }
 
@@ -110,12 +146,25 @@ public sealed partial class Plugin
         {
             // From the far side a straight sightline cannot cross this plane
             // in the outbound direction. Keep a margin for the eye refresh step.
-            if(useFacing && Policy.BackFacing(Vector3.Dot(door.Outward,portalEye-door.Base))) continue;
+            if(useFacing && traceOrigin==null && Policy.BackFacing(Vector3.Dot(door.Outward,portalEye-door.Base))) continue;
             Vector3 low=from==null ? -Vector3.one : from.Low;
             Vector3 high=from==null ? Vector3.one : from.High;
             // A loop may revisit this opening with a wider cone. Only the
             // intersection depends on the route, not the aperture itself.
-            if(!door.Prepared || !reuseTrace) door.Prepare(portalEye);
+            if(!door.Prepared || !reuseTrace) door.Prepare(traceOrigin?.Bounds.center ?? portalEye,traceOrigin);
+            if(traceOrigin!=null && from!=null)
+            {
+                // A straight ray must also connect consecutive openings in order.
+                var step=door.Center-from.Center;
+                float length=step.magnitude, radius=door.Radius+from.Radius;
+                if(length>radius)
+                {
+                    var axis=step/length;
+                    var margin=Vector3.one*Policy.Span(radius/length);
+                    low=Vector3.Max(low,axis-margin);
+                    high=Vector3.Min(high,axis+margin);
+                }
+            }
             low=Vector3.Max(low,door.Min);
             high=Vector3.Min(high,door.Max);
             if(low.x>high.x || low.y>high.y || low.z>high.z) continue;
@@ -152,10 +201,19 @@ public sealed partial class Plugin
         var eye=cam.transform.position;
         if(NeedRoutes && !mapped) BindDoors();
         bool changed=NeedRoutes && (doorsDirty || !watchDoors) && DoorsChanged();
+        // The last cell and exact per-edge Shut bits form a one-entry cache.
+        // No hash collisions or limit on the number of lockable doors.
+        bool cache=incremental.Value && portals.Value;
+        if(cache && traced && traceOrigin!=null && !changed && traceOrigin.Bounds.Contains(eye)) return;
         bool crossed=effectsOrigin!=null && !effectsOrigin.Bounds.Contains(eye);
-        if(traced && !crossed && !changed && (eye-portalEye).sqrMagnitude<(NeedRoutes?.04f:.25f)) return;
+        if(!cache && traced && !crossed && !changed && (eye-portalEye).sqrMagnitude<(NeedRoutes?.04f:.25f)) return;
+        traceOrigin=null;
+        if(cache)
+            foreach(var c in cells.Values)
+                if(c.Bounds.Contains(eye)) { traceOrigin=c; break; }
+        traversals++;
         useFacing=portals.Value && portalFacing.Value;
-        reuseTrace=fastRoutes.Value;
+        reuseTrace=cache || fastRoutes.Value;
         portalEye=eye;
         traced=true;
         route.Clear();
@@ -175,7 +233,7 @@ public sealed partial class Plugin
         if(NeedRoutes)
         {
             RouteCounts();
-            RefreshEffects(eye,changed);
+            RefreshEffects(eye,changed || cache);
             if(portals.Value) { ApplyPortals(); return; }
             if(!structure.Value) return;
         }

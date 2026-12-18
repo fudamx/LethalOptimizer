@@ -58,6 +58,7 @@ public sealed partial class Plugin
     static int stamp;
     static bool LogOnce(object __0)
     {
+        if(__0 is string line && (line=="Flickering lights" || line=="Flickering flashlights")) return GhostInfo(line);
         if(!( __0 is string text) || ReferenceEquals(current,null) || !current.ready || !current.Use(current.throttle)) return true;
         lock(gate)
         {

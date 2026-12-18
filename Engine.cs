@@ -113,7 +113,17 @@ public sealed partial class Plugin
         TickPipeline();
         ApplyRate();
         PackTick();
-        if(!landed || !generic.Value || Time.frameCount%4==0) CapLights();
+        if(!landed || !idleChecks.Value || indexedLights.Count!=allLights.Length || Time.unscaledTime>=nextLightAudit)
+        {
+            if(!landed || idleChecks.Value || !generic.Value || Time.frameCount%4==0) CapLights();
+        }
+        TickOutsideLights();
+        // Catch external edits (including destroyed outputs) without an all-grid sweep.
+        if(landed && incremental.Value && grids.Count!=0)
+        {
+            if(nextGrid>=grids.Count) nextGrid=0;
+            grids[nextGrid++].Sync();
+        }
         CheckCollision();
         WakeChanged();
         FlushStatus();

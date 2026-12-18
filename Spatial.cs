@@ -54,7 +54,11 @@ public sealed partial class Plugin
     {
         // Vanilla visibility events already synchronise their own groups.
         // Our mode changes must be committed together before rendering.
-        if(!reuseTrace)
+        if(incremental.Value)
+        {
+            foreach(var group in dirtyGrids) group.Sync();
+        }
+        else if(!reuseTrace)
         {
             foreach(var group in grids) group.Sync();
         }
@@ -90,6 +94,7 @@ public sealed partial class Plugin
     }
     void Visibility(Tile tile,bool visible)
     {
+        if(outsideCull.Value && cells.TryGetValue(tile,out var cell)) SetLods(cell,!visible && cell.Hidden);
         if(watchedTiles.TryGetValue(tile,out var list))
             foreach(var group in list) group.Sync();
     }

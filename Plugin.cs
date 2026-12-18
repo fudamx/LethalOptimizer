@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.4.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.5.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -94,7 +94,8 @@ public sealed partial class Plugin : BaseUnityPlugin
             else if(landed) TryTrimAtlas();
             return;
         }
-        if(entry==portalFacing) { ShowAll(); return; }
+        if(entry==outsideCull) { RestoreOutsideLights(); ShowAll(); return; }
+        if(entry==incremental || entry==portalFacing) { ShowAll(); return; }
         if(entry==fastRoutes || entry==adaptivePortal) return;
         if(entry==master && !master.Value) RestorePortals();
         if(entry==overlayCorner || entry==overlaySize){LayoutOverlay();return;}
@@ -278,6 +279,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
     void OnDisable()
     {
+        RestoreOutsideLights();
         RestoreGenerator();
         RestoreVisibility();
     }

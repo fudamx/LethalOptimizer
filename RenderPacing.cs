@@ -69,6 +69,9 @@ public sealed partial class Plugin
     {
         foreach(var p in concealed) if(p.Key && p.Key.shadowCastingMode==Mode.ShadowsOnly)
             p.Key.shadowCastingMode=p.Value;
+        traceOrigin=null;
+        traced=false;
+        RestoreLods();
         effectsOrigin=null;
         concealed.Clear();
         foreach(var group in grids) group.Sync();
@@ -167,6 +170,7 @@ public sealed partial class Plugin
             bool hide=c.Area.SqrDistance(portalEye)>64 && Policy.PortalHide(c.Hops,c.Closed,c.Seen);
             if(hide) portalRooms++;
             if(c.Hidden==hide) continue;
+            if(outsideCull.Value) SetLods(c,hide);
             c.Hidden=hide;
             foreach(var r in c.Parts) Conceal(r,hide);
         }
@@ -176,7 +180,7 @@ public sealed partial class Plugin
             foreach(var owner in g.owners) if(!owner.Hidden) { hide=false; break; }
             Conceal(g.mesh,hide);
         }
-        SyncGrids();
+        if(!incremental.Value || dirtyGrids.Count!=0) SyncGrids();
         culledParts=concealed.Count;
     }
 }

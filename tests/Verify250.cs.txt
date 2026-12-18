@@ -1,0 +1,68 @@
+// Inject the classes separately via BepInEx MCP after profiling on a disposable LAN host.
+using UnityEngine;
+using HarmonyLib;
+using System.Collections;
+using System.Reflection;
+public class Verify25:MonoBehaviour{
+ public string result="";
+ object p;System.Type t;FieldInfo F(string s){return AccessTools.Field(t,s);}
+ object Get(string s){return F(s).GetValue(p);}
+ object Call(string s,params object[] a){return AccessTools.Method(t,s).Invoke(p,a);}
+ public void Start(){p=BepInEx.Bootstrap.Chainloader.PluginInfos["fudamx.lethaloptimizer"].Instance;t=p.GetType();Info();}
+ public void Info(){
+ result="";
+ foreach(string s in new[]{"traversals","traceOrigin","portalRooms","hiddenExterior","culledLods","lightCandidates","outsideSuspended","lookupHits","lookupMisses","fixtureLookups","grids","dirtyGrids","shadowNow","limited"}){var x=Get(s);if(x is ICollection)x=((ICollection)x).Count;else if(x!=null&&AccessTools.Property(x.GetType(),"Count")!=null)x=AccessTools.Property(x.GetType(),"Count").GetValue(x);result+=s+"="+x+" ";}
+ var u=AccessTools.TypeByName("BrutalCompanyMinus.Minus.Handlers.FacilityGhost");result+="active="+AccessTools.Field(AccessTools.TypeByName("BrutalCompanyMinus.Minus.Events.FacilityGhost"),"Active").GetValue(null)+" timer="+AccessTools.Field(u,"actionCurrentTime").GetValue(null);}
+ public void Legacy(){Flag(false);}
+ public void Fast(){Flag(true);}
+ void Flag(bool val){foreach(var e in BepInEx.Bootstrap.Chainloader.PluginInfos["fudamx.lethaloptimizer"].Instance.Config)if(e.Key.Key=="IncrementalRoomTraversal"||e.Key.Key=="OptimizeExteriorLightsAndCull"||e.Key.Key=="ReduceIdleChecks")e.Value.BoxedValue=val;}
+ public void Check(){
+ result="";var local=StartOfRound.Instance.localPlayerController;var a=(IList)Get("hiddenExterior");var copy=new System.Collections.Generic.List<Light>();foreach(Light l in a)copy.Add(l);
+ bool inside=local.isInsideFactory;
+ try{local.isInsideFactory=false;Call("TickOutsideLights");result+="restore="+copy.FindAll(l=>l&&l.enabled).Count+"/"+copy.Count;}
+ finally{local.isInsideFactory=inside;Call("TickOutsideLights");}
+ result+=" back="+a.Count;
+ F("portalUntil").SetValue(p,Time.unscaledTime+.25f);Call("TickOutsideLights");result+=" portal="+copy.FindAll(l=>l&&l.enabled).Count;
+ var m=AccessTools.Method(t,"GhostTargets").MakeGenericMethod(typeof(DoorLock));
+ var doors=FindObjectsOfType<DoorLock>();var first=(DoorLock[])m.Invoke(null,null);var watch=System.Diagnostics.Stopwatch.StartNew();
+ var second=(DoorLock[])m.Invoke(null,null);watch.Stop();bool ok=doors.Length==first.Length&&first.Length==second.Length;
+ for(int i=0;i<doors.Length&&ok;i++)ok=doors[i]==first[i]&&first[i]==second[i];
+ result+=" sorted="+ok+" doors="+doors.Length+" cachedMs="+watch.Elapsed.TotalMilliseconds+" hits="+Get("lookupHits");
+ Call("InvalidateFixtures");result+=" clear="+((IDictionary)Get("fixtureLookups")).Count;
+ }
+}
+
+// Separate injection. Temporarily invert and restore one door state in a single frame.
+public class DoorCheck25:MonoBehaviour{
+ public string result="";
+ public void Start(){
+ var p=BepInEx.Bootstrap.Chainloader.PluginInfos["fudamx.lethaloptimizer"].Instance;
+ var t=p.GetType();
+ var counter=AccessTools.Field(t,"traversals");
+ var trace=AccessTools.Method(t,"TraceRooms");
+ var changed=AccessTools.Method(t,"DoorEvent");
+ var cam=StartOfRound.Instance.activeCamera;
+ var args=new object[]{cam};
+ var f=AccessTools.Field(typeof(DoorLock),"isDoorOpened");
+ foreach(var edge in (IEnumerable)AccessTools.Field(t,"locks").GetValue(p)){
+ var d=(DoorLock)AccessTools.Field(edge.GetType(),"Lock").GetValue(edge);
+ if(!d||!d.isActiveAndEnabled)continue;
+ bool orig=(bool)f.GetValue(d);
+ trace.Invoke(p,args);
+ int n=(int)counter.GetValue(p);
+ for(int i=0;i<20;i++)trace.Invoke(p,args);
+ result="same="+((int)counter.GetValue(p)-n);
+ try{
+ f.SetValue(d,!orig);
+ changed.Invoke(null,null);trace.Invoke(p,args);
+ result+=" flip="+((int)counter.GetValue(p)-n);
+ }finally{f.SetValue(d,orig);changed.Invoke(null,null);trace.Invoke(p,args);}
+ result+=" restore="+((int)counter.GetValue(p)-n);
+ break;}
+ int bad=0,all=0;
+ foreach(LODGroup g in (IEnumerable)AccessTools.Field(t,"culledLods").GetValue(p)){
+ all++;foreach(var level in g.GetLODs())foreach(var r in level.renderers)if(r&&r.enabled)bad++;
+ }
+ result+=" lod="+all+" liveRenderers="+bad;
+ }
+}

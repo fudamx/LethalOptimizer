@@ -1,6 +1,13 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static float RayMax(float x,float nearSq,float farSq)
+    {
+        float lengthSq=x*x+(x>=0 ? nearSq : farSq);
+        return lengthSq<1e-8f ? 1f : x/(float)System.Math.Sqrt(lengthSq)+.0001f;
+    }
+    internal static bool IsolatedLight(float eye,float lamp,float radius)=>
+        eye < -90 && lamp > -90 && lamp-eye>radius+60;
     internal static bool PortalRange(float distanceSq)=>distanceSq<=14*14;
     internal static float PortalClip(bool exterior,float requested)=>
         exterior ? System.Math.Max(200f,requested) : requested;
@@ -29,6 +36,11 @@ internal static class Policy
         (name.StartsWith("IndustrialFan",System.StringComparison.OrdinalIgnoreCase) ||
          name.StartsWith("CeilingFan",System.StringComparison.OrdinalIgnoreCase));
     internal static bool Pause(bool enabled,double now,double until)=>enabled && now<until;
+    internal static bool GhostMessage(string text)=>text is
+        "Flickering lights" or "Flickering flashlights" or "Facility ghost did OpenClose doors" or
+        "Facility ghost messed with the lights" or "Facility ghost messed with breaker" or
+        "Facility ghost attempts to open and close doors" or "Facility ghost attempts to lock and unlock doors" or
+        "Facility ghost attempts to rage turrets" or "Facility ghost did nothing";
     internal static bool NoisyPrediction(string text)=>
         (text.Length==1 && text[0]>='D' && text[0]<='T') ||
         text.StartsWith("Setting prob to 0;",System.StringComparison.Ordinal) ||

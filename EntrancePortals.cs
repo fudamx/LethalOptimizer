@@ -52,6 +52,7 @@ public sealed partial class Plugin
         {
             if(instruction.Calls(render))
             {
+                if(current) current.portalWrapped=true;
                 instruction.opcode=System.Reflection.Emit.OpCodes.Call;
                 instruction.operand=wrapper;
             }
@@ -65,6 +66,12 @@ public sealed partial class Plugin
     static void RenderDoorView(Camera camera)
     {
         var p=current;
+        // This wrapper runs even when the frame-rate limiter is disabled.
+        if(p && p.outsideCull.Value)
+        {
+            p.portalUntil=Time.unscaledTime+.25f;
+            p.RestoreOutsideLights();
+        }
         if(!OptimizeDoors || !p.doorViews.TryGetValue(camera,out var state) || !state.exterior ||
             p.temporarilyShown.Count!=0)
         {

@@ -153,6 +153,7 @@ public sealed partial class Plugin
         var cam=round ? round.activeCamera : null;
         bool inside=cam && Inside(cam);
         bool check=Time.unscaledTime>=nextProximity;
+        if(inside && !check && idleChecks.Value) return;
         if(check) nextProximity=Time.unscaledTime+.08f;
         for(int i=sleepingFixtures.Count-1;i>=0;i--)
         {

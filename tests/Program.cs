@@ -10,6 +10,13 @@ static int CountPortalFrames(int rate,bool quiet=false)
 }
 double due=0;
 var checks = new[] {
+    Policy.GhostMessage("Flickering lights"), Policy.GhostMessage("Facility ghost did OpenClose doors"),
+    !Policy.GhostMessage("Facility ghost error"), !Policy.GhostMessage("Flickering lights failed"),
+    Policy.RayMax(3,16,144) is >.6f and <.601f,
+    Policy.RayMax(-3,0,16) is >-.6f and <-.599f,
+    Policy.RayMax(0,0,10)==1f, Policy.RayMax(2,0,5)>=1f,
+    Policy.IsolatedLight(-213,12,45), !Policy.IsolatedLight(-100,-80,45),
+    !Policy.IsolatedLight(10,110,12), !Policy.IsolatedLight(-220,-110,10),
     // LO-03: never discard an unexpected layer on another UI root.
     Policy.UiLayer(5), !Policy.UiLayer(10), !Policy.UiLayer(0),
     // LO-08: additive unload while landed must not latch departure.

@@ -133,6 +133,12 @@ public sealed partial class Plugin
         }
         ranked.Sort((a,b)=>a.score.CompareTo(b.score));
         int max=Presets.ShadowLimit(preset.Value,shadowLimit.Value);
+        if(idleChecks.Value)
+        {
+            shadowNow=Mathf.Min(max,ranked.Count);
+            peakShadows=Mathf.Max(peakShadows,shadowNow);
+            nextLightAudit=Time.unscaledTime+.21f;
+        }
         // Remove outgoing casters before admitting replacements.
         for(int i=ranked.Count-1;i>=0;i--)
         {

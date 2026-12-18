@@ -64,7 +64,7 @@ public sealed partial class Plugin
     static void LightStarted(HDAdditionalLightData __instance)
     {
         if(current && current.landed && current.master.Value && __instance.TryGetComponent<Light>(out var light))
-            current.indexedLights.Add(light);
+            { current.indexedLights.Add(light); current.nextLightAudit=0; }
     }
     void PublishLights()
     {
@@ -113,6 +113,10 @@ public sealed partial class Plugin
     }
     void ResetRun(bool keep)
     {
+        fixtureLookups.Clear();
+        RestoreOutsideLights();
+        indexedOutside=null;
+        lightCandidates.Clear();
         audioUntil.Clear();
         System.Array.Clear(walls,0,walls.Length);
         if(!keep)
@@ -130,6 +134,7 @@ public sealed partial class Plugin
         foreach(var l in allLights) indexedLights.Add(l);
         nextBudget=0;
     }
+    float nextLightAudit;
     void CapLights()
     {
         if((!landed && (!preIndex || HoldIndex())) || !master.Value || !round) return;
@@ -138,6 +143,7 @@ public sealed partial class Plugin
         if(!cap && !recordHitches.Value) return;
         if(allLights.Length==0) IndexLights();
         else if(indexedLights.Count!=allLights.Length) PublishLights();
+        nextLightAudit=Time.unscaledTime+.15f;
         int n=0;
         foreach(var l in allLights)
             if(l && l.isActiveAndEnabled && l.shadows!=LightShadows.None) n++;
