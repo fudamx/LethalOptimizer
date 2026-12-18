@@ -12,10 +12,12 @@ internal sealed class MenuFocus : MonoBehaviour, IPointerEnterHandler, IPointerE
 {
     internal Action show;
     internal Image background;
+    internal TerminalInk tab;
     internal Color normal;
     bool inside,selected,down;
     void Tint()
     {
+        if(tab) tab.Highlight(inside);
         if(background) background.color=down ? new Color32(167,52,16,255) :
             inside || selected ? new Color32(113,34,11,255) : normal;
     }

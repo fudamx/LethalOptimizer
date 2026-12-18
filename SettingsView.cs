@@ -17,6 +17,7 @@ public sealed partial class Plugin
 
     void InitMenu()
     {
+        InitLanguage();
         shipGroup=Config.Bind("Ship","OptimizeShip",true,"Enable the Ship group without changing individual switches. Static batches last until scene unload.");
         exteriorGroup=Config.Bind("Exterior","OptimizeExterior",true,"Enable the Exterior group. Set before landing for static batching.");
         void After(Type type,string method,string callback)
@@ -92,7 +93,7 @@ public sealed partial class Plugin
         }
     }
 
-    sealed class SettingsView
+    sealed partial class SettingsView
     {
         readonly Plugin plugin;
         internal readonly Transform Parent;
@@ -109,7 +110,7 @@ public sealed partial class Plugin
         CanvasGroup opacity;
         Coroutine motion;
         bool blocked;
-        static readonly Vector3 home=new(-60,44,0);
+        RectTransform content;
         void Animate(bool opening)
         {
             if(motion!=null) session.StopCoroutine(motion);
@@ -117,16 +118,15 @@ public sealed partial class Plugin
         }
         System.Collections.IEnumerator Reveal(bool opening)
         {
-            float start=Time.unscaledTime;
-            while(Time.unscaledTime-start<.12f)
+            for(float elapsed=0;elapsed<.14f;elapsed+=Time.unscaledDeltaTime)
             {
-                float t=Mathf.Clamp01((Time.unscaledTime-start)/.12f);
+                float t=Mathf.Clamp01(elapsed/.14f);
                 float left=(1-t)*(1-t);
-                opacity.alpha=1-left*(opening?1:.42f);
-                root.localPosition=home+Vector3.right*(left*10);
+                opacity.alpha=1-left;
+                content.localPosition=Vector3.right*(left*12);
                 yield return null;
             }
-            root.localPosition=home;
+            content.localPosition=Vector3.zero;
             opacity.alpha=1;
             motion=null;
         }
@@ -168,9 +168,9 @@ public sealed partial class Plugin
         {
             if(!root || !root.gameObject.activeInHierarchy) return;
             refresh?.Invoke();
-            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?"ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ":"LETHAL OPTIMIZER  /  2.9.1";
+            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?L("ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ"):"LETHAL OPTIMIZER  /  2.9.2";
         }
-        internal void Clear() { draft.Clear(); Refresh(); }
+        internal void Clear() { bool redraw=draft.ContainsKey(plugin.language); draft.Clear(); if(redraw && root && root.gameObject.activeInHierarchy) Show(page); else Refresh(); }
 
         internal void Commit()
         {
@@ -205,6 +205,7 @@ public sealed partial class Plugin
             foreach(var pair in moved)
                 if(pair.Key && pair.Key.localPosition==pair.Value-Vector3.right*214) pair.Key.localPosition=pair.Value;
             if(session) {session.modal=null;session.enabled=false;}
+            Cover(false);
             if(shell) Destroy(shell.gameObject);
         }
 
@@ -244,7 +245,7 @@ public sealed partial class Plugin
             t.fontSizeMin=11;
             t.fontSizeMax=size;
             t.enableWordWrapping=h>30;
-            t.text=text;
+            t.text=L(text);
             t.color=cream;
             return t;
         }
@@ -292,6 +293,7 @@ public sealed partial class Plugin
             HidePopup();
             if(motion!=null && session) session.StopCoroutine(motion);
             motion=null;
+            Cover(false);
             if(root) root.gameObject.SetActive(false);
             if(backToTabs) backToTabs.gameObject.SetActive(false);
         }
@@ -302,6 +304,7 @@ public sealed partial class Plugin
             if(blocked) return;
             StockMode=false;
             backToTabs.gameObject.SetActive(false);
+            Cover(true);
             root.gameObject.SetActive(true);
             Show(page,true);
         }
@@ -359,7 +362,7 @@ public sealed partial class Plugin
             Command(backToTabs,"Return","< ОПТИМИЗАТОР",0,0,170,Open);
             backToTabs.gameObject.SetActive(false);
             root=Box(shell,"LethalOptimizer",-60,44,910,518);
-            opacity=root.gameObject.AddComponent<CanvasGroup>();
+
             Paint(root,new Color32(15,3,3,255),true);
             audio=root.gameObject.AddComponent<AudioSource>();
             audio.playOnAwake=false;
@@ -367,7 +370,7 @@ public sealed partial class Plugin
             var body=Box(root,"Console",0,-17,852,416);
             Paint(body,dark);
             Frame(body,edge);
-            string[] labels={"ОБЩИЕ","СВЕТ И МИР","КОРАБЛЬ И УЛИЦА","ГЕНЕРАЦИЯ И МОДЫ","ИГРА И ЗВУК"};
+
             int[] widths={120,153,206,214,159};
             float left=-426;
             for(int i=0;i<labels.Length;i++)
@@ -381,18 +384,24 @@ public sealed partial class Plugin
                 tabs.Add(icon);
                 names.Add(TextAt(tab,labels[i],11,0,w-42,17,true));
                 Click(tab,()=>Show(n),false);
-                Focus(tab,()=>names[n].fontStyle=FontStyles.Bold);
+                names[n].enableAutoSizing=false;
+                names[n].fontSize=15;
+                Focus(tab,()=>{});
+                tab.GetComponent<MenuFocus>().tab=icon;
             }
             Paint(Box(root,"Rule",0,190,850,3),orange);
+            content=Box(root,"Content",0,0,852,372);
+            opacity=content.gameObject.AddComponent<CanvasGroup>();
             BuildScroll();
-            var view=Box(root,"Preview",231,68,353,202);
+            var view=Box(content,"Preview",231,68,353,202);
             Paint(view,new Color32(35,7,7,255));
             Frame(view,edge);
             subject=TextAt(view,"",0,79,328,18);
             subject.color=orange;
             preview=Box(view,"Schematic",0,-12,320,156).gameObject.AddComponent<TerminalInk>();
             preview.raycastTarget=false;
-            var card=Box(root,"Impact",231,-101,353,121);
+            BuildComparison(view);
+            var card=Box(content,"Impact",231,-101,353,121);
             Paint(card,red);
             Frame(card,edge);
             impact=TextAt(card,"",0,32,325,20);
@@ -409,7 +418,7 @@ public sealed partial class Plugin
 
         void BuildScroll()
         {
-            var area=Box(root,"Scroll",-179,4,460,332);
+            var area=Box(content,"Scroll",-179,4,460,332);
             scroll=area.gameObject.AddComponent<ScrollRect>();
             viewport=Box(area,"Viewport",-8,0,442,332);
             Paint(viewport,Color.clear,true);
@@ -436,6 +445,7 @@ public sealed partial class Plugin
         {
             HidePopup();
             page=index;
+            LocalButtons();
             if(list) {list.gameObject.SetActive(false);Destroy(list.gameObject);}
             refresh=null;
             hints.Clear();
@@ -449,7 +459,7 @@ public sealed partial class Plugin
                 tabs[i].selected=i==index;
                 tabs[i].SetVerticesDirty();
                 names[i].color=i==index?cream:new Color32(218,175,148,255);
-                names[i].fontStyle=i==index?FontStyles.Bold:FontStyles.Normal;
+                names[i].text=L(labels[i]);
             }
             switch(index)
             {
@@ -467,7 +477,7 @@ public sealed partial class Plugin
 
         RectTransform Row(string name,string title,int diagram,int level,string hint)
         {
-            float step=page==3 || page==4?46:41;
+            float step=page==3 || page==4?46:page==0?36.8f:41;
             float y=-step*(hints.Count+.5f);
             list.sizeDelta=new Vector2(442,Mathf.Max(332,step*(hints.Count+1)));
             var r=Box(list,name,0,y,440,step-4);
@@ -476,12 +486,14 @@ public sealed partial class Plugin
             var label=TextAt(r,title,-90,0,247,18);
             Action show=()=>{
                 if(!root) return;
-                subject.text=title.ToUpperInvariant();
+                subject.text=L(title).ToUpperInvariant();
+                Comparison(name);
                 preview.diagram=diagram;
                 preview.SetVerticesDirty();
-                impact.text=page==4?"БЕЗ ПОТЕРИ FPS":Policy.Impact(name,level);
-                impact.color=level==2?orange:level==1?new Color32(255,188,77,255):new Color32(203,183,165,255);
-                description.text=hint;
+                int gain=Policy.Gain(name,level);
+                impact.text=Policy.Impact(name,level,Russian);
+                impact.color=gain==2?new Color32(95,244,170,255):gain==1?new Color32(255,199,83,255):cream;
+                description.text=L(hint);
                 foreach(Transform child in list) child.GetChild(0).GetComponent<TMP_Text>().color=cream;
                 label.color=orange;
             };
@@ -502,7 +514,7 @@ public sealed partial class Plugin
                 bool on=read();
                 dot.enabled=on;
                 label.color=on?orange:cream;
-                label.text=on?"ВКЛ":"ВЫКЛ";
+                label.text=L(on?"ВКЛ":"ВЫКЛ");
             };
         }
         void Flag(ConfigEntry<bool> e,string title,int d,int l,string hint)=>
@@ -521,7 +533,7 @@ public sealed partial class Plugin
                 {
                     var v=values[i];
                     var opt=Box(popup,"Option"+i,-55,y-i*30,164,30);
-                    Click(opt,()=>{Set(e,v);HidePopup();});
+                    Click(opt,()=>{Set(e,v);HidePopup();if(ReferenceEquals(e,plugin.language)) Show(page);});
                     Frame(opt,edge);
                     TextAt(opt,format(v),0,0,154,17,true).color=Equals(Read(e),v)?orange:cream;
                 }
@@ -529,7 +541,7 @@ public sealed partial class Plugin
             var box=Box(r,"Selector",133,0,164,26);
             Frame(box,edge);
             var value=TextAt(box,"", -9,0,135,17,true);
-            refresh+=()=>value.text=format(Read(e));
+            refresh+=()=>value.text=L(format(Read(e)));
             for(int side=-1;side<=1;side+=2)
             {
                 var stroke=Box(box,"Chevron",66+side*3,0,10,2);
@@ -559,6 +571,7 @@ public sealed partial class Plugin
         }
         void General()
         {
+            Select(plugin.language,"Language / Язык",5,"Меняет язык интерфейса. Названия и команды сохраняются.",new[]{"English","Русский"},v=>v);
             Select(plugin.preset,"Профиль оптимизации",1,"Balanced сохраняет качество. Custom открывает ручное управление.",(Preset[])Enum.GetValues(typeof(Preset)),v=>v.ToString());
             Select(plugin.scalePreset,"Разрешение 3D",0,"Меняет детализацию мира. Текст и интерфейс сохраняют разрешение окна.",Sections.Choices,v=>v);
             Flag(plugin.enableFsr,"AMD FSR 1.0",0,2,"Масштабирует сцену при Custom и масштабе рендера ниже 1 в LethalConfig.");
@@ -567,7 +580,7 @@ public sealed partial class Plugin
             Flag(plugin.disableSync,"Отключить VSync",1,2,"Снимает привязку к частоте экрана. Возможны разрывы изображения.");
             Select(plugin.maxFps,"Лимит FPS",1,"При отключённом VSync задаёт предел кадров. В меню максимум 120.",new[]{0,165,144,120,60},v=>v==0?"Без лимита":v.ToString());
             Flag(plugin.smoothPacing,"Плавная подача кадров",1,1,"Очередь из двух кадров при выключенном режиме низкой задержки.");
-            Switch("ShowOverlayHotkey","Оверлей · "+(Read(plugin.key)==Key.None?Key.F10:Read(plugin.key)),1,0,
+            Switch("ShowOverlayHotkey",L("Оверлей · ")+(Read(plugin.key)==Key.None?Key.F10:Read(plugin.key)),1,0,
                 "Разрешает показ счётчиков производительности по горячей клавише.",()=>Read(plugin.key)!=Key.None,
                 ()=>Set(plugin.key,Read(plugin.key)==Key.None?Key.F10:Key.None));
         }
@@ -589,7 +602,7 @@ public sealed partial class Plugin
             Flag(plugin.shipClutter,"Предметы на корабле",4,1,"Скрывает костюмы и груз вдали от закрытого корабля.");
             Flag(plugin.exteriorGroup,"Оптимизация поверхности",4,1,"Общий переключатель наружных объектов. Настройте до высадки.");
             Flag(plugin.batchMoon,"Объединение объектов",4,1,"Группирует неподвижные объекты по секторам при загрузке.");
-            Flag(plugin.microMoon,"Убрать тени мелкой травы",3,0,"Отключает тени мелкой растительности. Деревья сохраняют тени.");
+            Flag(plugin.microMoon,"Убрать тени мелкой травы",3,0,"Убирает тени мелкой травы. Деревья сохраняют тени. Кадр для примера.");
             Flag(plugin.distantMoon,"Дальние мелкие объекты",4,0,"Скрывает декор меньше двух метров на расстоянии свыше 100 м.");
         }
         void Mods()

@@ -8,6 +8,25 @@ internal sealed class TerminalInk : MaskableGraphic
 {
     internal int diagram;
     internal bool tab, selected;
+    float warmth;
+    Coroutine tween;
+    internal void Highlight(bool hot)
+    {
+        if(tween!=null) StopCoroutine(tween);
+        tween=null;
+        if(!isActiveAndEnabled){ warmth=0; return; }
+        tween=StartCoroutine(Tint(hot?1:0));
+    }
+    System.Collections.IEnumerator Tint(float target)
+    {
+        while(warmth!=target)
+        {
+            warmth=Mathf.MoveTowards(warmth,target,Time.unscaledDeltaTime*10);
+            SetVerticesDirty();
+            yield return null;
+        }
+        tween=null;
+    }
     VertexHelper mesh;
     static readonly Color Rust=new Color32(104,41,26,255), Fire=new Color32(255,90,31,255),
         Bone=new Color32(255,218,180,255), Ink=new Color32(33,6,6,255);
@@ -58,7 +77,7 @@ internal sealed class TerminalInk : MaskableGraphic
         {
             float w=rectTransform.rect.width/2,h=rectTransform.rect.height/2;
             Quad(new(-w,-h),new(-w+9,h),new(w-9,h),new(w,-h),selected?new Color32(161,45,13,255):Rust);
-            if(!selected) Quad(new(-w+2,-h+1),new(-w+10,h-2),new(w-10,h-2),new(w-2,-h+1),new Color32(57,12,10,255));
+            if(!selected) Quad(new(-w+2,-h+1),new(-w+10,h-2),new(w-10,h-2),new(w-2,-h+1),Color.Lerp(new Color32(57,12,10,255),new Color32(121,38,12,255),warmth));
             for(int i=0;i<49;i++) if(glyphs[diagram][i]=='1')
                 Fill(-w+13+i%7*2,5-i/7*2,2,2,selected?new Color32(245,230,211,255):Fire);
             return;

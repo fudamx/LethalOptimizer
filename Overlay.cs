@@ -125,6 +125,13 @@ public sealed partial class Plugin
             $"Script CPU (ms/frame)   {top}\n"+
             $"Fog {muted.Count}   Skins {changedSkins.Count}   FX {paused.Count}   Props {hiddenCount}   Inst. mats {instanced.Count}\n"+
             $"<color={color}><b>{(verdict.Value?Policy.Bound(cpu,gpu):"BOTTLENECK?")}   {guess}</b></color>\nLast hitch >14ms ({hitchCount}) {Latest()}";
+        if(Ru) display=display.Replace("Frame ","Кадр ").Replace("Draws ","Вызовов ").Replace("Shadow lights ","Тени ")
+            .Replace("Culled ","Скрыто ").Replace("Decals ","Декали ").Replace("Visible meshes ","Меши ")
+            .Replace("Awake ","Активны ").Replace("Script CPU (ms/frame)","Скрипты (мс/кадр)").Replace("Fog ","Туман ")
+            .Replace("Skins ","Модели ").Replace("Props ","Объекты ").Replace("Last hitch","Скачок")
+            .Replace("timings unavailable","нет данных").Replace("mixed / frame cap","смешанная / лимит FPS")
+            .Replace("possible GC spike","возможна сборка мусора").Replace("Graphics conflict?","Конфликт графики?")
+            .Replace("dismiss","закрыть").Replace("BOTTLENECK?","НАГРУЗКА?");
         if(!Use(ui) || label.text!=display) label.text=display;
     }
     static string Ms(double value) => value>0 ? $"{value:F2} ms" : "unavailable";

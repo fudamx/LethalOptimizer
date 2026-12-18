@@ -99,14 +99,23 @@ internal static class Policy
     internal static int Slice(int frame)=>(int)((uint)frame%6);
     internal static int QueueDepth(bool active,bool smooth,bool lowLatency) =>
         !active ? 0 : lowLatency ? 1 : smooth ? 2 : 0;
-    internal static string Impact(string key,int level)=>key switch
+    internal static int Gain(string key,int level)=>key switch
     {
-        "PreserveEntranceFanAtmosphere" => "БЕЗ ПОТЕРИ FPS (АТМОСФЕРА / ВИЗУАЛ)",
-        "ResolutionPreset" => "НАГРУЗКА: ВЫШЕ ПРИ РОСТЕ РАЗРЕШЕНИЯ",
-        "MaxActiveShadowLights" => "ПРИРОСТ FPS: ВЫСОКИЙ",
-        "MaxFPS" or "DisableVSync" or "SmoothFramePacing" => "ЧАСТОТА И ПЛАВНОСТЬ КАДРОВ",
-        "FSRSharpness" => "НАГРУЗКА: НИЗКАЯ",
-        _ => level==2 ? "ПРИРОСТ FPS: ВЫСОКИЙ" : level==1 ? "ПРИРОСТ FPS: СРЕДНИЙ" : "ПРИРОСТ FPS: НИЗКИЙ"
+        "MaxActiveShadowLights" or "EnableStaticBatching" or "EnableFSR1" or "EnablePortalRoomCulling"=>2,
+        "Language" or "MaxFPS" or "DisableVSync" or "SmoothFramePacing" or "ResolutionPreset"=>0,
+        _=>level
+    };
+    internal static string Impact(string key,int level,bool ru=true)=>key switch
+    {
+        "ResolutionPreset"=>ru?"НАГРУЗКА: ВЫШЕ ПРИ РОСТЕ РАЗРЕШЕНИЯ":"GPU COST RISES WITH RESOLUTION",
+        "MaxFPS" or "DisableVSync" or "SmoothFramePacing"=>ru?"ЛИМИТ И ПЛАВНОСТЬ FPS":"FPS LIMIT / FRAME PACING",
+        "Language" or "ShowOverlayHotkey"=>ru?"0 FPS (ИНТЕРФЕЙС)":"0 FPS (INTERFACE)",
+        _=>Gain(key,level) switch
+        {
+            2=>ru?"+FPS (ВЫСОКИЙ ПРИРОСТ)":"+FPS (HIGH GAIN)",
+            1=>ru?"+FPS (СРЕДНИЙ ПРИРОСТ)":"+FPS (MEDIUM GAIN)",
+            _=>ru?"0 FPS (ТОЛЬКО КАЧЕСТВО / АТМОСФЕРА)":"0 FPS (VISUAL / ATMOSPHERE ONLY)"
+        }
     };
     internal static int SyncCount(bool disable,bool menu)=>disable || menu ? 0 : 1;
     internal static int MenuRate(int fps,bool menu)=>menu ? (fps<=0 ? 120 : System.Math.Min(fps,120)) : Rate(fps);
