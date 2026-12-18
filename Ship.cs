@@ -58,7 +58,7 @@ public sealed partial class Plugin
     void ShipTick()
     {
         var s=StartOfRound.Instance;
-        if(!s || !master.Value || !s.localPlayerController || !s.elevatorTransform || !s.shipBounds ||
+        if(!s || !shipGroup.Value || !master.Value || !s.localPlayerController || !s.elevatorTransform || !s.shipBounds ||
            s.localPlayerController.isPlayerDead)
         {
             if(shipSession!=null || away || heldFeeds.Count!=0) RestoreShip();

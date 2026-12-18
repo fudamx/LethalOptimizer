@@ -52,7 +52,7 @@ public sealed partial class Plugin
 
     void IndexMoonProp(MeshRenderer r)
     {
-        if(!master.Value || (!batchMoon.Value && !microMoon.Value && !distantMoon.Value) ||
+        if(!master.Value || !exteriorGroup.Value || (!batchMoon.Value && !microMoon.Value && !distantMoon.Value) ||
             !r.enabled || r.transform.position.y<=-90) return;
         var name=r.name.ToLowerInvariant();
         bool detail=Policy.MoonDetail(name);
@@ -89,7 +89,7 @@ public sealed partial class Plugin
         if(!e.MoveNext()) return;
         var pair=e.Current;
         moonGroups.Remove(pair.Key);
-        if(!landed || !master.Value || !batchMoon.Value || pair.Value.Count<2) return;
+        if(!landed || !master.Value || !exteriorGroup.Value || !batchMoon.Value || pair.Value.Count<2) return;
         var items=new List<GameObject>(pair.Value.Count);
         foreach(var r in pair.Value)
         {
@@ -110,7 +110,7 @@ public sealed partial class Plugin
     {
         if(moonDetails.Count==0) return;
         var p=round ? round.localPlayerController : null;
-        if(!landed || !master.Value || !distantMoon.Value || !p || p.isInsideFactory || p.isPlayerDead ||
+        if(!landed || !master.Value || !exteriorGroup.Value || !distantMoon.Value || !p || p.isInsideFactory || p.isPlayerDead ||
            !round.activeCamera || round.activeCamera!=p.gameplayCamera || Time.unscaledTime<portalUntil)
         {
             if(moonHidden.Count!=0) ShowMoonDetails();

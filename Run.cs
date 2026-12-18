@@ -13,7 +13,7 @@ public sealed partial class Plugin
     ConfigEntry<bool> disableSync, recordHitches, occludedChecks, sliceWake;
     ConfigEntry<int> maxFps;
     bool ownsRate,departed;
-    int savedSync,savedRate,writtenRate;
+    int savedSync,savedRate,writtenRate,writtenSync;
     int shadowNow,peakShadows,losHits,audioHits,wakeOverruns;
     readonly HashSet<Light> indexedLights=new();
     readonly Dictionary<OccludeAudio,float> audioUntil=new();
@@ -32,7 +32,7 @@ public sealed partial class Plugin
 
     void InitRun()
     {
-        disableSync=Config.Bind(Sections.Group("Engine","DisableVSync"),"DisableVSync",true,"Override game VSync and frame rate while enabled. Off returns control to the game.");
+        disableSync=Config.Bind(Sections.Group("Engine","DisableVSync"),"DisableVSync",true,"Off enables VSync in play. Main menu uses a software cap of at most 120 FPS.");
         maxFps=Config.Bind(Sections.Group("Engine","MaxFPS"),"MaxFPS",0,new ConfigDescription("0 = uncapped when DisableVSync is on.",new AcceptableValueRange<int>(0,1000)));
         recordHitches=Config.Bind(Sections.Group("Run","RecordHitches"),"RecordHitches",true,"Keep 300 frame samples. F10 shows the latest frame above 14 ms.");
         occludedChecks=Config.Bind(Sections.Group("Run","ThrottleOccludedChecks"),"ThrottleOccludedChecks",true,"Reuse distant blocked vision rays and throttle occluded 3D audio.");
@@ -57,7 +57,7 @@ public sealed partial class Plugin
 
     static void RateChanged()
     {
-        if(!current || !current.master.Value || !current.disableSync.Value) return;
+        if(!current || !current.master.Value) return;
         current.ownsRate=false;
         current.ApplyRate();
     }
@@ -75,18 +75,20 @@ public sealed partial class Plugin
     }
     void ApplyRate()
     {
-        if(!master.Value || !disableSync.Value) { RestoreRate(); return; }
-        if(!ownsRate || QualitySettings.vSyncCount!=0) savedSync=QualitySettings.vSyncCount;
+        if(!master.Value) { RestoreRate(); return; }
+        if(!ownsRate || QualitySettings.vSyncCount!=writtenSync) savedSync=QualitySettings.vSyncCount;
         if(!ownsRate || Application.targetFrameRate!=writtenRate) savedRate=Application.targetFrameRate;
         ownsRate=true;
-        writtenRate=Policy.Rate(maxFps.Value);
-        if(QualitySettings.vSyncCount!=0) QualitySettings.vSyncCount=0;
+        bool menu=!StartOfRound.Instance;
+        writtenSync=Policy.SyncCount(disableSync.Value,menu);
+        writtenRate=Policy.MenuRate(maxFps.Value,menu);
+        if(QualitySettings.vSyncCount!=writtenSync) QualitySettings.vSyncCount=writtenSync;
         if(Application.targetFrameRate!=writtenRate) Application.targetFrameRate=writtenRate;
     }
     void RestoreRate()
     {
         if(!ownsRate) return;
-        if(QualitySettings.vSyncCount==0) QualitySettings.vSyncCount=savedSync;
+        if(QualitySettings.vSyncCount==writtenSync) QualitySettings.vSyncCount=savedSync;
         if(Application.targetFrameRate==writtenRate) Application.targetFrameRate=savedRate;
         ownsRate=false;
     }

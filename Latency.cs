@@ -48,8 +48,12 @@ public sealed partial class Plugin
         bool active=master.Value && round && Application.isFocused;
         var mode=active ?
             Presets.QueueMode(preset.Value,latency.Value,autoLatency.Value) : LowLatencyMode.Off;
-        int depth=Policy.QueueDepth(active,smoothPacing.Value,mode!=LowLatencyMode.Off);
-        if(mode==activeLatency && requestedQueue==depth) return;
+        int depth=Policy.QueueDepth(master.Value,smoothPacing.Value,mode!=LowLatencyMode.Off);
+        if(mode==activeLatency && requestedQueue==depth)
+        {
+            if(depth!=0 && QualitySettings.maxQueuedFrames!=depth) QualitySettings.maxQueuedFrames=depth;
+            return;
+        }
         StopLatency();
         if(depth==0) return;
         oldQueue=QualitySettings.maxQueuedFrames;

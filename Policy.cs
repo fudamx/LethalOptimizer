@@ -99,6 +99,9 @@ internal static class Policy
     internal static int Slice(int frame)=>(int)((uint)frame%6);
     internal static int QueueDepth(bool active,bool smooth,bool lowLatency) =>
         !active ? 0 : lowLatency ? 1 : smooth ? 2 : 0;
+    internal static int SyncCount(bool disable,bool menu)=>disable || menu ? 0 : 1;
+    internal static int MenuRate(int fps,bool menu)=>menu ? (fps<=0 ? 120 : System.Math.Min(fps,120)) : Rate(fps);
+    internal static int NextCap(int fps)=>fps switch {0=>165,165=>144,144=>120,120=>60,_=>0};
     internal static int Rate(int fps)=>fps<=0 ? -1 : System.Math.Min(1000,fps);
     internal static bool Hitch(float ms)=>ms>14f;
     internal static int Advance(int index)=>(index+1)%300;

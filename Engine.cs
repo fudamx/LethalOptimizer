@@ -137,7 +137,7 @@ public sealed partial class Plugin
     }
     void MonitorSleep(bool idle)
     {
-        if(shipCameras.Value || !Use(sleepMonitors)) return;
+        if((shipGroup.Value && shipCameras.Value) || !Use(sleepMonitors)) return;
         monitors??=Find<ManualCameraRenderer>();
         foreach(var m in monitors)
         {

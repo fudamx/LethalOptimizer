@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.8.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.8.2")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -66,6 +66,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitShip();
         InitMoonProps();
         InitRun();
+        InitMenu();
         InitAdvanced();
         InitGeneration();
         InitRenderPacing();
@@ -80,6 +81,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
     void Changed(object sender, SettingChangedEventArgs args)
     {
+        menuUI?.Refresh();
         if(args.ChangedSetting.Definition.Section==Sections.Pack)
         {
             nextScale=0; scaleFailed=false;
@@ -106,7 +108,13 @@ public sealed partial class Plugin : BaseUnityPlugin
         if(entry==outsideCull) { RestoreOutsideLights(); ShowAll(); return; }
         if(entry==incremental || entry==portalFacing) { ShowAll(); return; }
         if(entry==fastRoutes || entry==adaptivePortal) return;
-        if(entry==master && !master.Value) RestorePortals();
+        if(entry==master && !master.Value)
+        {
+            RestorePortals();
+            menuUI?.Remove();
+            menuUI=null;
+        }
+        if(entry==key && key.Value==Key.None && panel && panel.activeSelf) Toggle();
         if(entry==overlayCorner || entry==overlaySize){LayoutOverlay();return;}
         if(entry.Definition.Section is Sections.Rate or Sections.Diagnostics) return;
         if(entry==scalePreset || entry==customScale || entry==enableFsr || entry==sharpness || entry==autoFsr)
@@ -337,6 +345,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         StopSampling();
         ReleaseHud();
         RestoreAtlas();
+        menuUI?.Remove();
         hooks?.UnpatchSelf();
         current = null;
         Config.SettingChanged -= Changed;
