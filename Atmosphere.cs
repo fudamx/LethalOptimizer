@@ -17,12 +17,13 @@ public sealed partial class Plugin
     FieldInfo shaderSlot;
     object shaderOwner;
     bool shaderAttempted;
+    Fog activeMist;
 
     void InitAtmosphere()
     {
         ConfigEntry<bool> Effect(string key,string hint)=>Config.Bind("Graphics",key,false,"Custom only. "+hint);
         gtao=Effect("EnableAmbientOcclusionGTAO","Subtle ambient shading at surface intersections.");
-        reflections=Effect("EnableScreenSpaceReflections","32-step reflections of visible objects on smooth surfaces.");
+        reflections=Effect("EnableScreenSpaceReflections","40-step reflections of visible objects on smooth surfaces.");
         qualityFog=Effect("HighQualityVolumetricFog","Finer fog grid and directional light scattering.");
         filmic=Effect("EnableFilmicLightBloom","High-threshold bloom with Neutral tonemapping.");
         var method=AccessTools.Method(typeof(FrameSettings),"Sanitize",
@@ -71,9 +72,9 @@ public sealed partial class Plugin
             var ssr=profile.Add<ScreenSpaceReflection>();
             ssr.enabled.Override(true);
             ssr.quality.Override(3);
-            ssr.rayMaxIterations=32;
-            ssr.minSmoothness=.32f;
-            ssr.smoothnessFadeStart=.45f;
+            ssr.rayMaxIterations=40;
+            ssr.minSmoothness=.16f;
+            ssr.smoothnessFadeStart=.22f;
             OverrideField(ssr,"m_RayMaxIterations");
             OverrideField(ssr,"m_MinSmoothness");
             OverrideField(ssr,"m_SmoothnessFadeStart");
@@ -89,7 +90,8 @@ public sealed partial class Plugin
             OverrideField(f,"m_FogControlMode");
             f.screenResolutionPercentage.Override(10f);
             f.volumeSliceCount.Override(64);
-            f.anisotropy.Override(.35f);
+            activeMist=f;
+            f.anisotropy.Override(.15f);
             allowFog=true;
         }
         if(Visual(filmic))
@@ -112,11 +114,12 @@ public sealed partial class Plugin
             shaderOwner=AccessTools.Field(res.GetType(),"shaders").GetValue(res);
             shaderSlot=AccessTools.Field(shaderOwner.GetType(),"screenSpaceReflectionsCS");
             stockSSR=(ComputeShader)shaderSlot.GetValue(shaderOwner);
-            if(Usable(stockSSR)) return true;
+            // Probing the stripped player variant with IsSupported itself logs SSR_APPROX.
+            bool knownPlayer=Application.unityVersion=="2022.3.62f2" && SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11;
+            if(!knownPlayer) return stockSSR && stockSSR.keywordSpace.FindKeyword("SSR_APPROX").isValid && Usable(stockSSR);
             if(!shaderAttempted)
             {
                 shaderAttempted=true;
-                if(Application.unityVersion=="2022.3.62f2" && SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11)
                 {
                     using var stream=typeof(Plugin).Assembly.GetManifestResourceStream("LO.SSR");
                     var bundle=AssetBundle.LoadFromStream(stream);
@@ -141,6 +144,8 @@ public sealed partial class Plugin
 
     void ReleaseAtmosphere(bool unload)
     {
+        activeMist=null;
+        RestoreGloss();
         allowAo=allowSsr=allowFog=allowBloom=false;
         if(shaderOwner!=null && bundledSSR && shaderSlot?.GetValue(shaderOwner)==(object)bundledSSR)
             shaderSlot.SetValue(shaderOwner,stockSSR);

@@ -6,6 +6,18 @@ public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static float Gloss(string name,float metal)
+    {
+        if(!DungeonAsset(name)) return 0;
+        string n=name.ToLowerInvariant();
+        foreach(var word in matteNames) if(n.Contains(word)) return 0;
+        if(n.Contains("wet") || n.Contains("puddle") || n.Contains("glass")) return .72f;
+        if(metal>.2f) return .65f;
+        foreach(var word in hardNames) if(n.Contains(word)) return .58f;
+        return 0;
+    }
+    static readonly string[] matteNames={"blood","helmet","visor","condensation","particle","hair","body","head","button","screen","leaf","cement","wool","cotton","bush","tree","boulder","masonry","brick","stone","wood","plank","cloth","fabric","grass","dirt","soil","terrain","sand","mud","rock","concrete","carpet","leather","suit","skin","player","foliage","bark","paper","leaves","gravel","moss","denim","rubber","asphalt"};
+    static readonly string[] hardNames={"metal","steel","iron","floor","catwalk","grate","pipe","vent","alumin","duct"};
     internal static bool Visual(VisualPreset preset,bool manual,bool crisp)=>
         preset==VisualPreset.Custom?manual:preset==VisualPreset.Atmospheric || preset==VisualPreset.Crisp && crisp;
     internal static SpatialAA Edges(VisualPreset preset,SpatialAA manual)=>

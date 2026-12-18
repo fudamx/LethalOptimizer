@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.11.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.11.1")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -78,6 +78,7 @@ public sealed partial class Plugin : BaseUnityPlugin
             "Release unused HDRP reflection storage until the first probe. Only applies to empty 16384x8192 caches.");
 
         InitVisuals();
+        InitWatchdog();
         FinishLayout();
         Config.SettingChanged += Changed;
     }
@@ -246,6 +247,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void Update()
     {
+        PulseWatchdog();
         if(!master.Value && emptyAtlas) RestoreAtlas();
         ApplyReuse();
         UpdateDisplayMode();
@@ -341,6 +343,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void OnDisable()
     {
+        StopWatchdog();
         ResetVisuals(true);
         RefreshGlass(false);
         ResetMoonProps();
@@ -357,6 +360,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void OnDestroy()
     {
+        StopWatchdog();
         RestoreGenerator();
         RestoreVisibility();
         StopLatency();

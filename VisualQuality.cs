@@ -82,6 +82,7 @@ public sealed partial class Plugin
             if(Visual(detailMap)) foreach(var m in flats) ApplyGrain(m);
             refreshTextures=true;
         }
+        if(activeMist) activeMist.anisotropy.value=round && round.localPlayerController && round.localPlayerController.isInsideFactory ? .35f : .15f;
         RefreshWorldTextures();
     }
 
@@ -99,6 +100,7 @@ public sealed partial class Plugin
         if(!refreshTextures) return;
         refreshTextures=false;
         if(Visual(contactShadows)) ApplyContacts();
+        if(allowSsr) ApplyGloss();
         if(!Visual(anisotropic)) return;
         oldFilter??=QualitySettings.anisotropicFiltering;
         QualitySettings.anisotropicFiltering=AnisotropicFiltering.ForceEnable;
