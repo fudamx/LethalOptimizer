@@ -1,4 +1,5 @@
 using System;
+using UnityEngine.EventSystems;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -28,6 +29,7 @@ public sealed partial class Plugin
             After(typeof(IngamePlayerSettings),"SaveChangedSettings",nameof(MenuSaved));
             After(typeof(IngamePlayerSettings),"DiscardChangedSettings",nameof(MenuDiscarded));
             After(typeof(IngamePlayerSettings),"ResetSettingsToDefault",nameof(MenuDiscarded));
+            After(typeof(SettingsOption),"OnDisable",nameof(MenuClosed));
             After(typeof(SettingsOption),"OnEnable",nameof(MenuOpened));
         }
         catch(Exception e) { Logger.LogWarning("Settings integration: "+e.Message); }
@@ -69,7 +71,24 @@ public sealed partial class Plugin
                 return;
             }
         }
-        current.menuUI.Refresh();
+        if(current.menuUI.StockMode) return;
+        try { current.menuUI.Open(); }
+        catch(Exception e)
+        {
+            current.menuUI.Remove();
+            current.menuUI=null;
+            current.Logger.LogWarning("Keeping stock settings: "+e);
+        }
+    }
+
+    static void MenuClosed(SettingsOption __instance)
+    {
+        if(current && __instance.optionType==SettingsOptionType.TerrainGrass && current.menuUI?.Parent==__instance.transform.parent)
+        {
+            if(__instance.transform.parent.gameObject.activeInHierarchy) return;
+            current.menuUI.StockMode=false;
+            current.menuUI.Close();
+        }
     }
 
     sealed class SettingsView
@@ -77,12 +96,13 @@ public sealed partial class Plugin
         readonly Plugin plugin;
         internal readonly Transform Parent;
         readonly Dictionary<ConfigEntryBase,object> draft=new();
-        readonly List<GameObject> hidden=new();
         readonly Action<bool> markChanged;
         RectTransform root;
         TMP_FontAsset font;
-        Transform movedContainer;
-        Vector3 originalPosition;
+        internal bool StockMode;
+        readonly Dictionary<Transform,Vector3> moved=new();
+        RectTransform shell;
+        Button modBack;
         Action refresh;
 
         internal SettingsView(Plugin owner,Transform parent)
@@ -102,7 +122,12 @@ public sealed partial class Plugin
             Refresh();
         }
 
-        internal void Refresh() { if(root && root.gameObject.activeInHierarchy) refresh?.Invoke(); }
+        internal void Refresh()
+        {
+            if(!root || !root.gameObject.activeInHierarchy) return;
+            refresh?.Invoke();
+            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?"ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ":"LETHAL OPTIMIZER  /  2.9.0";
+        }
         internal void Clear() { draft.Clear(); Refresh(); }
 
         internal void Commit()
@@ -120,12 +145,25 @@ public sealed partial class Plugin
             finally { cfg.SaveOnConfigSet=save; }
         }
 
+        Sprite border;
+        AudioSource audio;
+        AudioClip hover,click;
+        TextMeshProUGUI impact,description,subject,status;
+        TerminalInk preview;
+        RectTransform list,popup,backToTabs;
+        readonly List<TerminalInk> tabs=new();
+        readonly List<TMP_Text> names=new();
+        readonly List<Action> hints=new();
+        int page;
+        static readonly Color orange=new Color32(255,90,31,255), cream=new Color32(255,223,191,255),
+            dark=new Color32(26,6,6,255), red=new Color32(59,11,11,255), edge=new Color32(175,76,45,255);
+
         internal void Remove()
         {
-            if(movedContainer && movedContainer.localPosition==originalPosition-Vector3.right*214)
-                movedContainer.localPosition=originalPosition;
-            if(root) Destroy(root.gameObject);
-            foreach(var obj in hidden) if(obj) obj.SetActive(true);
+            foreach(var pair in moved)
+                if(pair.Key && pair.Key.localPosition==pair.Value-Vector3.right*214) pair.Key.localPosition=pair.Value;
+            if(modBack) modBack.onClick.RemoveListener(Open);
+            if(shell) Destroy(shell.gameObject);
         }
 
         static RectTransform Box(Transform parent,string name,float x,float y,float w,float h)
@@ -138,100 +176,397 @@ public sealed partial class Plugin
             rect.localPosition=new Vector3(x,y,0);
             return rect;
         }
-
-        static Image Paint(RectTransform rect, Color color)
+        static Image Paint(RectTransform rect, Color color,bool target=false)
         {
             var image=rect.gameObject.AddComponent<Image>();
             image.color=color;
+            image.raycastTarget=target;
             return image;
         }
-
-        TextMeshProUGUI Label(RectTransform parent,string name,float x,float y,float width)
+        void Frame(RectTransform rect, Color tint)
         {
-            var text=Box(parent,name,x,y,width,22).gameObject.AddComponent<TextMeshProUGUI>();
-            text.font=font;
-            text.raycastTarget=false;
-            text.alignment=TextAlignmentOptions.Midline;
-            text.enableAutoSizing=true;
-            text.fontSizeMin=10;
-            text.fontSizeMax=16;
-            text.enableWordWrapping=false;
-            return text;
+            var img=Paint(Box(rect,"Frame",0,0,rect.rect.width,rect.rect.height),tint);
+            img.sprite=border;
+            img.type=Image.Type.Sliced;
+            img.fillCenter=false;
+            img.pixelsPerUnitMultiplier=4;
         }
-
-        void Cycle<T>(ConfigEntry<T> entry,string caption,float x,float y,Func<T,T> next,Func<T,string> format=null)
+        TextMeshProUGUI TextAt(Transform parent,string text,float x,float y,float w,float size=17,
+            bool center=false,float h=24)
         {
-            var rect=Box(root,entry.Definition.Key,x,y,184,23);
-            var bg=Paint(rect,Color.white);
+            var t=Box(parent,"Label",x,y,w,h).gameObject.AddComponent<TextMeshProUGUI>();
+            t.font=font;
+            t.raycastTarget=false;
+            t.alignment=center?TextAlignmentOptions.Center:TextAlignmentOptions.MidlineLeft;
+            t.enableAutoSizing=true;
+            t.fontSizeMin=11;
+            t.fontSizeMax=size;
+            t.enableWordWrapping=h>30;
+            t.text=text;
+            t.color=cream;
+            return t;
+        }
+        void Sound(AudioClip clip) { if(audio && audio.isActiveAndEnabled && clip) audio.PlayOneShot(clip,.45f); }
+
+        void Focus(RectTransform rect,Action show)
+        {
+            var trigger=rect.gameObject.AddComponent<EventTrigger>();
+            foreach(var kind in new[]{EventTriggerType.PointerEnter,EventTriggerType.Select})
+            {
+                var e=new EventTrigger.Entry{eventID=kind};
+                e.callback.AddListener(_=>{show();Sound(hover);});
+                trigger.triggers.Add(e);
+            }
+        }
+        Button Click(RectTransform rect,Action action,bool fill=true)
+        {
             var button=rect.gameObject.AddComponent<Button>();
-            button.targetGraphic=bg;
-            var colors=button.colors;
-            colors.normalColor=new Color(.38f,.11f,.02f,.75f);
-            colors.highlightedColor=colors.selectedColor=new Color(.85f,.25f,0);
-            colors.pressedColor=new Color(.6f,.15f,0);
-            button.colors=colors;
-            button.onClick.AddListener(()=>Set(entry,next(Read(entry))));
-            var label=Label(rect,"Value",0,0,178);
-            refresh+=()=>{
-                var v=Read(entry);
-                label.text=caption+"  "+(format==null?v.ToString():format(v))+" >";
-            };
+            if(fill)
+            {
+                button.targetGraphic=Paint(rect,Color.white,true);
+                var colors=button.colors;
+                colors.normalColor=red;
+                colors.highlightedColor=colors.selectedColor=new Color32(133,42,13,255);
+                colors.pressedColor=orange;
+                button.colors=colors;
+            }
+            else button.transition=Selectable.Transition.None;
+            button.onClick.AddListener(()=>{Sound(click);action();});
+            return button;
+        }
+        void Command(RectTransform parent,string name,string text,float x,float y,float width,Action action)
+        {
+            var rect=Box(parent,name,x,y,width,31);
+            Click(rect,action);
+            Frame(rect,orange);
+            TextAt(rect,text,0,0,width-10,18,true).color=orange;
         }
 
-        void Sharpness()
+        void HidePopup()
         {
-            var sliderBox=Box(root,"FSRSharpness",39,60,184,22);
-            var label=Label(sliderBox,"Value",-42,0,99);
-            var track=Box(sliderBox,"Track",50,0,82,20);
-            Paint(track,new Color(0,0,0,.01f));
-            Paint(Box(track,"Line",0,0,82,3),Color.white);
-            var knob=Box(track,"Handle",0,0,10,-4);
-            var slider=sliderBox.gameObject.AddComponent<Slider>();
-            slider.targetGraphic=Paint(knob,new Color(1,.38f,0));
-            slider.handleRect=knob;
-            slider.onValueChanged.AddListener(v=>Set(plugin.sharpness,v));
-            refresh+=()=>{
-                float v=Read(plugin.sharpness);
-                slider.SetValueWithoutNotify(v);
-                label.text="Sharp "+Mathf.RoundToInt(v*100)+"%";
-            };
+            if(!popup) return;
+            popup.gameObject.SetActive(false);
+            Destroy(popup.gameObject);
+            popup=null;
+        }
+        internal void Close()
+        {
+            HidePopup();
+            if(root) root.gameObject.SetActive(false);
+            if(backToTabs) backToTabs.gameObject.SetActive(false);
+        }
+        internal void Open()
+        {
+            if(!root) return;
+            StockMode=false;
+            backToTabs.gameObject.SetActive(false);
+            root.gameObject.SetActive(true);
+            Show(page);
+        }
+        void Native(Button source=null)
+        {
+            StockMode=true;
+            Close();
+            backToTabs.gameObject.SetActive(true);
+            if(source)
+            {
+                if(source.name=="Open Mod Settings Button" && modBack) backToTabs.gameObject.SetActive(false);
+                source.onClick.Invoke();
+            }
         }
 
         internal void Build()
         {
-            if(AccessTools.Method(typeof(IngamePlayerSettings),"SetChangesNotAppliedTextVisible")==null) throw new MissingMethodException();
-            var title=Parent.Find("Headers/Graphics").GetComponent<TMP_Text>();
-            font=title.font;
-            foreach(string name in new[]{"FramerateCap","FullscreenMode","MotionBlur","PixelRes","Headers/Graphics"})
+            font=Parent.Find("Headers/Graphics").GetComponent<TMP_Text>().font;
+            if(!font || !font.HasCharacter('Я')) throw new InvalidOperationException("Missing Cyrillic font");
+            foreach(var img in Parent.GetComponentsInChildren<Image>(true))
             {
-                var obj=Parent.Find(name).gameObject;
-                if(obj.activeSelf) hidden.Add(obj);
+                if(!img.sprite) continue;
+                if(img.sprite.name=="DialogueBoxSimple") border=img.sprite;
             }
-            root=Box(Parent,"LethalOptimizer",0,0,0,0);
-            root.SetSiblingIndex(Parent.Find("FramerateCap").GetSiblingIndex());
-            var header=Label(root,"Title",39,235,190);
-            header.text="LETHALOPTIMIZER";
-            header.fontSizeMax=23;
-            header.color=title.color;
-            Cycle(plugin.preset,"Preset",39,141,v=>(Preset)(((int)v+1)%4));
-            Cycle(plugin.scalePreset,"Resolution",39,114,v=>Sections.Choices[(Array.IndexOf(Sections.Choices,v)+1)%Sections.Choices.Length]);
-            string State(bool b)=>b?"ON":"OFF";
-            Cycle(plugin.enableFsr,"AMD FSR 1",39,87,v=>!v,v=>!v && Read(plugin.autoFsr)?"AUTO":State(v));
-            Sharpness();
-            Cycle(plugin.disableSync,"VSync",256,203,v=>!v,v=>State(!v));
-            Cycle(plugin.maxFps,"FPS",256,176,Policy.NextCap,v=>v==0?"Unlimited":v.ToString());
-            Cycle(plugin.exteriorGroup,"Exterior",256,149,v=>!v,State);
-            Cycle(plugin.shipGroup,"Ship",256,122,v=>!v,State);
-            Cycle(plugin.key,"Overlay",256,95,v=>v==Key.None?Key.F10:Key.None,v=>v==Key.None?"OFF":v.ToString());
-            foreach(var obj in hidden) obj.SetActive(false);
-            // Only relocate the known layout that overlaps Arachnophobia Mode.
+            foreach(var clip in Resources.FindObjectsOfTypeAll<AudioClip>())
+            {
+                if(clip.name=="HoverSFX") hover=clip;
+                if(clip.name=="ButtonPress2") click=clip;
+            }
             var mods=Parent.Find("Mod Settings Container(Clone)");
             if(mods && mods.Find("Open Mod Settings Button") &&
                (mods.localPosition-new Vector3(-57.86f,45.71f,0)).sqrMagnitude<.01f)
             {
-                movedContainer=mods;
-                originalPosition=mods.localPosition;
-                mods.localPosition-=Vector3.right*214;
+                foreach(string part in new[]{"Open Mod Settings Button","Mod Settings Header"})
+                {
+                    var item=mods.Find(part);
+                    if(!item) continue;
+                    moved.Add(item,item.localPosition);
+                    item.localPosition-=Vector3.right*214;
+                }
+                modBack=mods.Find("Mod Settings Panel/Back")?.GetComponent<Button>();
+                if(modBack) modBack.onClick.AddListener(Open);
+            }
+            shell=Box(Parent,"OptimizerHost",0,0,0,0);
+            var keys=Parent.Find("KeybindsPanel");
+            if(keys) shell.SetSiblingIndex(keys.GetSiblingIndex());
+            backToTabs=Box(shell,"ReturnToOptimizer",-210,255,170,32);
+            Command(backToTabs,"Return","< ОПТИМИЗАТОР",0,0,170,Open);
+            backToTabs.gameObject.SetActive(false);
+            root=Box(shell,"LethalOptimizer",-60,44,910,518);
+            Paint(root,new Color32(15,3,3,255),true);
+            audio=root.gameObject.AddComponent<AudioSource>();
+            audio.playOnAwake=false;
+            audio.ignoreListenerPause=true;
+            var body=Box(root,"Console",0,-17,852,416);
+            Paint(body,dark);
+            Frame(body,edge);
+            string[] labels={"ОБЩИЕ","СВЕТ И МИР","КОРАБЛЬ И УЛИЦА","ГЕНЕРАЦИЯ И МОДЫ","ИГРА И ЗВУК"};
+            int[] widths={120,153,206,214,159};
+            float left=-426;
+            for(int i=0;i<labels.Length;i++)
+            {
+                int n=i,w=widths[i];
+                var tab=Box(root,"Tab"+i,left+w*.5f,209,w-2,36);
+                left+=w;
+                var icon=tab.gameObject.AddComponent<TerminalInk>();
+                icon.tab=true;
+                icon.diagram=i;
+                tabs.Add(icon);
+                names.Add(TextAt(tab,labels[i],11,0,w-42,17,true));
+                Click(tab,()=>Show(n),false);
+                Focus(tab,()=>names[n].fontStyle=FontStyles.Bold);
+            }
+            Paint(Box(root,"Rule",0,190,850,3),orange);
+            var view=Box(root,"Preview",231,68,353,202);
+            Paint(view,new Color32(35,7,7,255));
+            Frame(view,edge);
+            subject=TextAt(view,"",0,79,328,18);
+            subject.color=orange;
+            preview=Box(view,"Schematic",0,-12,320,156).gameObject.AddComponent<TerminalInk>();
+            preview.raycastTarget=false;
+            var card=Box(root,"Impact",231,-101,353,121);
+            Paint(card,red);
+            Frame(card,edge);
+            impact=TextAt(card,"",0,32,325,20);
+            impact.fontStyle=FontStyles.Bold;
+            description=TextAt(card,"",0,-15,325,17,false,65);
+            Paint(Box(root,"Rule",0,-176,816,1),edge);
+            status=TextAt(root,"",-72,-200,328,15,true);
+            Command(root,"Cancel","< НАЗАД",-326,-200,160,()=>Parent.Find("BackButton").GetComponent<Button>().onClick.Invoke());
+            Command(root,"Apply","ПРИМЕНИТЬ ИЗМЕНЕНИЯ >",248,-200,278,()=>{
+                Parent.Find("Confirm").GetComponent<Button>().onClick.Invoke();
+                if(root) Refresh();
+            });
+        }
+
+        void Show(int index)
+        {
+            HidePopup();
+            page=index;
+            if(list) {list.gameObject.SetActive(false);Destroy(list.gameObject);}
+            refresh=null;
+            hints.Clear();
+            list=Box(root,"Controls",-179,4,460,340);
+            for(int i=0;i<tabs.Count;i++)
+            {
+                tabs[i].selected=i==index;
+                tabs[i].SetVerticesDirty();
+                names[i].color=i==index?dark:cream;
+                names[i].fontStyle=i==index?FontStyles.Bold:FontStyles.Normal;
+            }
+            switch(index)
+            {
+                case 0: General();break;
+                case 1: World();break;
+                case 2: Ship();break;
+                case 3: Mods();break;
+                case 4: Game();break;
+            }
+            hints[0]();
+            Refresh();
+        }
+
+        RectTransform Row(string name,string title,int diagram,int level,string hint)
+        {
+            float step=page==3 || page==4?33:41;
+            float y=166-step*(hints.Count+.5f);
+            var r=Box(list,name,0,y,455,step-4);
+            var label=TextAt(r,title,-90,0,247,18);
+            Action show=()=>{
+                if(!root) return;
+                subject.text=title.ToUpperInvariant();
+                preview.diagram=diagram;
+                preview.SetVerticesDirty();
+                impact.text="ВЛИЯНИЕ: "+new[]{"НИЗКОЕ","СРЕДНЕЕ","СИЛЬНОЕ"}[level];
+                impact.color=level==2?orange:level==1?new Color32(255,188,77,255):new Color32(203,183,165,255);
+                description.text=hint;
+                foreach(Transform child in list) child.GetChild(0).GetComponent<TMP_Text>().color=cream;
+                label.color=orange;
+            };
+            hints.Add(show);
+            Focus(r,show);
+            return r;
+        }
+
+        void Switch(string name,string title,int diagram,int level,string hint,Func<bool> read,Action toggle)
+        {
+            var r=Row(name,title,diagram,level,hint);
+            Click(r,()=>{toggle();Refresh();});
+            var label=TextAt(r,"",149,0,60,16,true);
+            var square=Box(r,"Checkbox",198,0,18,18);
+            Frame(square,cream);
+            var dot=Paint(Box(square,"On",0,0,10,10),orange);
+            refresh+=()=>{
+                bool on=read();
+                dot.enabled=on;
+                label.color=on?orange:cream;
+                label.text=on?"ВКЛ":"ВЫКЛ";
+            };
+        }
+        void Flag(ConfigEntry<bool> e,string title,int d,int l,string hint)=>
+            Switch(e.Definition.Key,title,d,l,hint,()=>Read(e),()=>Set(e,!Read(e)));
+
+        void Select<T>(ConfigEntry<T> e,string title,int diagram,string hint,T[] values,Func<T,string> format)
+        {
+            var r=Row(e.Definition.Key,title,diagram,2,hint);
+            Click(r,()=>{
+                HidePopup();
+                popup=Box(root,"Options",0,0,910,518);
+                Click(popup,HidePopup,false);
+                Paint(popup,new Color(0,0,0,.4f),true);
+                float y=Mathf.Min(156,r.localPosition.y+4);
+                for(int i=0;i<values.Length;i++)
+                {
+                    var v=values[i];
+                    var opt=Box(popup,"Option"+i,-46,y-i*30,164,30);
+                    Click(opt,()=>{Set(e,v);HidePopup();});
+                    Frame(opt,edge);
+                    TextAt(opt,format(v),0,0,154,17,true).color=Equals(Read(e),v)?orange:cream;
+                }
+            });
+            var box=Box(r,"Selector",133,0,164,26);
+            Frame(box,edge);
+            var value=TextAt(box,"", -9,0,135,17,true);
+            refresh+=()=>value.text=format(Read(e));
+            for(int side=-1;side<=1;side+=2)
+            {
+                var stroke=Box(box,"Chevron",66+side*3,0,10,2);
+                stroke.localRotation=Quaternion.Euler(0,0,side*40);
+                Paint(stroke,orange);
+            }
+        }
+
+        void Range(string name,string title,int d,int l,string hint,float min,float max,bool whole,
+            Func<float> read,Action<float> set,Func<float,string> format)
+        {
+            var r=Row(name,title,d,l,hint);
+            Paint(r,red,true);
+            var value=TextAt(r,"",190,0,56,16,true);
+            var track=Box(r,"Track",104,0,102,18);
+            Paint(Box(track,"Line",0,0,102,3),cream);
+            var handle=Box(track,"Handle",0,0,12,-4);
+            var slider=r.gameObject.AddComponent<Slider>();
+            slider.targetGraphic=Paint(handle,orange);
+            slider.minValue=min;
+            slider.maxValue=max;
+            slider.wholeNumbers=whole;
+            slider.handleRect=handle;
+            slider.onValueChanged.AddListener(v=>{set(v);Refresh();});
+            refresh+=()=>{float v=read();slider.SetValueWithoutNotify(v);value.text=format(v);};
+        }
+        void General()
+        {
+            Select(plugin.preset,"Профиль оптимизации",1,"Balanced сохраняет качество. Custom открывает ручное управление.",(Preset[])Enum.GetValues(typeof(Preset)),v=>v.ToString());
+            Select(plugin.scalePreset,"Разрешение 3D",0,"Меняет детализацию мира. Текст и интерфейс сохраняют разрешение окна.",Sections.Choices,v=>v);
+            Flag(plugin.enableFsr,"AMD FSR 1.0",0,2,"Масштабирует сцену при Custom и масштабе рендера ниже 1 в LethalConfig.");
+            Range("FSRSharpness","Резкость FSR",0,0,"Усиливает края при активном FSR. Снизьте при появлении ореолов.",0,1,false,
+                ()=>Read(plugin.sharpness),v=>Set(plugin.sharpness,v),v=>Mathf.RoundToInt(v*100)+"%");
+            Flag(plugin.disableSync,"Отключить VSync",1,2,"Снимает привязку к частоте экрана. Возможны разрывы изображения.");
+            Select(plugin.maxFps,"Лимит FPS",1,"При отключённом VSync задаёт предел кадров. В меню максимум 120.",new[]{0,165,144,120,60},v=>v==0?"Без лимита":v.ToString());
+            Flag(plugin.smoothPacing,"Плавная подача кадров",1,1,"Очередь из двух кадров при выключенном режиме низкой задержки.");
+            Switch("ShowOverlayHotkey","Оверлей · "+(Read(plugin.key)==Key.None?Key.F10:Read(plugin.key)),1,0,
+                "Разрешает показ счётчиков производительности по горячей клавише.",()=>Read(plugin.key)!=Key.None,
+                ()=>Set(plugin.key,Read(plugin.key)==Key.None?Key.F10:Key.None));
+        }
+        void World()
+        {
+            Flag(plugin.portals,"Отсечение комнат",2,2,"Скрывает комнаты за поворотами и закрытыми дверями.");
+            Flag(plugin.portalFx,"Свет и частицы за дверями",2,1,"Приостанавливает эффекты за двумя закрытыми дверями.");
+            Flag(plugin.batching,"Статические меши комнат",2,1,"Объединяет геометрию при высадке. Ручной выбор в профиле Custom.");
+            Range("MaxActiveShadowLights","Источники с тенями",3,2,"Лимит для Balanced и Custom. Performance использует 4, UltraFPS — 2.",0,64,true,
+                ()=>Read(plugin.shadowLimit),v=>Set(plugin.shadowLimit,(int)v),v=>v.ToString("0"));
+            Flag(plugin.cacheMaps,"Тени по запросу",3,2,"Сохраняет карты теней ламп и обновляет их рядом с движением.");
+            Flag(plugin.preserveFan,"Вентилятор у входа",3,0,"Сохраняет плавное вращение лопастей и их динамические тени.");
+        }
+        void Ship()
+        {
+            Flag(plugin.shipGroup,"Оптимизация корабля",4,2,"Управляет группой корабля, сохраняя выбор отдельных функций.");
+            Flag(plugin.shipCameras,"Мониторы · 24 Гц",1,2,"Ограничивает частоту камер и отключает их на пустом корабле.");
+            Flag(plugin.orbitShip,"Камера шлема на орбите",4,2,"Пропускает отрисовку, когда штатный экран камеры скрыт.");
+            Flag(plugin.shipClutter,"Предметы на корабле",4,1,"Скрывает костюмы и груз вдали от закрытого корабля.");
+            Flag(plugin.exteriorGroup,"Оптимизация поверхности",4,1,"Общий переключатель наружных объектов. Настройте до высадки.");
+            Flag(plugin.batchMoon,"Объединение объектов",4,1,"Группирует неподвижные объекты по секторам при загрузке.");
+            Flag(plugin.microMoon,"Убрать тени мелкой травы",3,0,"Отключает тени мелкой растительности. Деревья сохраняют тени.");
+            Flag(plugin.distantMoon,"Дальние мелкие объекты",4,0,"Скрывает декор меньше двух метров на расстоянии свыше 100 м.");
+        }
+        void Mods()
+        {
+            Flag(plugin.paceGeneration,"Генерация по кадрам",5,2,"Распределяет работу DunGen по кадрам при высадке.");
+            Flag(plugin.asyncNav,"Асинхронный NavMesh",5,2,"Готовит навигацию во время загрузки, где это безопасно.");
+            Flag(plugin.pauseDoors,"Пауза при открытии дверей",5,1,"Останавливает фоновую индексацию на четыре секунды после посадки.");
+            Flag(plugin.cosmetics,"MoreCompany",4,1,"Пропускает обновление невидимой косметики и костюмов.");
+            Flag(plugin.mirage,"Mirage",6,0,"Реже проверяет препятствия для звука далёких противников.");
+            Flag(plugin.bodyGuard,"OpenBodyCams",1,2,"Ограничивает камеры мониторов до 18 Гц, если мод это допускает.");
+            Flag(plugin.entranceGuard,"ImmersiveEntrance",2,2,"Обновляет видимые порталы до 30 Гц на расстоянии до 14 м.");
+            Flag(plugin.brutal,"BrutalCompanyMinus",5,0,"Проверяет готовность интерфейса и игрока перед обработкой ввода.");
+            Flag(plugin.loader,"LethalLevelLoader",5,1,"Ожидает готовности подземелья перед генерацией на сервере.");
+            Flag(plugin.scanGuard,"BetterItemScan",2,0,"Избегает повторного скрытия неактивной суммы сканера.");
+        }
+
+        void Game()
+        {
+            void Stock(SettingsOptionType type,string title,int d,string hint)
+            {
+                foreach(var option in Parent.GetComponentsInChildren<SettingsOption>(true))
+                {
+                    if(option.optionType!=type || !option.TryGetComponent<Slider>(out var s)) continue;
+                    Range(type.ToString(),title,d,0,hint,s.minValue,s.maxValue,s.wholeNumbers,
+                        ()=>s.value,v=>s.value=v,v=>v.ToString("0.##"));
+                    break;
+                }
+            }
+            Stock(SettingsOptionType.MasterVolume,"Общая громкость",6,"Регулирует общую громкость игры.");
+            Stock(SettingsOptionType.LookSens,"Чувствительность",1,"Скорость поворота камеры при движении мыши.");
+            var inv=Parent.Find("ControlsOptions/InvertYAxis").GetComponent<Button>();
+            Switch("InvertYAxis","Инверсия оси Y",1,0,"Меняет направление движения камеры по вертикали.",
+                ()=>IngamePlayerSettings.Instance.unsavedSettings.invertYAxis,()=>inv.onClick.Invoke());
+            Stock(SettingsOptionType.Gamma,"Яркость",0,"Изменяет гамму с помощью штатного ползунка игры.");
+            void Link(string id,string label,string hint,Action run)
+            {
+                var r=Row(id,label,5,0,hint);
+                Click(r,run);
+                TextAt(r,"ОТКРЫТЬ >",145,0,135,16,true).color=orange;
+            }
+            Link("Keybinds","Назначение клавиш","Открывает штатную панель управления.",()=>Parent.Find("KeybindingsButton").GetComponent<Button>().onClick.Invoke());
+            Link("Stock","Все настройки игры","Микрофон, специальные возможности и дополнительные меню модов.",()=>Native());
+            var buttons=Parent.parent.Find("MainButtons");
+            if(buttons)
+                foreach(var t in buttons.GetComponentsInChildren<TMP_Text>(true))
+                    if(t.text.TrimStart('>',' ').Equals("LethalConfig",StringComparison.OrdinalIgnoreCase) &&
+                       t.GetComponentInParent<Button>(true) is Button configButton)
+                    {
+                        Link("LethalConfig","LethalConfig","Открывает конфигурацию загруженных модов.",()=>configButton.onClick.Invoke());
+                        break;
+                    }
+            foreach(Transform child in Parent)
+            {
+                if(child==shell || !child.gameObject.activeSelf || hints.Count>=10) continue;
+                if(child.GetComponent<SettingsOption>() || child.name is "Headers" or "MicSettings" or "ControlsOptions" or
+                    "BrightnessSetting" or "MasterVolume" or "JoinACrew" or "JoinCode" or "KeybindsPanel" or "PleaseConfirmChangesPanel") continue;
+                foreach(var b in child.GetComponentsInChildren<Button>())
+                {
+                    if(hints.Count>=10) break;
+                    string title=child.name.Contains("Mod Settings Container")?"LethalSettings":b.GetComponentInChildren<TMP_Text>()?.text;
+                    if(string.IsNullOrWhiteSpace(title)) title=b.name;
+                    Link("Mod-"+b.GetInstanceID(),title,"Открывает оригинальное меню мода с его настройками.",()=>Native(b));
+                }
             }
         }
     }
