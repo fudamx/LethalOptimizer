@@ -10,6 +10,18 @@ static int CountPortalFrames(int rate,bool quiet=false)
 }
 double due=0;
 var checks = new[] {
+    // LO-03: never discard an unexpected layer on another UI root.
+    Policy.UiLayer(5), !Policy.UiLayer(10), !Policy.UiLayer(0),
+    // LO-08: additive unload while landed must not latch departure.
+    !Policy.Departure(false,false), Policy.Departure(true,false), Policy.Departure(false,true),
+    // LO-10: the 1.2 ms post-generation budget has its own ceiling.
+    Policy.IndexTicks(10000000)==12000, Policy.IndexTicks(10000000)/2==6000,
+    Policy.Ticks(1.2f,10000000)==10000,
+    // LO-12: a new bake or replacement data invalidates the old result.
+    Policy.OwnsBake(4,4,null,null), Policy.OwnsBake(4,4,clock,clock),
+    !Policy.OwnsBake(4,5,clock,clock), !Policy.OwnsBake(4,4,clock,weight),
+    !Policy.OwnsBake(4,4,null,clock),
+    Policy.NextMap(0,0)==1d/6, Policy.NextMap(3,0)>3, Policy.NextMap(.17,1d/6)==1d/3,
     Policy.HudPipeline("UICamera",32,false), Policy.HudPipeline("UICamera",1056,false),
     !Policy.HudPipeline("UICamera",1056,true), !Policy.HudPipeline("UICamera",1057,false),
     !Policy.HudPipeline("MainCamera",32,false), !Policy.HudPipeline("UICamera",1024,false),

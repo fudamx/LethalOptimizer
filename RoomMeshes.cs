@@ -11,7 +11,7 @@ public sealed partial class Plugin
     readonly List<(GameObject node,Mesh mesh,MeshRenderer[] sources)> joins=new();
     readonly Dictionary<(Transform,Vector3Int,Material,int,uint,ShadowCastingMode,bool,LightProbeUsage,ReflectionProbeUsage,MotionVectorGenerationMode),List<MeshRenderer>> chunks=new();
     readonly List<(MeshRenderer mesh,List<Cell> owners)> sharedChunks=new();
-    bool QueueJoin(MeshRenderer r)
+    bool QueueJoin(Tile tile,MeshRenderer r)
     {
         if((!joinMeshes.Value && !spatial.Value) || r.isPartOfStaticBatch || r.forceRenderingOff ||
            !r.gameObject.activeInHierarchy || materials.Count==0 || r.HasPropertyBlock() || r.lightmapIndex>=0 || r.realtimeLightmapIndex>=0 ||
@@ -24,7 +24,7 @@ public sealed partial class Plugin
         if(layer is not (0 or 8 or 24) || r.GetComponentInParent<Animation>() ||
            r.GetComponentInParent<AudioSource>() || r.GetComponentInParent<Light>() ||
            r.GetComponentInParent<Turret>() || r.GetComponentInParent<Landmine>()) return false;
-        for(var t=r.transform;t && !t.TryGetComponent<Tile>(out _);t=t.parent)
+        for(var t=r.transform;t && t!=tile.transform;t=t.parent)
             if(!Presets.FixedPart(t.name)) return false;
         for(int i=0;i<materials.Count;i++)
         {
@@ -35,16 +35,15 @@ public sealed partial class Plugin
         bool legacy=materials.Count==1 && Presets.JoinMaterial(materials[0].name);
         bool grid=spatial.Value && materials.Count==1 && (Presets.StructuralSlot(materials[0].name) ||
             (!f.sharedMesh.isReadable && Policy.BufferPart(materials[0].name))) &&
-            ManagedPart(r.GetComponentInParent<Tile>(),r) &&
+            ManagedPart(tile,r) &&
             !r.name.ToLowerInvariant().Contains("collider") && r.bounds.size.sqrMagnitude>2.25f;
         if(!f.sharedMesh.isReadable && !grid) return false;
-        if(!grid && ((!r.enabled && !(preIndex && spatial.Value && legacy && ManagedPart(r.GetComponentInParent<Tile>(),r))) || !joinMeshes.Value || (!expandMeshes.Value && !legacy))) return false;
+        if(!grid && ((!r.enabled && !(preIndex && spatial.Value && legacy && ManagedPart(tile,r))) || !joinMeshes.Value || (!expandMeshes.Value && !legacy))) return false;
         // Keep small clutter and structural bounds independent for distance culling.
         int bucket=expandMeshes.Value ? (layer==0 && (r.bounds.size.sqrMagnitude<=2.25f ||
             (materials[0].name.StartsWith("Pipe") && r.bounds.size.sqrMagnitude<=81)) ? 1 : 0) : materials[0].GetInstanceID();
         if(grid || (!spatial.Value && expandMeshes.Value && chunkMeshes.Value && layer==8 && Presets.StructuralSlot(materials[0].name)))
         {
-            var tile=r.GetComponentInParent<Tile>();
             if(tile && tile.transform.parent)
             {
                 var pos=r.bounds.center;

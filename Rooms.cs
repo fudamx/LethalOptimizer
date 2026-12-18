@@ -34,14 +34,20 @@ public sealed partial class Plugin
         if(!tile) yield break;
         IndexCell(tile);
         yield return 0;
+        if(!tile) yield break;
         IndexFx(tile);
         yield return 0;
+        if(!tile) yield break;
+        if(animations.Value || cullProps.Value || preserveFan.Value && tile.name.StartsWith("StartRoom",System.StringComparison.Ordinal))
+            tile.GetComponentsInChildren(true,roomAnimators);
+        else roomAnimators.Clear();
         bool hall=EntranceHall(tile);
         tile.GetComponentsInChildren(true,roomLights);
         yield return 0;
         foreach(var light in roomLights)
         {
             yield return 0;
+            if(!tile) yield break;
             if(!light || light.type==LightType.Directional || light.GetComponentInParent<GrabbableObject>() ||
                light.GetComponentInParent<EnemyAI>() || light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked) continue;
             if(hall && ProtectSpot(light)) continue;
@@ -67,14 +73,13 @@ public sealed partial class Plugin
         }
         yield return 0;
         if(!tile) yield break;
-        yield return 0;
         tile.GetComponentsInChildren(true,scratch);
         foreach(var r in scratch)
         {
             yield return 0;
+            if(!tile) { meshGroups.Clear(); batch.Clear(); yield break; }
             if(!r || !(r is MeshRenderer) || r.GetComponentInParent<GrabbableObject>() ||
-               r.GetComponentInParent<EnemyAI>() || r.GetComponentInParent<Animator>() ||
-               r.GetComponentInParent<Rigidbody>() || r.GetComponentInParent<DoorLock>()) continue;
+               r.GetComponentInParent<EnemyAI>() || r.GetComponentInParent<DoorLock>()) continue;
             if(!DungeonMesh(tile,(MeshRenderer)r)) continue;
             r.GetSharedMaterials(materials);
             bool protectedAsset=false;
@@ -82,8 +87,7 @@ public sealed partial class Plugin
                 if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }
             if(protectedAsset) continue;
             AuditBlocks((MeshRenderer)r);
-            yield return 0;
-            if(!expandMeshes.Value && !QueueJoin((MeshRenderer)r)) Candidate((MeshRenderer)r);
+            // One atomic renderer visit. Parentage, material slots and tile membership are valid until the next yield.
             bool pipe=false;
             foreach(var m in materials)
             {
@@ -98,6 +102,7 @@ public sealed partial class Plugin
                 }
             }
             PreparePart(tile,(MeshRenderer)r);
+            if(!expandMeshes.Value && !QueueJoin(tile,(MeshRenderer)r)) Candidate((MeshRenderer)r);
             var b=r.bounds;
             float sq=b.size.sqrMagnitude;
             if(sq<=0) continue;
@@ -106,7 +111,7 @@ public sealed partial class Plugin
             bool trim;
             bool prop=PropShadow(r,sq,out trim);
             if(prop && !trim) Shadow(r,true);
-            if(expandMeshes.Value && !QueueJoin((MeshRenderer)r)) Candidate((MeshRenderer)r);
+            if(expandMeshes.Value && !QueueJoin(tile,(MeshRenderer)r)) Candidate((MeshRenderer)r);
             bool shadow=trim || interior.Value && small && r.shadowCastingMode!=ShadowCastingMode.Off;
             if(hide || shadow) details.Add(new Detail{Mesh=r,Bounds=b,Hide=hide,Shadow=shadow,Trim=trim});
         }

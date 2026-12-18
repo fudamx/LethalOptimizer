@@ -55,7 +55,7 @@ public sealed partial class Plugin
     int portalRooms;
     void ClearPortals()
     {
-        Reveal();
+        RestorePortalCulledRooms();
         portalDark.Clear(); portalPaused.Clear(); patrols.Clear();
         ClearCopies();
         audited=emptyBlocks=0;
@@ -65,7 +65,7 @@ public sealed partial class Plugin
         mapped=false;
         System.Array.Clear(scheduled,0,scheduled.Length);
     }
-    void Reveal()
+    void RestorePortalCulledRooms()
     {
         foreach(var p in concealed) if(p.Key && p.Key.shadowCastingMode==Mode.ShadowsOnly)
             p.Key.shadowCastingMode=p.Value;

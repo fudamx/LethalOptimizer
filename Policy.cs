@@ -16,6 +16,12 @@ internal static class Policy
         next=(next<=0 || now-next>=step ? now : next)+step;
         return true;
     }
+    internal static double NextMap(double now,double due)=>System.Math.Max(now+1d/12,due+1d/6);
+    internal static bool OwnsBake(int started,int active,object expected,object actual)=>
+        started==active && ReferenceEquals(expected,actual);
+    internal static bool UiLayer(int layer)=>layer==5;
+    internal static bool Departure(bool orbit,bool leaving)=>orbit || leaving;
+    internal static long IndexTicks(long frequency)=>(long)System.Math.Round(frequency*(double)IndexMs/1000);
     internal const float DungeonMs=3.5f, IndexMs=1.2f;
     internal static bool ClientSkip(bool optIn,bool listening,bool server,bool client)=>
         optIn && listening && client && !server;

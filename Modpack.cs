@@ -45,14 +45,14 @@ public sealed partial class Plugin
         Type Target(string id,string name)=>plugins.TryGetValue(id,out var info) && info.Instance ?
             info.Instance.GetType().Assembly.GetType(name,false) : null;
         accessory=Target("me.swipez.melonloader.morecompany","MoreCompany.Cosmetics.CosmeticInstance");
-        void Add(Type type,string method,string before,string after=null,string rewrite=null)
+        void Add(Type type,string method,string before,string after=null,string rewrite=null,string final=null)
         {
             if(type==null) return;
             try
             {
                 var m=AccessTools.DeclaredMethod(type,method);
                 HarmonyMethod H(string n)=>n==null ? null : new HarmonyMethod(typeof(Plugin),n);
-                if(m!=null) hooks.Patch(m,H(before),H(after),H(rewrite));
+                if(m!=null) hooks.Patch(m,H(before),H(after),H(rewrite),H(final),null);
             }
             catch(Exception e) { Logger.LogWarning($"Skipped {type.Name}.{method}: {e.Message}"); }
         }
@@ -66,7 +66,7 @@ public sealed partial class Plugin
         Add(doors,"SetFarClipPlane",null,nameof(PortalDepth));
         Add(doors,"SetRendering",null,nameof(PortalSleep));
         Add(doors,"OnDisable",null,nameof(PortalRemoved));
-        Add(Target("Zaggy1024.OpenBodyCams","OpenBodyCams.BodyCamComponent"),"LateUpdate",nameof(CameraLimit),nameof(CameraReturn));
+        Add(Target("Zaggy1024.OpenBodyCams","OpenBodyCams.BodyCamComponent"),"LateUpdate",nameof(CameraLimit),final:nameof(CameraReturn));
         var ui=Target("Drinkable.BrutalCompanyMinus","BrutalCompanyMinus.UI");
         Add(ui,"OnUpdate",nameof(TypingReady));
         Add(ui,"OnPlayerControllerBUpdate",nameof(MenuReady));
@@ -123,18 +123,18 @@ public sealed partial class Plugin
         current.heat=__result;
         current.heatUntil=Time.unscaledTime+.08f;
     }
-    static void CameraLimit(bool ___keepCameraOn,ref float ___timePerFrame,out float __state)
+    static void CameraLimit(bool ___keepCameraOn,ref float ___timePerFrame,out float? __state)
     {
-        __state=-1;
+        __state=null;
         if(!___keepCameraOn && current && current.Active(current.bodyGuard) && ___timePerFrame>=0 && ___timePerFrame<1f/18)
         {
             __state=___timePerFrame;
             ___timePerFrame=1f/18;
         }
     }
-    static void CameraReturn(ref float ___timePerFrame,float __state)
+    static void CameraReturn(ref float ___timePerFrame,float? __state)
     {
-        if(__state>=0) ___timePerFrame=__state;
+        if(__state.HasValue) ___timePerFrame=__state.Value;
     }
 
     readonly Dictionary<(ILogSource,string),int> recentLogs=new();

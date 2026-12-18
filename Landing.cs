@@ -19,8 +19,8 @@ public sealed partial class Plugin
     bool EntranceHall(Tile tile)
     {
         if(!preserveFan.Value || !tile.name.StartsWith("StartRoom",StringComparison.Ordinal)) return false;
-        foreach(var a in tile.GetComponentsInChildren<Animator>(true))
-            if(ProtectedFan(a)) return true;
+        foreach(var a in roomAnimators)
+            if(a && ProtectedFan(a)) return true;
         return false;
     }
     bool ProtectSpot(Light light)
@@ -97,6 +97,8 @@ public sealed partial class Plugin
         return false;
     }
 
+    static bool Spawnable(GameObject prefab)=>prefab && prefab.TryGetComponent<NetworkObject>(out _);
+
     // Same InstanceID order as vanilla. Leave individual NetworkObject.Spawn calls intact.
     IEnumerator SpawnGroups(RoundManager rm)
     {
@@ -112,17 +114,32 @@ public sealed partial class Plugin
         {
             if(!rm || !rm.IsServer || !rm.mapPropsContainer) yield break;
             if(!marker || !marker.spawnPrefab) continue;
+            GameObject go=null;
+            NetworkObject net=null;
             try
             {
-                var t=marker.transform;
-                var go=Instantiate(marker.spawnPrefab,t.position,t.rotation,rm.mapPropsContainer.transform);
-                if(go)
+                if(!Spawnable(marker.spawnPrefab))
+                    Logger.LogWarning($"Skipped non-network prefab {marker.spawnPrefab.name}");
+                else
                 {
-                    go.GetComponent<NetworkObject>().Spawn(true);
+                    var t=marker.transform;
+                    go=Instantiate(marker.spawnPrefab,t.position,t.rotation,rm.mapPropsContainer.transform);
+                    if(!go || !go.TryGetComponent(out net)) throw new InvalidOperationException("Missing NetworkObject on clone");
+                    net.Spawn(true);
+                    if(!net || !net.IsSpawned) throw new InvalidOperationException("Spawn was cancelled");
                     rm.spawnedSyncedObjects.Add(go);
                 }
             }
-            catch(Exception e) { Logger.LogError(e); break; }
+            catch(Exception e)
+            {
+                Logger.LogWarning("Skipping failed map object: "+e.Message);
+                if(net && net.IsSpawned)
+                {
+                    try { net.Despawn(true); }
+                    catch(Exception rollback) { Logger.LogError(rollback); throw; }
+                }
+                else if(go) Destroy(go);
+            }
             if(++placed>=4 || clock.Elapsed.TotalMilliseconds>=Policy.DungeonMs)
             {
                 yield return null;
@@ -201,7 +218,7 @@ public sealed partial class Plugin
     readonly List<DecalProjector> tileDecals=new(32);
     void HideConstruction(Dungeon dungeon,Tile tile,int count,int total)
     {
-        if(!tile || dungeon!=doorOwner || !master.Value || !paceGeneration.Value) return;
+        if(!isActiveAndEnabled || !tile || dungeon!=doorOwner || !master.Value || !paceGeneration.Value) return;
         tile.GetComponentsInChildren(false,tileRenderers);
         foreach(var r in tileRenderers)
         {
@@ -227,7 +244,12 @@ public sealed partial class Plugin
         }
         tileDecals.Clear();
     }
-    void Reveal(int limit=int.MaxValue)
+    void RestoreVisibility()
+    {
+        RestoreGenerationCulledObjects();
+        RestorePortalCulledRooms();
+    }
+    void RestoreGenerationCulledObjects(int limit=int.MaxValue)
     {
         while(construction.Count!=0 && limit-- > 0)
         {
@@ -249,7 +271,7 @@ public sealed partial class Plugin
         var clock=Clock.StartNew();
         while(construction.Count!=0 || constructionLights.Count!=0)
         {
-            Reveal(128);
+            RestoreGenerationCulledObjects(128);
             if(clock.Elapsed.TotalMilliseconds>=1)
             {
                 yield return null;

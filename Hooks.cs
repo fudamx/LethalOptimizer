@@ -7,9 +7,15 @@ namespace LethalOptimizer.V1110;
 public sealed partial class Plugin
 {
     readonly Dictionary<(Transform,string),Transform> boneCache=new();
+    static void NewRigPose()
+    {
+        // A rig can be rebound without destroying its old bones, even in one frame.
+        if(current) current.boneCache.Clear();
+    }
     static Transform CachedFind(Transform root,string path)
     {
         if(!current || !current.ready || !current.Use(current.bones)) return root.Find(path);
+        // Only memoize repeated lookups during the current pose evaluation.
         var key=(root,path);
         if(current.boneCache.TryGetValue(key,out var t) && t && t.IsChildOf(root)) return t;
         t=root.Find(path);
@@ -108,7 +114,7 @@ public sealed partial class Plugin
             try
             {
                 var m=AccessTools.Method(rig,name);
-                if(m!=null) hooks.Patch(m,transpiler:new HarmonyMethod(typeof(Plugin),nameof(CachePaths)));
+                if(m!=null) hooks.Patch(m,prefix:new HarmonyMethod(typeof(Plugin),nameof(NewRigPose)),transpiler:new HarmonyMethod(typeof(Plugin),nameof(CachePaths)));
             }
             catch(System.Exception e){Logger.LogWarning(e.Message);}
         }

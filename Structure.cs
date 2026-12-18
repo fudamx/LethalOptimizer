@@ -134,7 +134,7 @@ public sealed partial class Plugin
 
     void ShowAll()
     {
-        Reveal();
+        RestorePortalCulledRooms();
         foreach(var cell in cells.Values) cell.Show();
         foreach(var group in sharedChunks) if(group.mesh) group.mesh.enabled=true;
         culledParts=0;
@@ -255,7 +255,7 @@ public sealed partial class Plugin
 
     void PreparePart(Tile tile,MeshRenderer r)
     {
-        if((!r.enabled && !(portals.Value && ManagedPart(tile,r))) || r.GetComponentInParent<NetworkObject>() ||
+        if((!r.enabled && !(portals.Value && ManagedPart(tile,r))) ||
            r.GetComponentInParent<AnimatedObjectTrigger>() || r.GetComponentInParent<SteamValveHazard>() ||
            materials.Count==0 || !materials[0]) return;
         string name=materials[0].name;
@@ -263,9 +263,7 @@ public sealed partial class Plugin
            !name.StartsWith("Pipe") && !name.Contains("SteelBar") && !name.Contains("Catwalk") &&
            !((name is "CaveRocks1" or "WarehouseConcrete") && r.name.Contains("Tile")))
         {
-            if(!hasLoader || !generic.Value || !Presets.DungeonAsset(name) || !DungeonMesh(tile,r) ||
-               r.GetComponentInParent<GrabbableObject>() || r.GetComponentInParent<DoorLock>() ||
-               r.GetComponentInParent<EnemyAI>()) return;
+            if(!hasLoader || !generic.Value || !Presets.DungeonAsset(name)) return;
         }
         else if((structure.Value || portals.Value) && cells.TryGetValue(tile,out var c))
         {
@@ -289,6 +287,7 @@ public sealed partial class Plugin
             else if(original && SameMaterial(m,original))
             {
                 r.sharedMaterial=original;
+                materials[0]=original;
                 replacements.Add((tile,r,m,original));
                 return;
             }

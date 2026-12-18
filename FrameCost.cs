@@ -46,7 +46,7 @@ public sealed partial class Plugin
 
     readonly Dictionary<SkinnedMeshRenderer,SkinQuality> reducedBones=new();
     readonly List<Graphic> layers=new();
-    readonly HashSet<Graphic> hiddenLayers=new();
+    readonly HashSet<Graphic> transparentLayers=new();
     bool watching;
     void WatchLayer(Graphic g)
     {
@@ -63,12 +63,14 @@ public sealed partial class Plugin
         foreach(var g in layers)
         {
             if(!g || !g.gameObject.activeInHierarchy) continue;
-            // Do not infer opacity from the disabled CanvasRenderer, which is cleared on disable.
-            if(Presets.Invisible(g.color.a,g.raycastTarget))
+            // Keep the Graphic alive: LT changes CanvasRenderer alpha without dirtying the mesh.
+            var cr=g.canvasRenderer;
+            if(!cr || !g.enabled) continue;
+            if(!cr.cullTransparentMesh && Presets.Invisible(g.color.a*cr.GetAlpha()*cr.GetInheritedAlpha(),g.raycastTarget))
             {
-                if(g.enabled) { hiddenLayers.Add(g); g.enabled=false; }
+                transparentLayers.Add(g);
+                cr.cullTransparentMesh=true;
             }
-            else if(hiddenLayers.Remove(g)) g.enabled=true;
         }
     }
 
@@ -87,7 +89,7 @@ public sealed partial class Plugin
     void SetUi(Camera cam)
     {
         if(cam==hudCamera || !stripUi.Value || uiData || cam.cullingMask!=32 || cam.name!="UICamera" ||
-           !cam.TryGetComponent(out uiData)) return;
+           !SafeRoots(cam) || !cam.TryGetComponent(out uiData)) return;
         uiCustom=uiData.customRenderingSettings;
         uiBefore=uiData.renderingPathCustomFrameSettings;
         uiMask=uiData.renderingPathCustomFrameSettingsOverrideMask;
@@ -120,11 +122,18 @@ public sealed partial class Plugin
         public Quaternion Rotation;
         public float Intensity,Range,Angle;
         public bool Busy,Animated;
+        public double Due;
     }
     readonly Dictionary<Light,ShadowCache> cachedLights=new();
     readonly List<Light> staleMaps=new();
     readonly Collider[] nearBodies=new Collider[64];
-    float nextMaps;
+    int requestFrame=-1,shadowRequests,shadowMax;
+    void RequestMap(HDAdditionalLightData data)
+    {
+        if(requestFrame!=Time.frameCount) { requestFrame=Time.frameCount; shadowRequests=0; }
+        shadowMax=Mathf.Max(shadowMax,++shadowRequests);
+        data.RequestShadowMapRendering();
+    }
     bool MovingNear(Vector3 pos)
     {
         foreach(var p in round.allPlayerScripts)
@@ -143,20 +152,29 @@ public sealed partial class Plugin
     }
     void RefreshMaps()
     {
-        if(Time.unscaledTime<nextMaps) return;
-        nextMaps=Time.unscaledTime+1f/6;
+        // A newly admitted map uses this frame's slot. Pick the oldest due map
+        // next, so a busy light cannot starve the rest or cause catch-up bursts.
+        if(requestFrame==Time.frameCount) return;
+        double now=Time.unscaledTimeAsDouble;
+        Light l=null;
+        ShadowCache s=null;
         foreach(var pair in cachedLights)
         {
-            var l=pair.Key; var s=pair.Value;
-            if(!l || !s.Data || !l.isActiveAndEnabled || l.shadows==LightShadows.None ||
-               s.Data.shadowUpdateMode!=ShadowUpdateMode.OnDemand) continue;
-            var t=l.transform;
-            bool busy=s.Animated || l.intensity!=s.Intensity || l.range!=s.Range || l.spotAngle!=s.Angle ||
-                      t.position!=s.Position || t.rotation!=s.Rotation || MovingNear(t.position);
-            if(busy || s.Busy) s.Data.RequestShadowMapRendering();
-            s.Busy=busy; s.Intensity=l.intensity; s.Range=l.range; s.Angle=l.spotAngle;
-            s.Position=t.position; s.Rotation=t.rotation;
+            if(pair.Value.Due>now || (s!=null && pair.Value.Due>=s.Due)) continue;
+            var candidate=pair.Key;
+            if(!candidate || !pair.Value.Data || !candidate.isActiveAndEnabled || candidate.shadows==LightShadows.None ||
+               pair.Value.Data.shadowUpdateMode!=ShadowUpdateMode.OnDemand) continue;
+            l=candidate;
+            s=pair.Value;
         }
+        if(s==null) return;
+        s.Due=Policy.NextMap(now,s.Due);
+        var t=l.transform;
+        bool busy=s.Animated || l.intensity!=s.Intensity || l.range!=s.Range || l.spotAngle!=s.Angle ||
+            t.position!=s.Position || t.rotation!=s.Rotation || MovingNear(t.position);
+        if(busy || s.Busy) RequestMap(s.Data);
+        s.Busy=busy; s.Intensity=l.intensity; s.Range=l.range; s.Angle=l.spotAngle;
+        s.Position=t.position; s.Rotation=t.rotation;
     }
     void UpdateFrameCost(Camera cam,bool inside)
     {
@@ -182,7 +200,7 @@ public sealed partial class Plugin
         foreach(var l in staleMaps) ReleaseMap(cachedLights[l]);
         foreach(var l in staleMaps) cachedLights.Remove(l);
         staleMaps.Clear();
-        if(!active) return;
+        if(!active || requestFrame==Time.frameCount) return;
         int count=Mathf.Min(ranked.Count,Presets.ShadowLimit(preset.Value,shadowLimit.Value));
         for(int i=0;i<count;i++)
         {
@@ -194,7 +212,9 @@ public sealed partial class Plugin
             var s=new ShadowCache{Data=hd,Original=hd.shadowUpdateMode,Animated=l.GetComponentInParent<Animator>(),Busy=true};
             cachedLights.Add(l,s);
             hd.shadowUpdateMode=ShadowUpdateMode.OnDemand;
-            hd.RequestShadowMapRendering();
+            s.Due=Time.unscaledTimeAsDouble+1d/6;
+            RequestMap(hd);
+            break; // Other entrants keep native shadows until admitted.
         }
     }
     static void ReleaseMap(ShadowCache s)
@@ -205,11 +225,11 @@ public sealed partial class Plugin
     {
         if(watching) Canvas.preWillRenderCanvases-=CheckLayers;
         watching=false;
-        foreach(var g in hiddenLayers) if(g) g.enabled=true;
-        hiddenLayers.Clear(); layers.Clear();
+        foreach(var g in transparentLayers) if(g && g.canvasRenderer) g.canvasRenderer.cullTransparentMesh=false;
+        transparentLayers.Clear(); layers.Clear();
         RestoreUi();
         foreach(var s in cachedLights.Values) ReleaseMap(s);
-        cachedLights.Clear(); staleMaps.Clear(); nextMaps=0;
+        cachedLights.Clear(); staleMaps.Clear(); shadowMax=0;
         System.Array.Clear(nearBodies,0,nearBodies.Length);
         foreach(var p in reducedBones) if(p.Key && p.Key.quality==SkinQuality.Bone2) p.Key.quality=p.Value;
         reducedBones.Clear();

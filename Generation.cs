@@ -92,7 +92,7 @@ public sealed partial class Plugin
     static void StartIndex(RoundManager __instance)
     {
         var p=current;
-        if(p) { p.Reveal(); p.stagedWeather=p.stagedHazards=null; }
+        if(p) { p.RestoreVisibility(); p.stagedWeather=p.stagedHazards=null; }
         if(!p || !p.master.Value || !p.sliceGeneration.Value || p.landed || !p.round ||
            !__instance.dungeonCompletedGenerating || !__instance.dungeonGenerator) return;
         var d=__instance.dungeonGenerator.Generator.CurrentDungeon;
@@ -105,14 +105,31 @@ public sealed partial class Plugin
         }
     }
 
-    static bool ActiveGenerator(DungeonGenerator g)=>current && current.master.Value &&
+    static bool ActiveGenerator(DungeonGenerator g)=>current && current.isActiveAndEnabled && current.master.Value &&
         RoundManager.Instance && RoundManager.Instance.dungeonGenerator &&
         RoundManager.Instance.dungeonGenerator.Generator==g;
 
+    DungeonGenerator paced;
+    bool previousAsync;
+    float previousBudget;
+    int generation;
+    void RestoreGenerator()
+    {
+        generation++;
+        if(paced==null) return;
+        if(paced.GenerateAsynchronously) paced.GenerateAsynchronously=previousAsync;
+        if(paced.MaxAsyncFrameMilliseconds==Policy.DungeonMs) paced.MaxAsyncFrameMilliseconds=previousBudget;
+        paced=null;
+    }
     static void PaceDungeon(DungeonGenerator __instance)
     {
-        if(!ActiveGenerator(__instance) || !current.paceGeneration.Value) return;
-        current.Reveal();
+        if(!ActiveGenerator(__instance)) return;
+        current.RestoreGenerator();
+        if(!current.paceGeneration.Value) return;
+        current.paced=__instance;
+        current.previousAsync=__instance.GenerateAsynchronously;
+        current.previousBudget=__instance.MaxAsyncFrameMilliseconds;
+        current.RestoreVisibility();
         __instance.GenerateAsynchronously=true;
         __instance.MaxAsyncFrameMilliseconds=Policy.DungeonMs;
     }
@@ -178,7 +195,7 @@ public sealed partial class Plugin
             Dungeon.TileInstantiated-=HideConstruction;
             if(limitGc && UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds==1000000)
                 UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds=gcSlice;
-            if(!completed) Reveal();
+            if(!completed) RestoreVisibility();
             (source as IDisposable)?.Dispose();
         }
     }
@@ -235,7 +252,7 @@ public sealed partial class Plugin
                     var surface=requestedNav;
                     requestedNav=null;
                     yield return null;
-                    yield return BakeAsync(surface);
+                    yield return BakeAsync(surface,generator);
                     yield return PrepareOutside(generator);
                     preparedFrame=Time.frameCount;
                 }
@@ -243,7 +260,7 @@ public sealed partial class Plugin
                 yield return source.Current;
             }
         }
-        finally { Reveal(); (source as IDisposable)?.Dispose(); }
+        finally { RestoreVisibility(); (source as IDisposable)?.Dispose(); }
     }
 
     // Keep the original finish callback and RPC
@@ -281,6 +298,9 @@ public sealed partial class Plugin
         var go=GameObject.FindGameObjectWithTag("OutsideLevelNavMesh");
         if(!go || !go.TryGetComponent<NavMeshSurface>(out var s) || !s.isActiveAndEnabled) yield break;
         var dungeon=generator.CurrentDungeon;
+        int epoch=generation;
+        var prior=s.navMeshData;
+        int mask=s.layerMask.value, agent=s.agentTypeID;
         AccessTools.Method(typeof(RoundManager),"SetToCurrentLevelWeather").Invoke(rm,null);
         stagedWeather=dungeon;
         exteriorTarget=s;
@@ -302,9 +322,15 @@ public sealed partial class Plugin
             }
             catch(Exception e) { Logger.LogWarning("Outside NavMesh fallback: "+e.Message); }
             if(op!=null) yield return op;
-            if(!rm || !s || !dungeon || generator.CurrentDungeon!=dungeon) yield break;
+            if(!rm || !s || !dungeon || !ActiveGenerator(generator) || !asyncNav.Value ||
+               generator.CurrentDungeon!=dungeon || epoch!=generation) yield break;
+            if(!Policy.OwnsBake(epoch,generation,prior,s.navMeshData))
+            {
+                if(s.navMeshData) rm.bakedNavMesh=true;
+                yield break;
+            }
             if(op==null || !data || data.sourceBounds.size.sqrMagnitude<=0 ||
-               s.transform.position!=data.position || s.transform.rotation!=data.rotation)
+               s.layerMask.value!=mask || s.agentTypeID!=agent || s.transform.position!=data.position || s.transform.rotation!=data.rotation)
                 s.BuildNavMesh();
             else
             {
@@ -375,9 +401,12 @@ public sealed partial class Plugin
         return true;
     }
 
-    IEnumerator BakeAsync(NavMeshSurface surface)
+    IEnumerator BakeAsync(NavMeshSurface surface,DungeonGenerator generator)
     {
-        if(!surface) yield break;
+        if(!surface || !ActiveGenerator(generator) || surface.navMeshData) yield break;
+        var dungeon=generator.CurrentDungeon;
+        var prior=surface.navMeshData;
+        int epoch=generation, mask=surface.layerMask.value, agent=surface.agentTypeID;
         NavMeshData data=null;
         AsyncOperation op=null;
         try
@@ -385,15 +414,15 @@ public sealed partial class Plugin
             try
             {
                 data=new NavMeshData(surface.agentTypeID){name=surface.name,position=surface.transform.position,rotation=surface.transform.rotation};
-                preparedMask=surface.layerMask.value;
                 op=Schedule(surface,data);
             }
             catch(Exception e) { Logger.LogWarning("NavMesh fallback: "+e.Message); }
             if(op!=null) yield return op;
-            if(!surface) yield break;
+            if(!surface || !dungeon || !ActiveGenerator(generator) || !asyncNav.Value ||
+               generator.CurrentDungeon!=dungeon || !Policy.OwnsBake(epoch,generation,prior,surface.navMeshData)) yield break;
             if(op==null || !data || data.sourceBounds.size.sqrMagnitude<=0 ||
                surface.transform.position!=data.position || surface.transform.rotation!=data.rotation ||
-               surface.layerMask.value!=preparedMask)
+               surface.layerMask.value!=mask || surface.agentTypeID!=agent)
             {
                 surface.BuildNavMesh();
                 yield break;
@@ -401,6 +430,7 @@ public sealed partial class Plugin
             surface.RemoveData();
             surface.navMeshData=data;
             if(surface.isActiveAndEnabled) surface.AddData();
+            preparedMask=mask;
             preparedSurface=surface;
             preparedData=data;
             preparedFrame=Time.frameCount;

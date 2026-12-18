@@ -1,0 +1,85 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.Rendering;
+using System.Collections;
+using HarmonyLib;
+
+// Attach via BepInEx MCP only after the benchmark, on a disposable LAN save.
+public class Regression241B : MonoBehaviour {
+    public string result="";
+    object p;
+    System.Type t;
+    object Call(string n,params object[] args){return AccessTools.Method(t,n).Invoke(p,args);}
+    object Field(string n){return AccessTools.Field(t,n).GetValue(p);}
+    void Check(int id,bool ok){result+=" LO-"+id+(ok?" OK":" FAIL");}
+    public void Start(){
+        p=BepInEx.Bootstrap.Chainloader.PluginInfos["fudamx.lethaloptimizer"].Instance;
+        t=p.GetType();
+        var go=new GameObject("Regression241");
+        var ui=new GameObject("Canvas241",typeof(Canvas));
+        var child=new GameObject("TestGraphic",typeof(Image));
+        child.transform.SetParent(ui.transform,false);
+        try {
+            var r=go.AddComponent<MeshRenderer>();
+            r.forceRenderingOff=true;
+            r.shadowCastingMode=ShadowCastingMode.ShadowsOnly;
+            ((IList)Field("construction")).Add(r);
+            ((IDictionary)Field("concealed")).Add(r,ShadowCastingMode.On);
+            Call("RestoreVisibility");
+            Check(1,!r.forceRenderingOff && r.shadowCastingMode==ShadowCastingMode.On);
+            Check(2,!(bool)Call("Spawnable",go) && (bool)Call("Spawnable",StartOfRound.Instance.gameObject));
+            ui.layer=5;
+            child.layer=10;
+            var canvas=ui.GetComponent<Canvas>();
+            bool rejected=!(bool)Call("SafeRoot",canvas);
+            child.layer=5;
+            Check(3,rejected && (bool)Call("SafeRoot",canvas));
+            object[] a={0.05f,0.01f};
+            Call("CameraReturn",a);
+            Check(4,(float)a[0]==0.01f);
+            var temp=new GameObject("TemporaryTile241");
+            var tile=temp.AddComponent<DunGen.Tile>();
+            var anims=(IList)Field("roomAnimators");
+            anims.Add(temp.AddComponent<Animator>());
+            var it=((IEnumerable)Call("RegisterDecorations",tile)).GetEnumerator();
+            bool started=it.MoveNext();
+            DestroyImmediate(temp);
+            Check(5,started && !it.MoveNext());
+            anims.Clear();
+            var gen=RoundManager.Instance.dungeonGenerator.Generator;
+            bool owned=object.ReferenceEquals(gen,Field("paced"));
+            Call("RestoreGenerator");
+            Check(6,owned && gen.GenerateAsynchronously==(bool)Field("previousAsync") &&
+                gen.MaxAsyncFrameMilliseconds==(float)Field("previousBudget"));
+            var b=AccessTools.Inner(t,"GridBatch");
+            var group=System.Activator.CreateInstance(b,true);
+            b.GetField("Parts").SetValue(group,new[]{r});
+            b.GetField("Active").SetValue(group,true);
+            r.forceRenderingOff=true;
+            b.GetMethod("Sync").Invoke(group,null);
+            Check(7,!r.forceRenderingOff && !(bool)b.GetField("Active").GetValue(group));
+            var x=new GameObject("joint").transform;
+            x.SetParent(go.transform);
+            Call("NewRigPose");
+            bool first=(Transform)Call("CachedFind",go.transform,"joint")==x;
+            x.name="old";
+            var y=new GameObject("joint").transform;
+            y.SetParent(go.transform);
+            Call("NewRigPose");
+            Check(9,first && (Transform)Call("CachedFind",go.transform,"joint")==y);
+            var image=child.GetComponent<Image>();
+            image.raycastTarget=false;
+            var cr=image.canvasRenderer;
+            cr.cullTransparentMesh=false;
+            cr.SetAlpha(0f);
+            var list=(IList)Field("layers");
+            list.Add(image);
+            Call("CheckLayers");
+            cr.SetAlpha(1f);
+            Check(11,cr.cullTransparentMesh && image.enabled && cr.GetAlpha()==1);
+            list.Remove(image);
+            Call("DumpHitches");
+        } catch(System.Exception e){result+=e.ToString();}
+        finally {Destroy(go);Destroy(ui);}
+    }
+}

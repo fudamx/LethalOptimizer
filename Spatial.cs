@@ -14,13 +14,19 @@ public sealed partial class Plugin
         public bool Active;
         public void Sync()
         {
-            if(!Output) return;
+            if(!Output)
+            {
+                if(Active) foreach(var r in Parts) if(r) r.forceRenderingOff=false;
+                Active=false;
+                return;
+            }
             bool use=true;
             var mode=Output.shadowCastingMode;
             for(int i=0;i<Parts.Length;i++)
             {
                 var r=Parts[i];
                 if(!r || !r.enabled || !r.gameObject.activeInHierarchy) { use=false; break; }
+                if(Active && !r.forceRenderingOff) r.forceRenderingOff=true;
                 if(i==0) mode=r.shadowCastingMode;
                 else if(r.shadowCastingMode!=mode) { use=false; break; }
             }

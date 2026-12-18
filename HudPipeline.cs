@@ -25,10 +25,47 @@ public sealed partial class Plugin
 
     void InitPipeline()
     {
+        try
+        {
+            hooks.Patch(HarmonyLib.AccessTools.Method(typeof(UnityEngine.UI.GraphicRegistry),"RegisterGraphicForCanvas"),
+                postfix:new HarmonyLib.HarmonyMethod(typeof(Plugin),nameof(GraphicAdded)));
+        }
+        catch(System.Exception e) { Logger.LogWarning("Canvas registration: "+e.Message); }
         directHud=Config.Bind("RenderPipeline","OptimizeUICameraPipeline",true,
             "Draw the stock screen camera canvas directly after the world, retaining its projection. Disable for custom HDRP HUD shaders.");
         leanGraph=Config.Bind("RenderPipeline","OptimizeCameraCullingAndGraph",true,
             "Skip scene lights, shadows, probes and occlusion queries during UI culling. Cache camera overrides until the camera or configuration changes.");
+    }
+
+    static void GraphicAdded(Canvas __0,UnityEngine.UI.Graphic __1)
+    {
+        if(!current || !current.hudCamera || !__0 || !__1) return;
+        var root=__0.rootCanvas;
+        if(root && root.worldCamera==current.hudCamera && (!Policy.UiLayer(__1.gameObject.layer) ||
+           !Policy.UiLayer(root.gameObject.layer) || !Policy.UiLayer(__0.gameObject.layer))) current.invalidHud=true;
+    }
+    bool invalidHud;
+    readonly List<UnityEngine.UI.Graphic> hudGraphics=new();
+    bool SafeRoot(Canvas root)
+    {
+        root.GetComponentsInChildren(true,hudGraphics);
+        foreach(var g in hudGraphics)
+            if(g && !Policy.UiLayer(g.gameObject.layer)) return false;
+        return true;
+    }
+    Canvas SafeRoots(Camera c)
+    {
+        Canvas root=null;
+        foreach(var canvas in FindObjectsOfType<Canvas>(true))
+        {
+            if(canvas.renderMode!=RenderMode.ScreenSpaceCamera || canvas.worldCamera!=c) continue;
+            if(!Policy.UiLayer(canvas.gameObject.layer)) return null;
+            if(!canvas.isRootCanvas) continue;
+            if(!SafeRoot(canvas)) { hudGraphics.Clear(); return null; }
+            hudGraphics.Clear();
+            if(canvas.isActiveAndEnabled) root=canvas;
+        }
+        return root;
     }
 
     void TickPipeline()
@@ -47,7 +84,7 @@ public sealed partial class Plugin
         }
         if(hudCommands!=null)
         {
-            if(hudCamera && hudData && hudRoot && hudRoot.worldCamera==hudCamera &&
+            if(!invalidHud && hudCamera && hudData && hudRoot && hudRoot.worldCamera==hudCamera &&
                hudRoot.renderMode==RenderMode.ScreenSpaceCamera && hudCamera.cullingMask==(directHud.Value?32:hudLayers) &&
                !hudCamera.targetTexture && hudCamera.isActiveAndEnabled) return;
             ReleaseHud();
@@ -62,19 +99,12 @@ public sealed partial class Plugin
                c.stereoEnabled || c.targetDisplay!=0 || c.farClipPlane>5.1f ||
                !c.TryGetComponent<HDAdditionalCameraData>(out var data) ||
                data.hasCustomRender || data.fullscreenPassthrough) continue;
-            Canvas root=null;
-            foreach(var canvas in FindObjectsOfType<Canvas>(true))
-            {
-                if(canvas.renderMode!=RenderMode.ScreenSpaceCamera || canvas.worldCamera!=c) continue;
-                if(canvas.gameObject.layer!=5) return;
-                if(canvas.isRootCanvas) root=canvas;
-            }
+            var root=SafeRoots(c);
             if(!root || !root.isActiveAndEnabled) continue;
             if(directHud.Value && LayerMask.LayerToName(5)!="UI") continue;
             if(c.cullingMask==1056 && LayerMask.LayerToName(10)!="Foliage") continue;
-            foreach(var g in root.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                if(g.gameObject.layer!=5) return;
             if(uiData==data) RestoreUi();
+            invalidHud=false;
             hudCamera=c;
             hudRoot=root;
             hudData=data;

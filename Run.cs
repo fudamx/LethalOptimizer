@@ -102,10 +102,11 @@ public sealed partial class Plugin
     }
     void OnLevelUnload(Scene scene)
     {
-        if((landed || preIndex) && (scene.name.StartsWith("Level",System.StringComparison.Ordinal) || !round || round.inShipPhase)) Depart();
+        if((landed || preIndex) && (!round || Policy.Departure(round.inShipPhase,round.shipIsLeaving))) Depart();
     }
     void Depart()
     {
+        RestoreGenerator();
         departed=true;
         landed=false;
         ResetCache();

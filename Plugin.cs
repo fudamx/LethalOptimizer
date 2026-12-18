@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.4.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.4.1")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -83,6 +83,8 @@ public sealed partial class Plugin : BaseUnityPlugin
             return;
         }
         var entry=args.ChangedSetting;
+        if(!master.Value || !paceGeneration.Value) RestoreGenerator();
+        if(!master.Value || !paceGeneration.Value) RestoreVisibility();
         // Both paths share the same room index. Never rebuild dungeon meshes
         // just to switch traversal or portal scheduling.
         if(entry==directHud || entry==leanGraph) { ReleaseHud(); nextUiProbe=0; rejectedUi=false; return; }
@@ -177,6 +179,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        RestoreGenerationCulledObjects();
         ClearPack();
         preIndex=null;
         RestoreEntrance();
@@ -273,9 +276,16 @@ public sealed partial class Plugin : BaseUnityPlugin
         }
         if(!master.Value && (applied || preIndex)) ResetCache();
     }
+    void OnDisable()
+    {
+        RestoreGenerator();
+        RestoreVisibility();
+    }
+
     void OnDestroy()
     {
-        Reveal();
+        RestoreGenerator();
+        RestoreVisibility();
         StopLatency();
         StopRun();
         RestoreReuse();

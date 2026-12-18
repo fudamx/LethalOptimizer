@@ -31,7 +31,8 @@ public sealed partial class Plugin
     int animatorCursor;
     long worstSlice,indexPeak;
     int indexFrames;
-    int overruns;
+    int overruns,roomVisits,roomSkips;
+    readonly HashSet<DunGen.Tile> indexedRooms=new();
 
     void InitRegistration()
     {
@@ -69,16 +70,25 @@ public sealed partial class Plugin
         bool building=rooms!=null && roomIndex<rooms.Count;
         if(!building && discovery==null && Time.unscaledTime<refresh) return;
         long start=Clock.GetTimestamp();
-        long limit=Policy.Ticks(building && sliceGeneration.Value ? Policy.IndexMs : milliseconds.Value,Clock.Frequency);
+        long limit=building && sliceGeneration.Value ? Policy.IndexTicks(Clock.Frequency) : Policy.Ticks(milliseconds.Value,Clock.Frequency);
         // Keep headroom for the final indivisible native call.
         long until=start+(building && sliceGeneration.Value ? limit/2 : limit*2/3);
         do
         {
             if(building)
             {
-                indexing ??=IndexRoom(rooms[roomIndex]);
-                if(indexing.MoveNext()) continue;
-                indexing.Dispose(); indexing=null;
+                var tile=rooms[roomIndex];
+                if(indexing==null && tile && indexedRooms.Add(tile))
+                {
+                    roomVisits++;
+                    indexing=IndexRoom(tile);
+                }
+                if(indexing!=null)
+                {
+                    if(indexing.MoveNext()) continue;
+                    indexing.Dispose(); indexing=null;
+                }
+                else roomSkips++;
                 roomIndex++;
                 if(roomIndex%16==0 || roomIndex==rooms.Count) sweeping=true;
                 if(roomIndex>=rooms.Count || (sliceGeneration.Value && roomIndex%Policy.TileSlice(rooms.Count)==0)) break;
@@ -206,6 +216,7 @@ public sealed partial class Plugin
         discovery?.Dispose(); discovery=null;
         ClearStaging();
         foreach(var pair in culled) if(pair.Key) pair.Key.cullingMode=pair.Value;
+        indexedRooms.Clear(); roomVisits=roomSkips=0;
         roomAnimators.Clear(); visualParts.Clear();
         culled.Clear(); decorative.Clear(); animatorCursor=0;
     }
@@ -214,10 +225,10 @@ public sealed partial class Plugin
     IEnumerable<int> RegisterDecorations(DunGen.Tile tile)
     {
         if(!tile || (!animations.Value && !cullProps.Value)) yield break;
-        tile.GetComponentsInChildren(true,roomAnimators);
         foreach(var a in roomAnimators)
         {
             yield return 0;
+            if(!tile) yield break;
             if(!a || ProtectedFan(a) || !a.runtimeAnimatorController || a.applyRootMotion ||
                a.GetComponentInParent<EnemyAI>() || a.GetComponentInParent<GrabbableObject>() ||
                a.GetComponentInParent<DoorLock>() || a.GetComponentInParent<AnimatedObjectTrigger>() ||
