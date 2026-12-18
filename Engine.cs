@@ -155,7 +155,7 @@ public sealed partial class Plugin
     }
     void FogBudget(Camera cam,bool inside)
     {
-        if(!cameraOverrides.Value || !inside || !Use(fog))
+        if(Visual(qualityFog) || !cameraOverrides.Value || !inside || !Use(fog))
         {
             if(fogVolume) fogVolume.enabled=false;
             return;
@@ -203,7 +203,7 @@ public sealed partial class Plugin
             var l=indoor[lightCursor++%indoor.Count];
             if(!l || l.type!=LightType.Point || l.range>12) continue;
             if(budgetLights.Value && (limited.ContainsKey(l) || l.shadows!=LightShadows.None)) continue;
-            bool off=Presets.Far((l.transform.position-eye).sqrMagnitude,dark.Contains(l));
+            bool off=Presets.Far((l.transform.position-eye).sqrMagnitude,dark.Contains(l)) && !LightsVisibleRoom(l);
             if(off && l.enabled) { dark.Add(l); l.enabled=false; }
             else if(!off && dark.Remove(l)) l.enabled=true;
         }

@@ -33,7 +33,7 @@ public sealed partial class Plugin
     {
         public Bounds Area,Bounds;
         public int Hops,Closed;
-        public bool Hidden,EffectsHidden;
+        public bool Hidden,EffectsHidden,Border;
         public readonly List<(LODGroup group,LOD[] levels)> Lods=new();
         public readonly List<Light> Lamps=new();
         public readonly List<ParticleSystem> Fx=new();
@@ -183,11 +183,41 @@ public sealed partial class Plugin
 
     void ShowAll()
     {
+        seams.Clear();
         RestorePortalCulledRooms();
         foreach(var cell in cells.Values) cell.Show();
         foreach(var group in sharedChunks) if(group.mesh) group.mesh.enabled=true;
         culledParts=0;
         traced=false;
+    }
+
+    // DunGen neighbours can share a wall without a connected doorway.
+    readonly List<Bounds> seams=new();
+    void GuardSeams(Vector3 eye)
+    {
+        seams.Clear();
+        foreach(var c in cells.Values)
+        {
+            if(c.Bounds.SqrDistance(eye)>1f) continue;
+            var bounds=c.Bounds;
+            bounds.Expand(.5f);
+            seams.Add(bounds);
+        }
+        foreach(var c in cells.Values)
+        {
+            c.Border=false;
+            foreach(var bounds in seams)
+                if(bounds.Intersects(c.Bounds)) { c.Border=true; break; }
+            if(c.Border) c.Seen=true;
+        }
+    }
+
+    bool LightsVisibleRoom(Light light)
+    {
+        float reach=light.range+.25f;
+        foreach(var bounds in seams)
+            if(bounds.SqrDistance(light.transform.position)<=reach*reach) return true;
+        return false;
     }
 
     void TraceRooms(Camera cam)
@@ -230,6 +260,7 @@ public sealed partial class Plugin
             if(!cells.TryGetValue(d.Target,out var c)) { ShowAll(); return; }
             Expand(c,d);
         }
+        GuardSeams(eye);
         if(NeedRoutes)
         {
             RouteCounts();

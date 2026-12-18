@@ -11,6 +11,8 @@ internal static class Presets
     internal static SpatialAA Edges(VisualPreset preset,SpatialAA manual)=>
         preset==VisualPreset.Custom?manual:preset==VisualPreset.Vanilla?SpatialAA.Vanilla:SpatialAA.SMAA;
 
+    internal static bool Brick(string name)=>name!=null && name.IndexOf("brick",System.StringComparison.OrdinalIgnoreCase)>=0;
+    internal const float ContactLength=.075f;
     internal static bool StructuralSlot(string name) =>
         FixedPart(name) && (name.Contains("Wall") || name.Contains("Floor") || name.Contains("Ceiling") ||
         name.Contains("Catwalk") || name=="RailBase");

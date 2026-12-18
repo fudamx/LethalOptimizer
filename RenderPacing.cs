@@ -167,7 +167,7 @@ public sealed partial class Plugin
         portalRooms=0;
         foreach(var c in cells.Values)
         {
-            bool hide=c.Area.SqrDistance(portalEye)>64 && Policy.PortalHide(c.Hops,c.Closed,c.Seen);
+            bool hide=!c.Border && c.Area.SqrDistance(portalEye)>64 && Policy.PortalHide(c.Hops,c.Closed,c.Seen);
             if(hide) portalRooms++;
             if(c.Hidden==hide) continue;
             if(outsideCull.Value) SetLods(c,hide);

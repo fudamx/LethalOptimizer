@@ -17,6 +17,7 @@ public sealed partial class Plugin
 
     void InitVisuals()
     {
+        InitAtmosphere();
         graphicsPreset=Config.Bind("Graphics","GraphicsPreset",VisualPreset.Custom,"Custom keeps your individual values including glass and fan settings.");
         spatialAA=Config.Bind("Graphics","AntiAliasingMode",SpatialAA.Vanilla,"Custom only. Spatial SMAA, original camera settings or no AA.");
         anisotropic=Config.Bind("Graphics","ForceAnisotropic16x",false,"Custom only. Increase oblique world texture clarity.");
@@ -68,22 +69,33 @@ public sealed partial class Plugin
                 selectedAA=mode==SpatialAA.Off?AA.None:AA.SubpixelMorphologicalAntiAliasing;
                 visualCamera.antialiasing=selectedAA.Value;
             }
-            if(Visual(contactShadows))
+            if(Visual(contactShadows) || HasAtmosphere)
             {
                 contactVolume=visualCamera.gameObject.AddComponent<Volume>();
                 contactVolume.isGlobal=true;
                 contactVolume.priority=11000;
                 contactProfile=ScriptableObject.CreateInstance<VolumeProfile>();
                 contactVolume.sharedProfile=contactProfile;
-                var effect=contactProfile.Add<ContactShadows>();
-                effect.enable.Override(true);
-                effect.length.Override(.16f);
-                effect.opacity.Override(.55f);
-                effect.maxDistance.Override(25);
+                ConfigureAtmosphere(contactProfile);
+                if(Visual(contactShadows)) AddContacts(contactProfile);
             }
             if(Visual(detailMap)) foreach(var m in flats) ApplyGrain(m);
             refreshTextures=true;
         }
+        RefreshWorldTextures();
+    }
+
+    static void AddContacts(VolumeProfile profile)
+    {
+        var effect=profile.Add<ContactShadows>();
+        effect.enable.Override(true);
+        effect.length.Override(Presets.ContactLength);
+        effect.opacity.Override(.42f);
+        effect.maxDistance.Override(25);
+    }
+
+    void RefreshWorldTextures()
+    {
         if(!refreshTextures) return;
         refreshTextures=false;
         if(Visual(contactShadows)) ApplyContacts();
@@ -108,7 +120,7 @@ public sealed partial class Plugin
     Texture2D grain;
     void RegisterFlat(Material m)
     {
-        if(m.GetTexture(BaseMapId) || !m.HasProperty(GrainMap) || m.GetTexture(GrainMap) || m.IsKeywordEnabled("_DETAIL_MAP")) return;
+        if(Presets.Brick(m.name) || m.GetTexture(BaseMapId) || !m.HasProperty(GrainMap) || m.GetTexture(GrainMap) || m.IsKeywordEnabled("_DETAIL_MAP")) return;
         if(flats.Add(m) && master.Value && Visual(detailMap)) ApplyGrain(m);
     }
 
@@ -146,6 +158,7 @@ public sealed partial class Plugin
     void ResetVisuals(bool unload)
     {
         RestoreCamera();
+        ReleaseAtmosphere(unload);
         if(visualCamera && visualCamera.antialiasing==selectedAA) visualCamera.antialiasing=savedAA;
         selectedAA=null;
         visualCamera=null;

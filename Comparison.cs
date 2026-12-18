@@ -80,6 +80,8 @@ public sealed partial class Plugin
         {
             string photo=key switch
             {
+                "EnableAmbientOcclusionGTAO"=>"gtao","EnableScreenSpaceReflections"=>"ssr",
+                "HighQualityVolumetricFog"=>"fog","EnableFilmicLightBloom"=>"filmic",
                 "GraphicsPreset"=>"quality","AntiAliasingMode"=>"edges","ForceAnisotropic16x"=>"angle",
                 "DarkDoorGlass"=>"glass","EnableContactShadows"=>"contact","EnhanceFlatMaterialsWithDetailMap"=>"grain",
                 "ResolutionPreset"=>"res","EnableFSR1"=>"fsr","FSRSharpness"=>"sharp",

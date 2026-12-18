@@ -18,9 +18,17 @@ public sealed partial class Plugin
         }
         static readonly Dictionary<string,string> english=new()
         {
+            ["Затенение GTAO"]="Ambient occlusion GTAO",
+            ["Мягко затемняет стыки стен и пола в радиусе 65 см."]="Adds soft shading within 65 cm of floor and wall joints.",
+            ["Отражения SSR"]="Reflections SSR",
+            ["Отражает видимые объекты на гладком металле. Требуется поддержка SSR."]="Reflects visible objects on smooth metal. Requires SSR support.",
+            ["Объёмный туман"]="Volumetric fog",
+            ["Уточняет сетку тумана и рассеивание света в лучах фонаря."]="Refines the fog grid and light scattering in flashlight beams.",
+            ["Свечение ламп"]="Filmic bloom",
+            ["Смягчает яркие источники света и сохраняет нейтральные полутона."]="Softens bright lights with neutral midtones.",
             ["ГРАФИКА"]="GRAPHICS",
             ["Профиль графики"]="Graphics preset",
-            ["Crisp улучшает чёткость. Atmospheric добавляет рельеф и тени."]="Crisp sharpens surfaces. Atmospheric adds grain and shadows.",
+            ["Crisp улучшает чёткость. Atmospheric добавляет тени, туман и отражения."]="Crisp sharpens surfaces. Atmospheric adds shadows, fog and reflections.",
             ["Анизотропия 16x"]="Anisotropic filtering 16x",
             ["Сохраняет детали пола и решёток при взгляде под углом."]="Keeps floors and grates detailed at grazing angles.",
             ["Микрорельеф"]="Surface grain",

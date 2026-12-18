@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>2.10.0</Version>
+    <Version>2.11.0</Version>
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
     <GameDir Condition="'$(GameDir)'==''">$(MSBuildProjectDirectory)\..\Lethal Company</GameDir>
@@ -9,7 +9,10 @@
     <Managed>$(GameDir)\Lethal Company_Data\Managed</Managed>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Shaders/lo211ssr" LogicalName="LO.SSR" />
+    <EmbeddedResource Include="Shaders/LICENSE.md" LogicalName="LO.SSR.License" />
     <EmbeddedResource Include="Previews/*.jpg" LogicalName="Preview.%(Filename).jpg" />
+    <Reference Include="$(Managed)\UnityEngine.AssetBundleModule.dll" Private="false" />
     <Reference Include="$(Managed)\UnityEngine.ImageConversionModule.dll" Private="false" />
     <Compile Remove="tests/**/*.cs" />
     <Reference Include="$(GameDir)\BepInEx\core\BepInEx.dll;$(GameDir)\BepInEx\core\0Harmony.dll;$(Managed)\UnityEngine.AIModule.dll;$(Managed)\UnityEngine.AnimationModule.dll;$(Managed)\UnityEngine.ProfilerModule.dll;$(Managed)\UnityEngine.AudioModule.dll;$(Managed)\UnityEngine.ParticleSystemModule.dll;$(Managed)\UnityEngine.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.PhysicsModule.dll;$(Managed)\Unity.TextMeshPro.dll;$(Managed)\UnityEngine.UI.dll;$(Managed)\UnityEngine.UIModule.dll;$(Managed)\UnityEngine.TextRenderingModule.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Unity.InputSystem.dll;$(Managed)\Unity.Netcode.Runtime.dll;$(Managed)\Unity.RenderPipelines.HighDefinition.Runtime.dll;$(Managed)\Unity.RenderPipelines.Core.Runtime.dll;$(Managed)\Unity.AI.Navigation.dll;$(Managed)\DunGen.Integration.UnityNav.dll;$(Managed)\DunGen.dll">

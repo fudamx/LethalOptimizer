@@ -83,7 +83,7 @@ public sealed partial class Plugin
         foreach(var c in cells.Values)
             if(c.Bounds.Contains(eye)) { effectsOrigin=c; break; }
         foreach(var c in cells.Values)
-            Effects(c,effectsOrigin!=null && Policy.Sealed(c.Closed) && c.Bounds.SqrDistance(eye)>225f);
+            Effects(c,!c.Border && effectsOrigin!=null && Policy.Sealed(c.Closed) && c.Bounds.SqrDistance(eye)>225f);
     }
     void Effects(Cell c,bool hide)
     {
@@ -94,7 +94,7 @@ public sealed partial class Plugin
             if(!l) continue;
             if(hide)
             {
-                if(l.isActiveAndEnabled && (l.transform.position-portalEye).sqrMagnitude>(l.range+3)*(l.range+3))
+                if(l.isActiveAndEnabled && !LightsVisibleRoom(l) && (l.transform.position-portalEye).sqrMagnitude>(l.range+3)*(l.range+3))
                 { portalDark.Add(l); l.enabled=false; }
             }
             else if(portalDark.Remove(l) && !l.enabled) l.enabled=true;

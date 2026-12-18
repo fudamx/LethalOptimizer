@@ -87,7 +87,7 @@ public sealed partial class Plugin
             foreach(var material in materials)
                 if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }
             if(protectedAsset) continue;
-            foreach(var m in materials) RegisterFlat(m);
+            if(!Presets.Brick(r.name)) foreach(var m in materials) RegisterFlat(m);
             AuditBlocks((MeshRenderer)r);
             // One atomic renderer visit. Parentage, material slots and tile membership are valid until the next yield.
             bool pipe=false;
