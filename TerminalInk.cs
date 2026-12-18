@@ -57,10 +57,10 @@ internal sealed class TerminalInk : MaskableGraphic
         if(tab)
         {
             float w=rectTransform.rect.width/2,h=rectTransform.rect.height/2;
-            Quad(new(-w,-h),new(-w+9,h),new(w-9,h),new(w,-h),selected?Fire:Rust);
+            Quad(new(-w,-h),new(-w+9,h),new(w-9,h),new(w,-h),selected?new Color32(161,45,13,255):Rust);
             if(!selected) Quad(new(-w+2,-h+1),new(-w+10,h-2),new(w-10,h-2),new(w-2,-h+1),new Color32(57,12,10,255));
             for(int i=0;i<49;i++) if(glyphs[diagram][i]=='1')
-                Fill(-w+13+i%7*2,5-i/7*2,2,2,selected?Ink:Fire);
+                Fill(-w+13+i%7*2,5-i/7*2,2,2,selected?new Color32(245,230,211,255):Fire);
             return;
         }
         for(int i=-144;i<=144;i+=16) Fill(i,-76,.65f,152,Rust*.58f);

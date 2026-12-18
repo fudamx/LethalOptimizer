@@ -79,13 +79,17 @@ public sealed partial class Plugin
         if(requestedExclusive || Application.platform!=RuntimePlatform.WindowsPlayer || !Application.isFocused) return;
         oldMode=Screen.fullScreenMode;
         requestedExclusive=true;
+        PinPrimary();
         if(oldMode!=FullScreenMode.ExclusiveFullScreen) Screen.fullScreenMode=FullScreenMode.ExclusiveFullScreen;
     }
 
     void RestoreDisplayMode()
     {
         if(requestedExclusive && oldMode!=FullScreenMode.ExclusiveFullScreen && Screen.fullScreenMode==FullScreenMode.ExclusiveFullScreen)
+        {
             Screen.fullScreenMode=oldMode;
+            PinPrimary();
+        }
         requestedExclusive=false;
     }
 }

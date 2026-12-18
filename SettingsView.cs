@@ -38,6 +38,7 @@ public sealed partial class Plugin
     static void SettingsApplied()
     {
         if(!current || !current.isActiveAndEnabled) return;
+        current.PinPrimary();
         current.ApplyRate();
         current.UpdateLatency();
         current.nextScale=0;
@@ -102,7 +103,48 @@ public sealed partial class Plugin
         internal bool StockMode;
         readonly Dictionary<Transform,Vector3> moved=new();
         RectTransform shell;
-        Button modBack;
+        SettingsSession session;
+        RectTransform viewport;
+        ScrollRect scroll;
+        CanvasGroup opacity;
+        Coroutine motion;
+        bool blocked;
+        static readonly Vector3 home=new(-60,44,0);
+        void Animate(bool opening)
+        {
+            if(motion!=null) session.StopCoroutine(motion);
+            motion=session.StartCoroutine(Reveal(opening));
+        }
+        System.Collections.IEnumerator Reveal(bool opening)
+        {
+            float start=Time.unscaledTime;
+            while(Time.unscaledTime-start<.12f)
+            {
+                float t=Mathf.Clamp01((Time.unscaledTime-start)/.12f);
+                float left=(1-t)*(1-t);
+                opacity.alpha=1-left*(opening?1:.42f);
+                root.localPosition=home+Vector3.right*(left*10);
+                yield return null;
+            }
+            root.localPosition=home;
+            opacity.alpha=1;
+            motion=null;
+        }
+        void Modal(bool visible)
+        {
+            blocked=visible;
+            if(visible) Close();
+            else if(Parent && Parent.gameObject.activeInHierarchy)
+            {
+                if(StockMode) backToTabs.gameObject.SetActive(true);
+                else Open();
+            }
+        }
+        void Launch(Button button)
+        {
+            button.onClick.Invoke();
+            session.Check();
+        }
         Action refresh;
 
         internal SettingsView(Plugin owner,Transform parent)
@@ -126,7 +168,7 @@ public sealed partial class Plugin
         {
             if(!root || !root.gameObject.activeInHierarchy) return;
             refresh?.Invoke();
-            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?"ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ":"LETHAL OPTIMIZER  /  2.9.0";
+            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?"ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ":"LETHAL OPTIMIZER  /  2.9.1";
         }
         internal void Clear() { draft.Clear(); Refresh(); }
 
@@ -155,14 +197,14 @@ public sealed partial class Plugin
         readonly List<TMP_Text> names=new();
         readonly List<Action> hints=new();
         int page;
-        static readonly Color orange=new Color32(255,90,31,255), cream=new Color32(255,223,191,255),
+        static readonly Color orange=new Color32(255,90,31,255), cream=new Color32(245,230,211,255),
             dark=new Color32(26,6,6,255), red=new Color32(59,11,11,255), edge=new Color32(175,76,45,255);
 
         internal void Remove()
         {
             foreach(var pair in moved)
                 if(pair.Key && pair.Key.localPosition==pair.Value-Vector3.right*214) pair.Key.localPosition=pair.Value;
-            if(modBack) modBack.onClick.RemoveListener(Open);
+            if(session) {session.modal=null;session.enabled=false;}
             if(shell) Destroy(shell.gameObject);
         }
 
@@ -210,27 +252,20 @@ public sealed partial class Plugin
 
         void Focus(RectTransform rect,Action show)
         {
-            var trigger=rect.gameObject.AddComponent<EventTrigger>();
-            foreach(var kind in new[]{EventTriggerType.PointerEnter,EventTriggerType.Select})
-            {
-                var e=new EventTrigger.Entry{eventID=kind};
-                e.callback.AddListener(_=>{show();Sound(hover);});
-                trigger.triggers.Add(e);
-            }
+            var focus=rect.gameObject.AddComponent<MenuFocus>();
+            focus.show=()=>{show();Sound(hover);};
         }
         Button Click(RectTransform rect,Action action,bool fill=true)
         {
             var button=rect.gameObject.AddComponent<Button>();
+            button.transition=Selectable.Transition.None;
             if(fill)
             {
-                button.targetGraphic=Paint(rect,Color.white,true);
-                var colors=button.colors;
-                colors.normalColor=red;
-                colors.highlightedColor=colors.selectedColor=new Color32(133,42,13,255);
-                colors.pressedColor=orange;
-                button.colors=colors;
+                if(!rect.TryGetComponent<MenuFocus>(out var focus)) focus=rect.gameObject.AddComponent<MenuFocus>();
+                focus.normal=red;
+                focus.background=Paint(rect,red,true);
+                button.targetGraphic=focus.background;
             }
-            else button.transition=Selectable.Transition.None;
             button.onClick.AddListener(()=>{Sound(click);action();});
             return button;
         }
@@ -239,7 +274,10 @@ public sealed partial class Plugin
             var rect=Box(parent,name,x,y,width,31);
             Click(rect,action);
             Frame(rect,orange);
-            TextAt(rect,text,0,0,width-10,18,true).color=orange;
+            var focus=rect.GetComponent<MenuFocus>();
+            focus.normal=name=="Apply"?new Color32(152,43,12,255):new Color32(92,23,10,255);
+            focus.background.color=focus.normal;
+            TextAt(rect,text,0,0,width-10,18,true).color=cream;
         }
 
         void HidePopup()
@@ -252,16 +290,20 @@ public sealed partial class Plugin
         internal void Close()
         {
             HidePopup();
+            if(motion!=null && session) session.StopCoroutine(motion);
+            motion=null;
             if(root) root.gameObject.SetActive(false);
             if(backToTabs) backToTabs.gameObject.SetActive(false);
         }
         internal void Open()
         {
             if(!root) return;
+            session.Begin(Parent);
+            if(blocked) return;
             StockMode=false;
             backToTabs.gameObject.SetActive(false);
             root.gameObject.SetActive(true);
-            Show(page);
+            Show(page,true);
         }
         void Native(Button source=null)
         {
@@ -270,8 +312,7 @@ public sealed partial class Plugin
             backToTabs.gameObject.SetActive(true);
             if(source)
             {
-                if(source.name=="Open Mod Settings Button" && modBack) backToTabs.gameObject.SetActive(false);
-                source.onClick.Invoke();
+                Launch(source);
             }
         }
 
@@ -300,16 +341,25 @@ public sealed partial class Plugin
                     moved.Add(item,item.localPosition);
                     item.localPosition-=Vector3.right*214;
                 }
-                modBack=mods.Find("Mod Settings Panel/Back")?.GetComponent<Button>();
-                if(modBack) modBack.onClick.AddListener(Open);
+
             }
             shell=Box(Parent,"OptimizerHost",0,0,0,0);
+            session=shell.gameObject.AddComponent<SettingsSession>();
+            session.modal=Modal;
             var keys=Parent.Find("KeybindsPanel");
-            if(keys) shell.SetSiblingIndex(keys.GetSiblingIndex());
+            if(keys)
+            {
+                shell.SetSiblingIndex(keys.GetSiblingIndex());
+                var backing=Box(shell,"KeybindBackdrop",-60,44,2400,1600);
+                Paint(backing,new Color32(15,3,3,255),true);
+                session.keyBackdrop=backing.gameObject;
+                session.keyBackdrop.SetActive(false);
+            }
             backToTabs=Box(shell,"ReturnToOptimizer",-210,255,170,32);
             Command(backToTabs,"Return","< ОПТИМИЗАТОР",0,0,170,Open);
             backToTabs.gameObject.SetActive(false);
             root=Box(shell,"LethalOptimizer",-60,44,910,518);
+            opacity=root.gameObject.AddComponent<CanvasGroup>();
             Paint(root,new Color32(15,3,3,255),true);
             audio=root.gameObject.AddComponent<AudioSource>();
             audio.playOnAwake=false;
@@ -334,6 +384,7 @@ public sealed partial class Plugin
                 Focus(tab,()=>names[n].fontStyle=FontStyles.Bold);
             }
             Paint(Box(root,"Rule",0,190,850,3),orange);
+            BuildScroll();
             var view=Box(root,"Preview",231,68,353,202);
             Paint(view,new Color32(35,7,7,255));
             Frame(view,edge);
@@ -350,25 +401,54 @@ public sealed partial class Plugin
             Paint(Box(root,"Rule",0,-176,816,1),edge);
             status=TextAt(root,"",-72,-200,328,15,true);
             Command(root,"Cancel","< НАЗАД",-326,-200,160,()=>Parent.Find("BackButton").GetComponent<Button>().onClick.Invoke());
-            Command(root,"Apply","ПРИМЕНИТЬ ИЗМЕНЕНИЯ >",248,-200,278,()=>{
+            Command(root,"Apply","ПРИМЕНИТЬ ИЗМЕНЕНИЯ >",240,-200,278,()=>{
                 Parent.Find("Confirm").GetComponent<Button>().onClick.Invoke();
                 if(root) Refresh();
             });
         }
 
-        void Show(int index)
+        void BuildScroll()
+        {
+            var area=Box(root,"Scroll",-179,4,460,332);
+            scroll=area.gameObject.AddComponent<ScrollRect>();
+            viewport=Box(area,"Viewport",-8,0,442,332);
+            Paint(viewport,Color.clear,true);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            scroll.viewport=viewport;
+            scroll.horizontal=false;
+            scroll.vertical=true;
+            scroll.movementType=ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity=38;
+            scroll.inertia=false;
+            var rail=Box(area,"Scrollbar",223,0,12,332);
+            Paint(rail,red,true);
+            var grip=Box(rail,"Grip",0,0,0,0);
+            var bar=rail.gameObject.AddComponent<Scrollbar>();
+            bar.transition=Selectable.Transition.None;
+            bar.targetGraphic=Paint(grip,orange,true);
+            bar.handleRect=grip;
+            bar.direction=Scrollbar.Direction.BottomToTop;
+            scroll.verticalScrollbar=bar;
+            scroll.verticalScrollbarVisibility=ScrollRect.ScrollbarVisibility.AutoHide;
+        }
+
+        void Show(int index,bool opening=false)
         {
             HidePopup();
             page=index;
             if(list) {list.gameObject.SetActive(false);Destroy(list.gameObject);}
             refresh=null;
             hints.Clear();
-            list=Box(root,"Controls",-179,4,460,340);
+            list=Box(viewport,"Controls",0,0,442,332);
+            list.pivot=new Vector2(.5f,1);
+            list.anchorMin=list.anchorMax=new Vector2(.5f,1);
+            list.anchoredPosition=Vector2.zero;
+            scroll.content=list;
             for(int i=0;i<tabs.Count;i++)
             {
                 tabs[i].selected=i==index;
                 tabs[i].SetVerticesDirty();
-                names[i].color=i==index?dark:cream;
+                names[i].color=i==index?cream:new Color32(218,175,148,255);
                 names[i].fontStyle=i==index?FontStyles.Bold:FontStyles.Normal;
             }
             switch(index)
@@ -379,22 +459,27 @@ public sealed partial class Plugin
                 case 3: Mods();break;
                 case 4: Game();break;
             }
+            scroll.StopMovement();
             hints[0]();
+            Animate(opening);
             Refresh();
         }
 
         RectTransform Row(string name,string title,int diagram,int level,string hint)
         {
-            float step=page==3 || page==4?33:41;
-            float y=166-step*(hints.Count+.5f);
-            var r=Box(list,name,0,y,455,step-4);
+            float step=page==3 || page==4?46:41;
+            float y=-step*(hints.Count+.5f);
+            list.sizeDelta=new Vector2(442,Mathf.Max(332,step*(hints.Count+1)));
+            var r=Box(list,name,0,y,440,step-4);
+            r.anchorMin=r.anchorMax=new Vector2(.5f,1);
+            r.anchoredPosition=new Vector2(0,y);
             var label=TextAt(r,title,-90,0,247,18);
             Action show=()=>{
                 if(!root) return;
                 subject.text=title.ToUpperInvariant();
                 preview.diagram=diagram;
                 preview.SetVerticesDirty();
-                impact.text="ВЛИЯНИЕ: "+new[]{"НИЗКОЕ","СРЕДНЕЕ","СИЛЬНОЕ"}[level];
+                impact.text=page==4?"БЕЗ ПОТЕРИ FPS":Policy.Impact(name,level);
                 impact.color=level==2?orange:level==1?new Color32(255,188,77,255):new Color32(203,183,165,255);
                 description.text=hint;
                 foreach(Transform child in list) child.GetChild(0).GetComponent<TMP_Text>().color=cream;
@@ -410,9 +495,9 @@ public sealed partial class Plugin
             var r=Row(name,title,diagram,level,hint);
             Click(r,()=>{toggle();Refresh();});
             var label=TextAt(r,"",149,0,60,16,true);
-            var square=Box(r,"Checkbox",198,0,18,18);
+            var square=Box(r,"Checkbox",198,0,19,19);
             Frame(square,cream);
-            var dot=Paint(Box(square,"On",0,0,10,10),orange);
+            var dot=Paint(Box(square,"On",0,0,14,14),orange);
             refresh+=()=>{
                 bool on=read();
                 dot.enabled=on;
@@ -431,11 +516,11 @@ public sealed partial class Plugin
                 popup=Box(root,"Options",0,0,910,518);
                 Click(popup,HidePopup,false);
                 Paint(popup,new Color(0,0,0,.4f),true);
-                float y=Mathf.Min(156,r.localPosition.y+4);
+                float y=Mathf.Clamp(root.InverseTransformPoint(r.position).y,-146+30*(values.Length-1),156);
                 for(int i=0;i<values.Length;i++)
                 {
                     var v=values[i];
-                    var opt=Box(popup,"Option"+i,-46,y-i*30,164,30);
+                    var opt=Box(popup,"Option"+i,-55,y-i*30,164,30);
                     Click(opt,()=>{Set(e,v);HidePopup();});
                     Frame(opt,edge);
                     TextAt(opt,format(v),0,0,154,17,true).color=Equals(Read(e),v)?orange:cream;
@@ -463,6 +548,7 @@ public sealed partial class Plugin
             Paint(Box(track,"Line",0,0,102,3),cream);
             var handle=Box(track,"Handle",0,0,12,-4);
             var slider=r.gameObject.AddComponent<Slider>();
+            slider.transition=Selectable.Transition.None;
             slider.targetGraphic=Paint(handle,orange);
             slider.minValue=min;
             slider.maxValue=max;
@@ -490,7 +576,7 @@ public sealed partial class Plugin
             Flag(plugin.portals,"Отсечение комнат",2,2,"Скрывает комнаты за поворотами и закрытыми дверями.");
             Flag(plugin.portalFx,"Свет и частицы за дверями",2,1,"Приостанавливает эффекты за двумя закрытыми дверями.");
             Flag(plugin.batching,"Статические меши комнат",2,1,"Объединяет геометрию при высадке. Ручной выбор в профиле Custom.");
-            Range("MaxActiveShadowLights","Источники с тенями",3,2,"Лимит для Balanced и Custom. Performance использует 4, UltraFPS — 2.",0,64,true,
+            Range("MaxActiveShadowLights","Источники с тенями",3,2,"Меньше источников — выше FPS. Performance использует 4, UltraFPS — 2.",0,64,true,
                 ()=>Read(plugin.shadowLimit),v=>Set(plugin.shadowLimit,(int)v),v=>v.ToString("0"));
             Flag(plugin.cacheMaps,"Тени по запросу",3,2,"Сохраняет карты теней ламп и обновляет их рядом с движением.");
             Flag(plugin.preserveFan,"Вентилятор у входа",3,0,"Сохраняет плавное вращение лопастей и их динамические тени.");
@@ -544,7 +630,7 @@ public sealed partial class Plugin
                 Click(r,run);
                 TextAt(r,"ОТКРЫТЬ >",145,0,135,16,true).color=orange;
             }
-            Link("Keybinds","Назначение клавиш","Открывает штатную панель управления.",()=>Parent.Find("KeybindingsButton").GetComponent<Button>().onClick.Invoke());
+            Link("Keybinds","Назначение клавиш","Открывает штатную панель управления.",()=>Launch(Parent.Find("KeybindingsButton").GetComponent<Button>()));
             Link("Stock","Все настройки игры","Микрофон, специальные возможности и дополнительные меню модов.",()=>Native());
             var buttons=Parent.parent.Find("MainButtons");
             if(buttons)
@@ -552,20 +638,20 @@ public sealed partial class Plugin
                     if(t.text.TrimStart('>',' ').Equals("LethalConfig",StringComparison.OrdinalIgnoreCase) &&
                        t.GetComponentInParent<Button>(true) is Button configButton)
                     {
-                        Link("LethalConfig","LethalConfig","Открывает конфигурацию загруженных модов.",()=>configButton.onClick.Invoke());
+                        Link("LethalConfig","LethalConfig","Открывает конфигурацию загруженных модов.",()=>Launch(configButton));
                         break;
                     }
             foreach(Transform child in Parent)
             {
-                if(child==shell || !child.gameObject.activeSelf || hints.Count>=10) continue;
+                if(child==shell || !child.gameObject.activeSelf) continue;
                 if(child.GetComponent<SettingsOption>() || child.name is "Headers" or "MicSettings" or "ControlsOptions" or
                     "BrightnessSetting" or "MasterVolume" or "JoinACrew" or "JoinCode" or "KeybindsPanel" or "PleaseConfirmChangesPanel") continue;
                 foreach(var b in child.GetComponentsInChildren<Button>())
                 {
-                    if(hints.Count>=10) break;
+
                     string title=child.name.Contains("Mod Settings Container")?"LethalSettings":b.GetComponentInChildren<TMP_Text>()?.text;
                     if(string.IsNullOrWhiteSpace(title)) title=b.name;
-                    Link("Mod-"+b.GetInstanceID(),title,"Открывает оригинальное меню мода с его настройками.",()=>Native(b));
+                    Link("Mod-"+b.GetInstanceID(),title,"Открывает оригинальное меню мода с его настройками.",()=>Launch(b));
                 }
             }
         }

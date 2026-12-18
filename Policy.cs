@@ -99,6 +99,15 @@ internal static class Policy
     internal static int Slice(int frame)=>(int)((uint)frame%6);
     internal static int QueueDepth(bool active,bool smooth,bool lowLatency) =>
         !active ? 0 : lowLatency ? 1 : smooth ? 2 : 0;
+    internal static string Impact(string key,int level)=>key switch
+    {
+        "PreserveEntranceFanAtmosphere" => "БЕЗ ПОТЕРИ FPS (АТМОСФЕРА / ВИЗУАЛ)",
+        "ResolutionPreset" => "НАГРУЗКА: ВЫШЕ ПРИ РОСТЕ РАЗРЕШЕНИЯ",
+        "MaxActiveShadowLights" => "ПРИРОСТ FPS: ВЫСОКИЙ",
+        "MaxFPS" or "DisableVSync" or "SmoothFramePacing" => "ЧАСТОТА И ПЛАВНОСТЬ КАДРОВ",
+        "FSRSharpness" => "НАГРУЗКА: НИЗКАЯ",
+        _ => level==2 ? "ПРИРОСТ FPS: ВЫСОКИЙ" : level==1 ? "ПРИРОСТ FPS: СРЕДНИЙ" : "ПРИРОСТ FPS: НИЗКИЙ"
+    };
     internal static int SyncCount(bool disable,bool menu)=>disable || menu ? 0 : 1;
     internal static int MenuRate(int fps,bool menu)=>menu ? (fps<=0 ? 120 : System.Math.Min(fps,120)) : Rate(fps);
     internal static int NextCap(int fps)=>fps switch {0=>165,165=>144,144=>120,120=>60,_=>0};
