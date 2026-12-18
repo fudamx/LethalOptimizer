@@ -22,6 +22,7 @@ public sealed partial class Plugin
         public HDAdditionalLightData Data;
         public float RefreshAt;
         public bool Dirty=true;
+        public float? SavedDimmer;
     }
 
     static bool SmallProp(MeshRenderer r) => r && r.sharedMaterial &&
@@ -101,10 +102,11 @@ public sealed partial class Plugin
                 if(!door) continue;
                 // The interaction cube has its own invisible renderer. The leaf is on its parent.
                 var parent=door.transform.parent;
-                if(parent && parent.TryGetComponent<MeshRenderer>(out var leaf)) RegisterShell(leaf);
+                if(parent && parent.TryGetComponent<MeshRenderer>(out var leaf)) { RegisterShell(leaf); AddSill(door,leaf); }
                 else if(door.TryGetComponent<MeshRenderer>(out leaf)) RegisterShell(leaf);
             }
         }
+        SyncSills();
         var eye=round.localPlayerController.transform.position;
         bool complete=rooms!=null && roomIndex>=rooms.Count;
         foreach(var pair in wallLamps)
@@ -126,6 +128,7 @@ public sealed partial class Plugin
                 l.shadows=LightShadows.Soft;
                 hd.shadowUpdateMode=ShadowUpdateMode.OnDemand;
             }
+            UpdateDoorDensity(map,eye,l.transform.position);
             bool settled=map.RefreshAt>0 && now>=map.RefreshAt;
             if(map.Dirty || settled || (complete && !lastShellComplete))
             {
@@ -142,6 +145,7 @@ public sealed partial class Plugin
 
     static void RestoreWallMap(Light l,WallMap map)
     {
+        RestoreDoorDensity(map);
         if(map.Data && map.Data.shadowUpdateMode==ShadowUpdateMode.OnDemand) map.Data.shadowUpdateMode=map.Mode;
         if(l && l.shadows==LightShadows.Soft) l.shadows=map.Original;
     }
@@ -154,6 +158,7 @@ public sealed partial class Plugin
     void ClearWallShadows()
     {
         ReleaseWallMaps();
+        ClearSills();
         wallLamps.Clear();
         lastShellComplete=doorsRegistered=false;
         foreach(var pair in shellModes)

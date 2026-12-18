@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.12.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.12.1")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -77,6 +77,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         trimAtlas=Config.Bind(Sections.Advanced,"CompactUnusedReflectionAtlas",false,
             "Release unused HDRP reflection storage until the first probe. Only applies to empty 16384x8192 caches.");
 
+        sealDoorGaps=Config.Bind(Sections.Lights,"SealClosedDoorGaps",true,"Block direct light under closed facility doors with shadow-only geometry. Requires WallAndDoorShadowOcclusion.");
         wallOcclusion=Config.Bind(Sections.Lights,"WallAndDoorShadowOcclusion",true,"Two-sided facility walls and cached soft shadows near the player.");
         InitVisuals();
         InitWatchdog();
@@ -94,6 +95,7 @@ public sealed partial class Plugin : BaseUnityPlugin
             return;
         }
         var entry=args.ChangedSetting;
+        if(entry==sealDoorGaps) { SyncSills(); return; }
         if(entry.Definition.Section=="Graphics" || entry==master)
         {
             ResetVisuals(false);

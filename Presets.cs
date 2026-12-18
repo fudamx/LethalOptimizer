@@ -25,6 +25,8 @@ internal static class Presets
 
     internal static bool Brick(string name)=>name!=null && name.IndexOf("brick",System.StringComparison.OrdinalIgnoreCase)>=0;
     internal const float ContactLength=.05f;
+    internal static bool BlocksSegment(float distance,float lengthSq)=>distance>0 && distance*distance<lengthSq;
+    internal static bool SealDoor(bool enabled,bool open)=>enabled && !open;
     internal static bool Shell(string name)
     {
         string n=name.ToLowerInvariant();

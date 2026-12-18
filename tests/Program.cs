@@ -232,6 +232,8 @@ var checks = new[] {
     Policy.UltraOption(true,true,false), !Policy.UltraOption(true,false,false),
     Policy.UltraOption(false,false,true), !Policy.UltraOption(false,true,false),
     Policy.GhostDelay(.1f)==.5f, Policy.GhostDelay(.7f)==.7f,
+    Presets.BlocksSegment(2,9), !Presets.BlocksSegment(4,9), !Presets.BlocksSegment(0,0),
+    Presets.SealDoor(true,false), !Presets.SealDoor(true,true), !Presets.SealDoor(false,false), !Presets.SealDoor(false,true),
     Presets.ContactLength>0 && Presets.ContactLength<=.05f,
     Presets.TileProp("Pipe.001","Pipe1",4), !Presets.TileProp("Pipe.001","Pipe1",17),
     !Presets.TileProp("Pipe","TileFloor",2), !Presets.TileProp("DoorwayBlocker","Metal",1),
