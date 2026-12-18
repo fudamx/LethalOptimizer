@@ -1,6 +1,8 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static bool UltraOption(bool ultra,bool automatic,bool manual)=>manual || (ultra && automatic);
+    internal static float GhostDelay(float delay)=>System.Math.Max(.5f,delay);
     internal static float RayMax(float x,float nearSq,float farSq)
     {
         float lengthSq=x*x+(x>=0 ? nearSq : farSq);

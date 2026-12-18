@@ -73,6 +73,7 @@ public sealed partial class Plugin
             if(!tile) continue;
             var list=pair.Value;
             if(list.Count>=2) CombineGroup(tile,list,pair.Key.Item2==1);
+            else if(wholeDungeon.Value && list.Count==1 && list[0]) Candidate(list[0]);
         }
         meshGroups.Clear();
         if(roomIndex+1!=rooms.Count) yield break;
@@ -82,6 +83,7 @@ public sealed partial class Plugin
             yield return 0;
             if(group.Key.Item1 && group.Value.Count>1)
                 CombineGroup(null,group.Value,false,group.Key.Item1);
+            else if(wholeDungeon.Value && group.Value.Count==1 && group.Value[0]) Candidate(group.Value[0]);
         }
         chunks.Clear();
         ReleaseCopies();
@@ -167,6 +169,7 @@ public sealed partial class Plugin
                 details.Add(new Detail{Mesh=dest,Bounds=dest.bounds,Hide=true});
             var sources=list.ToArray();
             joins.Add((node,mesh,sources));
+            if(wholeDungeon.Value && Use(batching) && !small) dungeonBatch.Add(node);
             joinedUnread+=unread;
             if(managed || (chunkRoot && spatial.Value)) TrackGrid(dest,sources);
             else foreach(var r in list) r.enabled=false;

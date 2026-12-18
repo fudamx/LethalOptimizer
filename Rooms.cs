@@ -66,7 +66,7 @@ public sealed partial class Plugin
         }
         yield return 0;
         if(!tile) yield break;
-        if(simplifyDecals.Value)
+        if(simplifyDecals.Value || Strip)
         {
             tile.GetComponentsInChildren(true,roomMarks);
             foreach(var d in roomMarks) { yield return 0; LimitDecal(d,cutoff.Value); }
@@ -124,6 +124,7 @@ public sealed partial class Plugin
 
     void LimitDecal(DecalProjector d,int meters)
     {
+        if(Strip) meters=Mathf.Min(20,meters);
         if(!d || d.drawDistance<=meters) return;
         marks.TryAdd(d,(d.drawDistance,d.fadeScale));
         d.drawDistance=meters;

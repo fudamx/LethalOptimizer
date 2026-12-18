@@ -90,6 +90,7 @@ public sealed partial class Plugin
                 }
                 else roomSkips++;
                 roomIndex++;
+                if(roomIndex==rooms.Count) FlushDungeon();
                 if(roomIndex%16==0 || roomIndex==rooms.Count) sweeping=true;
                 if(roomIndex>=rooms.Count || (sliceGeneration.Value && roomIndex%Policy.TileSlice(rooms.Count)==0)) break;
             }
@@ -176,7 +177,7 @@ public sealed partial class Plugin
                 else if(c is DecalProjector d)
                 {
                     foundDecals.Add(d);
-                    if(master.Value && landed && decals.Value) LimitDecal(d,Policy.Decal(fade.Value));
+                    if(master.Value && landed && (decals.Value || Strip)) LimitDecal(d,Policy.Decal(fade.Value));
                 }
                 else if(c is ParticleSystem p && particles.Value && Ambient(p)) foundEffects.Add(p);
                 else if(c is GrabbableObject item && item.itemProperties && item.itemProperties.isScrap)

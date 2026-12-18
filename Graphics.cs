@@ -43,8 +43,11 @@ public sealed partial class Plugin
 
     void AdjustCamera(Camera cam,bool inside)
     {
-        if(view && (!inside || view.gameObject!=cam.gameObject)) RestoreCamera();
-        if(!inside || view || !cam.TryGetComponent(out view)) return;
+        bool strip=Strip && GameNetworkManager.Instance?.localPlayerController?.gameplayCamera==cam;
+        if(view && (inside!=viewInside || strip!=viewStrip || view.gameObject!=cam.gameObject)) RestoreCamera();
+        if((!inside && !strip) || view || !cam.TryGetComponent(out view)) return;
+        viewInside=inside;
+        viewStrip=strip;
         custom=view.customRenderingSettings;
         previous=view.renderingPathCustomFrameSettings;
         previousMask=view.renderingPathCustomFrameSettingsOverrideMask;
@@ -52,12 +55,18 @@ public sealed partial class Plugin
         for(int i=0;i<passes.Length;i++)
         {
             changedPass[i]=passes[i]==FrameSettingsField.SSAO || (preset.Value==Preset.Custom ? disable[i].Value : preset.Value==Preset.UltraFPS && passes[i]!=FrameSettingsField.Volumetrics);
+            if(!inside) changedPass[i]=false;
             if(!changedPass[i]) continue;
             any=true;
             view.renderingPathCustomFrameSettings.SetEnabled(passes[i],passes[i]==FrameSettingsField.SSAO && !Use(ssao));
             view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)passes[i]]=true;
         }
-        if(any) view.customRenderingSettings=true;
+        if(strip) foreach(var field in heavyPasses)
+        {
+            view.renderingPathCustomFrameSettings.SetEnabled(field,false);
+            view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)field]=true;
+        }
+        if(any || strip) view.customRenderingSettings=true;
     }
     void RestoreCamera()
     {
@@ -72,6 +81,11 @@ public sealed partial class Plugin
         {
             if(!changedPass[i]) continue;
             var field=passes[i];
+            view.renderingPathCustomFrameSettings.SetEnabled(field,previous.IsEnabled(field));
+            view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)field]=previousMask.mask[(uint)field];
+        }
+        if(viewStrip) foreach(var field in heavyPasses)
+        {
             view.renderingPathCustomFrameSettings.SetEnabled(field,previous.IsEnabled(field));
             view.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)field]=previousMask.mask[(uint)field];
         }

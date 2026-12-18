@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.5.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.6.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -67,6 +67,8 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitGeneration();
         InitRenderPacing();
         InitPipeline();
+        InitThroughput();
+        PatchPlanner();
         trimAtlas=Config.Bind(Sections.Advanced,"CompactUnusedReflectionAtlas",false,
             "Release unused HDRP reflection storage until the first probe. Only applies to empty 16384x8192 caches.");
 
@@ -87,6 +89,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         if(!master.Value || !paceGeneration.Value) RestoreVisibility();
         // Both paths share the same room index. Never rebuild dungeon meshes
         // just to switch traversal or portal scheduling.
+        if(entry==exclusive || entry==ultraScreen || entry==slicePlots || entry==wholeDungeon) return;
         if(entry==directHud || entry==leanGraph) { ReleaseHud(); nextUiProbe=0; rejectedUi=false; return; }
         if(entry==trimAtlas)
         {
@@ -180,6 +183,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        dungeonBatch.Clear();
         RestoreGenerationCulledObjects();
         ClearPack();
         preIndex=null;
@@ -217,6 +221,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     {
         if(!master.Value && emptyAtlas) RestoreAtlas();
         ApplyReuse();
+        UpdateDisplayMode();
         UpdateLatency();
         RecordFrame();
         if(Keyboard.current != null && key.Value != Key.None && Keyboard.current[key.Value].wasPressedThisFrame)
@@ -279,6 +284,8 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
     void OnDisable()
     {
+        RestoreDisplayMode();
+        EndPlanning();
         RestoreOutsideLights();
         RestoreGenerator();
         RestoreVisibility();

@@ -58,7 +58,8 @@ public sealed partial class Plugin
     IEnumerable<int> FinishTile(Tile tile)
     {
         foreach(var step in JoinRoom(tile)) yield return step;
-        if(batch.Count>1 && tile)
+        if(wholeDungeon.Value && tile) dungeonBatch.AddRange(batch);
+        else if(batch.Count>1 && tile)
         {
             yield return 0;
             if(tile)

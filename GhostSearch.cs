@@ -37,6 +37,8 @@ public sealed partial class Plugin
 
     // Only inspected BCM and flickering-light call sites, never Unity's global find API.
     // Keep InstanceID order: the ghost consumes RNG per fixture on each peer.
+    static float GhostInterval(float delay)=>current && current.Active(current.ghostRate) ? Policy.GhostDelay(delay) : delay;
+
     static IEnumerable<CodeInstruction> GhostSearches(IEnumerable<CodeInstruction> code)
     {
         foreach(var op in code)
@@ -52,6 +54,9 @@ public sealed partial class Plugin
                     op.operand=AccessTools.Method(typeof(Plugin),nameof(GhostBreaker));
             }
             yield return op;
+            if(op.opcode==OpCodes.Ldsfld && op.operand is FieldInfo field &&
+                field.Name=="ghostCrazyActionInterval" && field.FieldType==typeof(float))
+                yield return CodeInstruction.Call(typeof(Plugin),nameof(GhostInterval));
         }
     }
 

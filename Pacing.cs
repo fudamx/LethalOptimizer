@@ -30,6 +30,12 @@ public sealed partial class Plugin
     {
         bool preserve=keepShadows.Value && master.Value && landed && budgetLights.Value;
         bool fast=preserve && Presets.RetainIndex(lastPreset,preset.Value);
+        if(fast && entry==preset && !stripPasses.Value && ultraStrip.Value && (lastPreset==Preset.UltraFPS)!=(preset.Value==Preset.UltraFPS))
+        {
+            foreach(var pair in marks)
+                if(pair.Key) pair.Key.drawDistance=System.Math.Min(pair.Value.distance,Strip ? 20 : Policy.Decal(fade.Value));
+            refresh=0;
+        }
         lastPreset=preset.Value;
         if(entry==guardSlots || entry==guardRadar) { slotFrames.Clear(); FlushRadar(true); return; }
         if(entry==keepShadows) return;
