@@ -1,6 +1,12 @@
-# LethalOptimizer 2.9.2
+# LethalOptimizer 2.9.3
 
-[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.9.2/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.9.3/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+
+## 2.9.3 · Стены, дверные проёмы и стекло
+
+- Мод сохраняет исходные меши стен, углов, дверей и заглушек DunGen. При регистрации и перед объединением проверяются родительские объекты, знаки масштаба, все слоты материалов и переопределения рендера. В комплексе пропускаются и материалы с нестандартными параметрами UV. Это может увеличить число вызовов отрисовки. После обновления перезапустите игру для новой генерации уровня.
+- В разделе `[03. Shadows & Lighting]` параметр `DarkDoorGlass = true` ослабляет синий оттенок только у штатной вставки HelmetGlass 1 в DoorMesh. Меняется RGB конкретного слота. Исходная прозрачность, преломление, общий материал и лампы сохраняются. Чтобы вернуть исходный оттенок, выберите `false`.
+- Для игровой камеры сохраняются настройки HDRP для Transmission, Distortion, SSR и TransparentSSR. Прежние переключатели отключения этих проходов больше не действуют.
 
 ## 2.9.2 · Язык и сравнение графики
 
@@ -499,7 +505,7 @@ CustomRenderScale = 1.00
 |---|---|---|---|
 | Balanced (по умолчанию) | включено | игровой | игровые |
 | Performance | включено | бюджет 0,10 | игровые |
-| UltraFPS | выключено | бюджет 0,04 | отключает SSS, Transmission, Distortion и SSR |
+| UltraFPS | выключено | бюджет 0,04 | сохраняет проходы стекла, может отключать SSS |
 | Custom | по флагу | игровой или 0,10 | секция `[Camera]` |
 
 Для ручной настройки используйте `Preset = Custom`. Значения принимают `true` или `false`. По умолчанию последние два флага выключены, остальные включены.
@@ -538,7 +544,7 @@ CPU.BudgetMs sets a cooperative registration target of 0.35 ms per frame (0.1–
 | Graphics · SmallProps, PropMeters | true, 33 | Скрывать дальние трубы и мелкий декор, порог 30–35 м / Hide distant pipes and small props with a 2 m return margin |
 | Graphics · RoomDecals | true | Ограничить проекторы комнат порогом PropMeters / Cap room projector distance at PropMeters |
 | Graphics · MinorShadows, ShadowPixels | true, 256 | Предел для точечных источников радиусом до 12 м, 128/256/512 / Short-range room point light shadow cap |
-| Camera · DisableSubsurfaceScattering, DisableTransmission, DisableDistortion, DisableSSR, DisableTransparentSSR | true | Упрощать отрисовку внутри комплекса / Disable selected HDRP passes on the interior gameplay camera |
+| Camera · DisableSubsurfaceScattering | true | Упрощать рассеяние внутри комплекса при включённых переопределениях камеры |
 | Camera · DisableVolumetrics | false | Оставлять объёмный туман / Keep volumetric fog by default |
 
 F10 показывает количество скрытых объектов и материалов, для которых мод включил инстансинг. Эта цифра не равна количеству объединённых вызовов. Если пропадают детали на удалённых камерах, отключите SmallProps. Если изменились стекло, блики или эффекты других модов, верните нужный проход через Camera. Изменения общих материалов и рендереров видны другим камерам.

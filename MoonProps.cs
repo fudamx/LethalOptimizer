@@ -94,7 +94,7 @@ public sealed partial class Plugin
         foreach(var r in pair.Value)
         {
             if(!FixedMoonProp(r) || r.isPartOfStaticBatch || r.sharedMaterial!=pair.Key.mat || r.HasPropertyBlock() ||
-               r.GetComponent<Collider>() || r.GetComponent<MonoBehaviour>()) continue;
+               r.GetComponent<Collider>() || r.GetComponent<MonoBehaviour>() || !BatchSurface(r,false)) continue;
             items.Add(r.gameObject);
         }
         if(items.Count<2) return;

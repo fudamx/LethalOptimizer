@@ -168,7 +168,7 @@ public sealed partial class Plugin
         {
             if(!root || !root.gameObject.activeInHierarchy) return;
             refresh?.Invoke();
-            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?L("ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ"):"LETHAL OPTIMIZER  /  2.9.2";
+            status.text=draft.Count>0 || IngamePlayerSettings.Instance.changesNotApplied?L("ИЗМЕНЕНИЯ НЕ СОХРАНЕНЫ"):"LETHAL OPTIMIZER  /  2.9.3";
         }
         internal void Clear() { bool redraw=draft.ContainsKey(plugin.language); draft.Clear(); if(redraw && root && root.gameObject.activeInHierarchy) Show(page); else Refresh(); }
 

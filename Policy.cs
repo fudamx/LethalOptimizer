@@ -1,6 +1,22 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    internal static bool ProtectedSurface(string name)
+    {
+        if(string.IsNullOrEmpty(name)) return true;
+        const System.StringComparison ignore=System.StringComparison.OrdinalIgnoreCase;
+        return name.IndexOf("door",ignore)>=0 || name.IndexOf("blocker",ignore)>=0 ||
+               name.IndexOf("glass",ignore)>=0 || name.IndexOf("corner",ignore)>=0 ||
+               name.IndexOf("trim",ignore)>=0 || name.IndexOf("wall",ignore)>=0 ||
+               name.IndexOf("connector",ignore)>=0;
+    }
+    internal static bool PositiveScale(float x,float y,float z)=>x>0 && y>0 && z>0;
+    internal static bool StockGlass(float r,float g,float b,float a)=>
+        System.Math.Abs(r-.693f)<.002f && System.Math.Abs(g-.823f)<.002f &&
+        System.Math.Abs(b-1)<.002f && System.Math.Abs(a-.29f)<.002f;
+    internal static bool DefaultUv(float x,float y,float u,float v)=>x==1 && y==1 && u==0 && v==0;
+    internal static bool OpaqueSlot(int queue,float surface,float refraction,bool transparent)=>
+        queue<=2500 && surface==0 && refraction==0 && !transparent;
     internal static bool UltraOption(bool ultra,bool automatic,bool manual)=>manual || (ultra && automatic);
     internal static int MoonSector(float coordinate)=>(int)System.Math.Floor(coordinate/40d);
     internal static bool MicroShadow(float sizeSq)=>sizeSq>0 && sizeSq<1.2f*1.2f;

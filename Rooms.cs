@@ -82,6 +82,7 @@ public sealed partial class Plugin
                r.GetComponentInParent<EnemyAI>() || r.GetComponentInParent<DoorLock>()) continue;
             if(!DungeonMesh(tile,(MeshRenderer)r)) continue;
             r.GetSharedMaterials(materials);
+            if(!SafeSurface((MeshRenderer)r,materials)) continue;
             bool protectedAsset=false;
             foreach(var material in materials)
                 if(material && !Presets.DungeonAsset(material.name)) { protectedAsset=true; break; }

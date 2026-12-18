@@ -22,6 +22,8 @@ public sealed partial class Plugin
 
     void InitGraphics()
     {
+        darkDoorGlass=Config.Bind(Sections.Lights,"DarkDoorGlass",true,
+            "Reduce the additive blue tint on stock facility doors only. Turn off to keep the original RGB.");
         instancing = Config.Bind(Sections.Group("Graphics","Instancing"),"Instancing",true,"Enable instancing on shared opaque HDRP/Lit room materials.");
         clutter = Config.Bind(Sections.Group("Graphics","SmallProps"),"SmallProps",true,"Hide distant static room clutter while inside.");
         simplifyDecals = Config.Bind(Sections.Group("Graphics","RoomDecals"),"RoomDecals",true,"Limit interior projector draw distance.");
@@ -56,7 +58,9 @@ public sealed partial class Plugin
         for(int i=0;i<passes.Length;i++)
         {
             changedPass[i]=passes[i]==FrameSettingsField.SSAO || (preset.Value==Preset.Custom ? disable[i].Value : preset.Value==Preset.UltraFPS && passes[i]!=FrameSettingsField.Volumetrics);
-            if(!inside) changedPass[i]=false;
+            // HDRP frame settings are camera-wide. Keep the game's glass passes even on UltraFPS.
+            if(!inside || passes[i] is FrameSettingsField.Transmission or FrameSettingsField.Distortion
+                or FrameSettingsField.SSR or FrameSettingsField.TransparentSSR) changedPass[i]=false;
             if(!changedPass[i]) continue;
             any=true;
             view.renderingPathCustomFrameSettings.SetEnabled(passes[i],passes[i]==FrameSettingsField.SSAO && !Use(ssao));

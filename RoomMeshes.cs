@@ -111,7 +111,9 @@ public sealed partial class Plugin
                 if(cells.TryGetValue(owner,out var area) && !owners.Contains(area)) owners.Add(area);
             }
             r.GetSharedMaterials(materials);
-            if(f.sharedMesh.subMeshCount!=materials.Count || (chunkRoot && spatial.Value && (materials.Count!=1 || materials[0]!=first.sharedMaterial))) return false;
+            if(!SafeSurface(r,materials) || r.isPartOfStaticBatch || r.additionalVertexStreams ||
+               f.sharedMesh.subMeshCount!=materials.Count || materials[0]!=first.sharedMaterial ||
+               (chunkRoot && spatial.Value && materials.Count!=1)) return false;
             for(int i=0;i<materials.Count;i++)
             {
                 var m=materials[i];

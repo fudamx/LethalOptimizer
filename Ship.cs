@@ -149,7 +149,7 @@ public sealed partial class Plugin
                !t.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
                !filter.sharedMesh.isReadable || filter.sharedMesh.subMeshCount!=1 || r.sharedMaterials.Length!=1) continue;
             var mat=r.sharedMaterial;
-            if(!mat || mat.name.StartsWith("LT_") || (t.name.StartsWith("Cube.") && mat.name!="HangarShipRoomMetal")) continue;
+            if(!mat || !BatchSurface(r,false) || mat.name.StartsWith("LT_") || (t.name.StartsWith("Cube.") && mat.name!="HangarShipRoomMetal")) continue;
             if(!groups.TryGetValue(mat,out var list)) groups[mat]=list=new List<GameObject>();
             list.Add(t.gameObject);
         }

@@ -66,7 +66,8 @@ public sealed partial class Plugin
             {
                 try
                 {
-                    batch.RemoveAll(go=>!go || !go.TryGetComponent<MeshRenderer>(out _));
+                    batch.RemoveAll(go=>!go || !go.TryGetComponent<MeshRenderer>(out var r) ||
+                        !r.enabled || r.isPartOfStaticBatch || r.forceRenderingOff || !BatchSurface(r));
                     if(batch.Count>1) StaticBatchingUtility.Combine(batch.ToArray(),tile.gameObject);
                     foreach(var go in batch) if(go && go.TryGetComponent<MeshRenderer>(out var combinedMesh) && combinedMesh.isPartOfStaticBatch) combined++;
                 }

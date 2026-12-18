@@ -52,7 +52,7 @@ public sealed partial class Plugin
                 r.forceRenderingOff || gridSources.Contains(r) || go.GetComponentInParent<Animator>() ||
                 go.GetComponentInParent<Rigidbody>() || go.GetComponentInParent<DoorLock>() ||
                 go.GetComponentInParent<GrabbableObject>() || !go.TryGetComponent<MeshFilter>(out var filter) ||
-                !filter.sharedMesh || !filter.sharedMesh.isReadable);
+                !filter.sharedMesh || !filter.sharedMesh.isReadable || !BatchSurface(r));
             if(dungeonBatch.Count<2) return;
             StaticBatchingUtility.Combine(dungeonBatch.ToArray(),null);
             int count=0;

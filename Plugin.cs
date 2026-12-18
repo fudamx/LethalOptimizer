@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.9.2")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.9.3")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -91,6 +91,11 @@ public sealed partial class Plugin : BaseUnityPlugin
             return;
         }
         var entry=args.ChangedSetting;
+        if(entry==darkDoorGlass || entry==master)
+        {
+            RefreshGlass(master.Value && landed);
+            if(entry==darkDoorGlass) return;
+        }
         if(entry.Definition.Section=="Exterior") { ResetMoonProps(); refresh=0; return; }
         if(entry.Definition.Section=="Ship") { RestoreShip(); return; }
         if(!master.Value || !paceGeneration.Value) RestoreGenerator();
@@ -293,12 +298,14 @@ public sealed partial class Plugin : BaseUnityPlugin
                 if(!preIndex || !runtime || preIndex!=runtime.Generator.CurrentDungeon) ResetCache();
                 preIndex=null;
                 IndexLights();
+                RefreshGlass(master.Value);
                 TryTrimAtlas();
             }
             landed = true;
         }
         else if(landed)
         {
+            RefreshGlass(false);
             ResetCache(); landed = false;
         }
         if(!master.Value && (applied || preIndex)) ResetCache();
@@ -324,6 +331,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void OnDisable()
     {
+        RefreshGlass(false);
         ResetMoonProps();
         RestoreShip();
         GameplayGc(false);
