@@ -44,6 +44,7 @@ public sealed partial class Plugin
     void AdjustCamera(Camera cam,bool inside)
     {
         bool strip=Strip && GameNetworkManager.Instance?.localPlayerController?.gameplayCamera==cam;
+        inside &= cameraOverrides.Value;
         if(view && (inside!=viewInside || strip!=viewStrip || view.gameObject!=cam.gameObject)) RestoreCamera();
         if((!inside && !strip) || view || !cam.TryGetComponent(out view)) return;
         viewInside=inside;

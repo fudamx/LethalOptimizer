@@ -11,7 +11,7 @@ namespace LethalOptimizer.V1110;
 public sealed partial class Plugin
 {
     LowLatencyMode activeLatency;
-    int oldQueue;
+    int oldQueue, requestedQueue;
     NvQueue nv;
     [StructLayout(LayoutKind.Sequential)]
     struct ThreadPower { public uint version,control,state; }
@@ -45,13 +45,17 @@ public sealed partial class Plugin
     }
     void UpdateLatency()
     {
-        var mode=master.Value && round && Application.isFocused ?
+        bool active=master.Value && round && Application.isFocused;
+        var mode=active ?
             Presets.QueueMode(preset.Value,latency.Value,autoLatency.Value) : LowLatencyMode.Off;
-        if(mode==activeLatency) return;
+        int depth=Policy.QueueDepth(active,smoothPacing.Value,mode!=LowLatencyMode.Off);
+        if(mode==activeLatency && requestedQueue==depth) return;
         StopLatency();
-        if(mode==LowLatencyMode.Off) return;
+        if(depth==0) return;
         oldQueue=QualitySettings.maxQueuedFrames;
-        QualitySettings.maxQueuedFrames=1;
+        requestedQueue=depth;
+        if(oldQueue!=depth) QualitySettings.maxQueuedFrames=depth;
+        if(mode==LowLatencyMode.Off) return;
         activeLatency=mode;
         SetThreadBoost(mode==LowLatencyMode.OnPlusBoost);
         if(Application.platform!=RuntimePlatform.WindowsPlayer || IntPtr.Size!=8 ||
@@ -98,9 +102,10 @@ public sealed partial class Plugin
     void StopLatency()
     {
         SetThreadBoost(false);
-        if(activeLatency==LowLatencyMode.Off) return;
         StopDriver();
-        if(QualitySettings.maxQueuedFrames==1) QualitySettings.maxQueuedFrames=oldQueue;
+        if(requestedQueue!=0 && oldQueue!=requestedQueue && QualitySettings.maxQueuedFrames==requestedQueue)
+            QualitySettings.maxQueuedFrames=oldQueue;
+        requestedQueue=0;
         activeLatency=LowLatencyMode.Off;
     }
 }

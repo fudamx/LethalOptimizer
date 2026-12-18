@@ -7,7 +7,7 @@ namespace LethalOptimizer.V1110;
 
 public sealed partial class Plugin
 {
-    ConfigEntry<bool> wholeDungeon, stripPasses, exclusive, ultraStrip, ultraScreen, ghostRate, slicePlots;
+    ConfigEntry<bool> cameraOverrides, wholeDungeon, stripPasses, exclusive, ultraStrip, ultraScreen, ghostRate, slicePlots;
     readonly List<GameObject> dungeonBatch=new();
     static readonly FrameSettingsField[] heavyPasses={
         FrameSettingsField.DepthOfField, FrameSettingsField.MotionBlur,
@@ -20,11 +20,12 @@ public sealed partial class Plugin
     void InitThroughput()
     {
         ConfigEntry<bool> Flag(string key,bool value,string hint)=>Config.Bind("RenderPipeline",key,value,hint);
+        cameraOverrides=Flag("OverrideGameplayHDRP",false,"Opt into preset-specific camera passes and reduced fog budgets. Off preserves the game camera settings.");
         wholeDungeon=Flag("WholeDungeonStaticBatching",true,"Batch remaining readable structural meshes together instead of per tile. Requires static batching. Next dungeon.");
         stripPasses=Flag("StripHeavyHDRPPasses",false,"Disable bloom, motion blur, and DOF. Limit decals to 20 m.");
-        ultraStrip=Flag("AutoUltraStrip",true,"Enable StripHeavyHDRPPasses automatically in UltraFPS.");
+        ultraStrip=Flag("AutoUltraStrip",false,"Enable StripHeavyHDRPPasses automatically in UltraFPS.");
         exclusive=Flag("PreferExclusiveFullscreen",false,"Request Windows exclusive fullscreen. Actual mode depends on driver support.");
-        ultraScreen=Flag("AutoUltraExclusive",true,"Request exclusive fullscreen automatically in UltraFPS.");
+        ultraScreen=Flag("AutoUltraExclusive",false,"Request exclusive fullscreen automatically in UltraFPS.");
         ghostRate=Config.Bind(Sections.Pack,"ThrottleFacilityGhost",true,"Space out crazy ghost actions by at least 0.5 seconds.");
         slicePlots=Flag("TimeSliceEnemyPlanning",true,"Schedule at most one successful vent assignment per frame on the host.");
     }

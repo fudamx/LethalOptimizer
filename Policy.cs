@@ -68,6 +68,8 @@ internal static class Policy
     internal static int GridChecks(int groups)=>(groups+7)/8;
     internal static int Chunk(float coord)=>(int)System.Math.Floor(coord/24f);
     internal static int Slice(int frame)=>(int)((uint)frame%6);
+    internal static int QueueDepth(bool active,bool smooth,bool lowLatency) =>
+        !active ? 0 : lowLatency ? 1 : smooth ? 2 : 0;
     internal static int Rate(int fps)=>fps<=0 ? -1 : System.Math.Min(1000,fps);
     internal static bool Hitch(float ms)=>ms>14f;
     internal static int Advance(int index)=>(index+1)%300;

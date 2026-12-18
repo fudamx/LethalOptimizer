@@ -31,9 +31,9 @@ public sealed partial class Plugin
                 postfix:new HarmonyLib.HarmonyMethod(typeof(Plugin),nameof(GraphicAdded)));
         }
         catch(System.Exception e) { Logger.LogWarning("Canvas registration: "+e.Message); }
-        directHud=Config.Bind("RenderPipeline","OptimizeUICameraPipeline",true,
+        directHud=Config.Bind("RenderPipeline","OptimizeUICameraPipeline",false,
             "Draw the stock screen camera canvas directly after the world, retaining its projection. Disable for custom HDRP HUD shaders.");
-        leanGraph=Config.Bind("RenderPipeline","OptimizeCameraCullingAndGraph",true,
+        leanGraph=Config.Bind("RenderPipeline","OptimizeCameraCullingAndGraph",false,
             "Skip scene lights, shadows, probes and occlusion queries during UI culling. Cache camera overrides until the camera or configuration changes.");
     }
 

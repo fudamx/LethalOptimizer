@@ -184,6 +184,6 @@ public sealed partial class Plugin
         bool inside=cam && Inside(cam);
         BudgetShadows(cam,cam && landed);
         UpdateFrameCost(cam,inside);
-        if(inside) MotionPass(cam);
+        if(inside && cameraOverrides.Value) MotionPass(cam);
     }
 }

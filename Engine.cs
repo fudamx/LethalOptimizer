@@ -152,7 +152,7 @@ public sealed partial class Plugin
     }
     void FogBudget(Camera cam,bool inside)
     {
-        if(!inside || !Use(fog))
+        if(!cameraOverrides.Value || !inside || !Use(fog))
         {
             if(fogVolume) fogVolume.enabled=false;
             return;

@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.6.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.6.2")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -37,7 +37,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     {
         BeginLayout();
         preset=Config.Bind(Sections.Quick,"Preset",Preset.Balanced,
-            "Balanced preserves SSAO and fog. Performance reduces fog. UltraFPS reduces shadows and disables SSAO. Custom uses manual switches.");
+            "Balanced preserves game rendering. Performance and UltraFPS reduce shadow budgets. Custom uses manual switches.");
         scalePreset=Config.Bind(Sections.Quick,"ResolutionPreset","Default",new ConfigDescription(
             "3D only. Default keeps the game texture. Native matches window pixels. 720p 1280x720, 900p 1600x900, 1080p 1920x1080, 1440p 2560x1440, 2160p_4K 3840x2160.",
             new AcceptableValueList<string>(Sections.Choices)));
@@ -290,6 +290,8 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
     void OnDisable()
     {
+        StopLatency();
+        RestoreRate();
         RestoreDisplayMode();
         EndPlanning();
         RestoreOutsideLights();

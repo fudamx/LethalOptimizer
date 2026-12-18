@@ -17,7 +17,7 @@ public sealed partial class Plugin
         manualRate=Flag("ThrottleDistantAnimatorRate","Drive safe invisible looping animations beyond 28m at 18 Hz.");
         quickChecks=Flag("CacheVanillaChecks","Reuse player input lookups, stagger distant light checks and skip idle occlusion.");
         cacheMaps=Flag("EnableOnDemandShadows","Cache stationary facility lights. Refresh near actors and moving bodies.");
-        stripUi=Flag("OptimizeUICamera","Skip world effects and postprocessing on UI-only UICamera.");
+        stripUi=Config.Bind(Sections.Group("FrameCost","OptimizeUICamera"),"OptimizeUICamera",false,"Skip world effects and postprocessing on UI-only UICamera.");
         joinMeshes=Flag("CombineRoomStaticMeshes","Combine compatible structural meshes per tile.");
         cullLayers=Flag("CullInvisibleOverlays","Sleep transparent noninteractive visor graphics before canvas rebuild.");
         boneLimit=Flag("ReduceDistantSkinWeights","Two bone weights on distant invisible meshes.");
