@@ -63,8 +63,9 @@ internal static class Presets
         Preset.UltraFPS => 2,
         _ => System.Math.Clamp(custom,0,64)
     };
-    internal static bool SkipMotion(Preset preset,bool manual,bool blur) =>
-        !blur && (manual || preset==Preset.Performance || preset==Preset.UltraFPS);
+    internal static bool SkipMotion(bool manual,bool blur,bool temporal) => manual && !blur && !temporal;
+    internal static string ConflictNames(bool hd,bool chameleon) =>
+        hd ? (chameleon ? "HDLCPatch + Chameleon" : "HDLCPatch") : chameleon ? "Chameleon" : "";
     internal static bool Resolve(Preset p,string key,bool manual) => p==Preset.Custom ? manual :
         key=="DisableSSAO" ? p==Preset.UltraFPS :
         key=="ReduceVolumetricFog" ? p!=Preset.Balanced : true;

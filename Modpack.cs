@@ -16,6 +16,10 @@ public sealed partial class Plugin
 {
     const string Pack="ModpackOptimizers";
     ConfigEntry<bool> hdGuard, cold, adaptivePortal, entranceGuard, bodyGuard, brutal, generic, loader, cosmetics, mirage, scanGuard;
+    ConfigEntry<bool> warnConflicts;
+    string conflicts="";
+    bool conflictDismissed;
+    bool ShowConflict=>warnConflicts.Value && !conflictDismissed && conflicts.Length!=0;
     bool hdInstalled, hasLoader, hasMirage, hasSuits;
     Type accessory;
     void InitPack()
@@ -40,6 +44,8 @@ public sealed partial class Plugin
         RegisterMenu();
         var plugins=Chainloader.PluginInfos;
         hdInstalled=plugins.ContainsKey("HDLCPatch");
+        conflicts=Presets.ConflictNames(hdInstalled,plugins.ContainsKey("butterystancakes.lethalcompany.chameleon"));
+        if(ShowConflict) Logger.LogWarning($"Possible graphics conflict: {conflicts}. Disable these mods if you see trails or halos.");
         hasLoader=plugins.ContainsKey("imabatby.lethallevelloader");
         hasMirage=plugins.ContainsKey("qwbarch.Mirage");
         hasSuits=plugins.ContainsKey("me.swipez.melonloader.morecompany") || plugins.ContainsKey("x753.More_Suits");

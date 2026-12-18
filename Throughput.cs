@@ -11,7 +11,7 @@ public sealed partial class Plugin
     readonly List<GameObject> dungeonBatch=new();
     static readonly FrameSettingsField[] heavyPasses={
         FrameSettingsField.DepthOfField, FrameSettingsField.MotionBlur,
-        FrameSettingsField.Bloom, FrameSettingsField.ReprojectionForVolumetrics
+        FrameSettingsField.Bloom
     };
     bool viewInside, viewStrip, requestedExclusive;
     FullScreenMode oldMode;
@@ -21,7 +21,7 @@ public sealed partial class Plugin
     {
         ConfigEntry<bool> Flag(string key,bool value,string hint)=>Config.Bind("RenderPipeline",key,value,hint);
         wholeDungeon=Flag("WholeDungeonStaticBatching",true,"Batch remaining readable structural meshes together instead of per tile. Requires static batching. Next dungeon.");
-        stripPasses=Flag("StripHeavyHDRPPasses",false,"Disable bloom, motion blur, DOF and fog reprojection. Limit decals to 20 m.");
+        stripPasses=Flag("StripHeavyHDRPPasses",false,"Disable bloom, motion blur, and DOF. Limit decals to 20 m.");
         ultraStrip=Flag("AutoUltraStrip",true,"Enable StripHeavyHDRPPasses automatically in UltraFPS.");
         exclusive=Flag("PreferExclusiveFullscreen",false,"Request Windows exclusive fullscreen. Actual mode depends on driver support.");
         ultraScreen=Flag("AutoUltraExclusive",true,"Request exclusive fullscreen automatically in UltraFPS.");

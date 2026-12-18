@@ -16,7 +16,7 @@ public sealed partial class Plugin
         budgetLights=Config.Bind(Sections.Group("Graphics","EnableShadowBudget"),"EnableShadowBudget",true,"Limit realtime shadow lights while landed.");
         shadowLimit=Config.Bind(Sections.Group("Graphics","MaxActiveShadowLights"),"MaxActiveShadowLights",6,
             new ConfigDescription("Balanced/Custom limit. Performance uses 4 and UltraFPS 2.",new AcceptableValueRange<int>(0,64)));
-        motion=Config.Bind(Sections.Group("Camera","DisableMotionVectors"),"DisableMotionVectors",false,"Skip motion vectors without motion blur. Automatic in Performance and UltraFPS.");
+        motion=Config.Bind(Sections.Group("Camera","DisableMotionVectors"),"DisableMotionVectors",false,"Explicit opt-in only. Keep vectors for motion blur, temporal AA and fog reprojection.");
         halfRate=Config.Bind(Sections.Group("CPU","ThrottleDistantEnemyAnimators"),"ThrottleDistantEnemyAnimators",true,"Half rate only for event-free cosmetic enemy loops behind closed doors beyond 30m.");
     }
 
@@ -163,7 +163,9 @@ public sealed partial class Plugin
         if(!view) return;
         var hd=HDCamera.GetOrCreate(cam);
         var blur=hd.volumeStack?.GetComponent<MotionBlur>();
-        bool off=Presets.SkipMotion(preset.Value,motion.Value,blur==null || blur.IsActive());
+        bool temporal=view.antialiasing==HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing ||
+            hd.frameSettings.IsEnabled(FrameSettingsField.ReprojectionForVolumetrics);
+        bool off=Presets.SkipMotion(motion.Value,blur==null || blur.IsActive(),temporal);
         if(off==motionOff) return;
         SetMotion(FrameSettingsField.ObjectMotionVectors,off);
         SetMotion(FrameSettingsField.MotionVectors,off);

@@ -115,7 +115,8 @@ public sealed partial class Plugin
         }
         if((guess=="CPU main" || guess=="timings unavailable") && awake>=80) guess = $"check physics ({awake})";
         string color = fps<40 ? "#ff725e" : "#ffd459";
-        string display = $"<b>LETHAL OPTIMIZER   /   {(master.Value?"ON":"OFF")}     {fps:F1} FPS</b>\n"+
+        string display = (ShowConflict ? $"<color=#ffd459>Graphics conflict? {conflicts}   [F9] dismiss</color>   {fps:F1} FPS\n" :
+            $"<b>LETHAL OPTIMIZER   /   {(master.Value?"ON":"OFF")}     {fps:F1} FPS</b>\n")+
             $"Frame {1000/fps:F2} ms     P95 {p95:F2} ms\n"+
             $"CPU main {Ms(cpu)}     GPU {Ms(gpu)}   Draws {(drawCalls.Valid ? drawCalls.LastValue : 0)}\n"+
             $"Shadow lights {shadow}    Culled {off}    Decals {decal}\n"+

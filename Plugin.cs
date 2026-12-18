@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.6.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.6.1")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -56,6 +56,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         key = Config.Bind(Sections.Diagnostics,"ShowOverlayHotkey",Key.F10,"Toggle the performance overlay.");
         overlayCorner=Config.Bind(Sections.Diagnostics,"OverlayPosition",Corner.TopLeft,"Screen corner for the performance overlay.");
         overlaySize=Config.Bind(Sections.Diagnostics,"OverlayFontSize",16,new ConfigDescription("Overlay font size in pixels.",new AcceptableValueRange<int>(10,28)));
+        warnConflicts=Config.Bind(Sections.Quick,"WarnConflictingMods",true,"Log possible graphics conflicts and show a dismissible warning in the diagnostics overlay.");
         InitPack();
         InitRegistration();
         InitEngine(); InitStructure(); InitLoop();
@@ -89,6 +90,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         if(!master.Value || !paceGeneration.Value) RestoreVisibility();
         // Both paths share the same room index. Never rebuild dungeon meshes
         // just to switch traversal or portal scheduling.
+        if(entry==warnConflicts) return;
         if(entry==exclusive || entry==ultraScreen || entry==slicePlots || entry==wholeDungeon) return;
         if(entry==directHud || entry==leanGraph) { ReleaseHud(); nextUiProbe=0; rejectedUi=false; return; }
         if(entry==trimAtlas)
@@ -229,7 +231,11 @@ public sealed partial class Plugin : BaseUnityPlugin
             if(Keyboard.current.shiftKey.isPressed && recordHitches.Value) DumpHitches();
             else Toggle();
         }
-        if(panel && panel.activeSelf) Sample();
+        if(panel && panel.activeSelf)
+        {
+            if(ShowConflict && Keyboard.current!=null && Keyboard.current.f9Key.wasPressedThisFrame) conflictDismissed=true;
+            Sample();
+        }
         if(Time.unscaledTime>=nextScale)
         {
             nextScale=Time.unscaledTime+.2f;
