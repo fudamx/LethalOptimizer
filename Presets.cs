@@ -24,7 +24,21 @@ internal static class Presets
         preset==VisualPreset.Custom?manual:preset==VisualPreset.Vanilla?SpatialAA.Vanilla:SpatialAA.SMAA;
 
     internal static bool Brick(string name)=>name!=null && name.IndexOf("brick",System.StringComparison.OrdinalIgnoreCase)>=0;
-    internal const float ContactLength=.075f;
+    internal const float ContactLength=.05f;
+    internal static bool Shell(string name)
+    {
+        string n=name.ToLowerInvariant();
+        return n.Contains("wall") || n.Contains("ceil") || n.Contains("floor") || n.Contains("door") ||
+            n.Contains("blocker") || n.Contains("corner") || n.Contains("brick") || n.Contains("panel") ||
+            n.Contains("catwalk") || n.Contains("roof") || n.Contains("pillar") || n.Contains("stair");
+    }
+    internal static bool TileProp(string name,string slot,float sizeSq)
+    {
+        if(sizeSq>16 || Shell(name) || Shell(slot) || !FixedPart(name) || !FixedPart(slot)) return false;
+        string n=name.ToLowerInvariant();
+        return n.Contains("pipe") || n.Contains("bolt") || n.Contains("bracket") || n.Contains("clamp") ||
+            n.Contains("conduit") || n.Contains("cable") || n.Contains("screw");
+    }
     internal static bool StructuralSlot(string name) =>
         FixedPart(name) && (name.Contains("Wall") || name.Contains("Floor") || name.Contains("Ceiling") ||
         name.Contains("Catwalk") || name=="RailBase");

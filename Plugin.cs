@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.11.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.12.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -77,6 +77,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         trimAtlas=Config.Bind(Sections.Advanced,"CompactUnusedReflectionAtlas",false,
             "Release unused HDRP reflection storage until the first probe. Only applies to empty 16384x8192 caches.");
 
+        wallOcclusion=Config.Bind(Sections.Lights,"WallAndDoorShadowOcclusion",true,"Two-sided facility walls and cached soft shadows near the player.");
         InitVisuals();
         InitWatchdog();
         FinishLayout();
@@ -178,7 +179,7 @@ public sealed partial class Plugin : BaseUnityPlugin
             lastLightIndex=roomIndex;
             foreach(var l in indoor)
             {
-                if(!l) continue;
+                if(!l || wallMaps.ContainsKey(l)) continue;
                 bool off = Policy.Cull((eye-l.transform.position).sqrMagnitude,range,lights.ContainsKey(l));
                 if(off && l.shadows != LightShadows.None)
                 {
@@ -211,7 +212,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetScene(bool keepLights)
     {
         ResetMoonProps();
-        dungeonBatch.Clear();
+        ClearWallShadows();
         RestoreGenerationCulledObjects();
         ClearPack();
         preIndex=null;
@@ -248,6 +249,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void Update()
     {
         PulseWatchdog();
+        TickWallShadows();
         if(!master.Value && emptyAtlas) RestoreAtlas();
         ApplyReuse();
         UpdateDisplayMode();
@@ -344,6 +346,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void OnDisable()
     {
         StopWatchdog();
+        ClearWallShadows();
         ResetVisuals(true);
         RefreshGlass(false);
         ResetMoonProps();

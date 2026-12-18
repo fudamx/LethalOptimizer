@@ -90,7 +90,6 @@ public sealed partial class Plugin
                 }
                 else roomSkips++;
                 roomIndex++;
-                if(roomIndex==rooms.Count) FlushDungeon();
                 if(roomIndex%16==0 || roomIndex==rooms.Count) sweeping=true;
                 if(roomIndex>=rooms.Count || (sliceGeneration.Value && roomIndex%Policy.TileSlice(rooms.Count)==0)) break;
             }

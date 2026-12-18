@@ -35,6 +35,8 @@ public sealed partial class Plugin
             foreach(var name in new[]{"OpenOrCloseDoor","SetDoorAsOpen","OpenDoorAsEnemy"})
                 Post(typeof(DoorLock),name,nameof(DoorEvent));
             watchDoors=true;
+            foreach(var name in new[]{"TriggerAnimation","TriggerAnimationNonPlayer","UpdateAnimClientRpc","SetBoolOnClientOnly"})
+                Post(typeof(AnimatedObjectTrigger),name,nameof(AnimatedDoorEvent));
         }
         catch(Exception ex) { Logger.LogWarning(ex.Message); }
         try { Post(typeof(RoundManager),"FinishGeneratingLevel",nameof(StartIndex)); }

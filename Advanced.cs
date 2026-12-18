@@ -71,9 +71,9 @@ public sealed partial class Plugin
     }
     Cell effectsOrigin;
     bool doorsDirty=true,watchDoors;
-    static void DoorEvent()
+    static void DoorEvent(DoorLock __instance)
     {
-        if(current) current.doorsDirty=true;
+        if(current) { current.doorsDirty=true; current.DoorMoved(__instance); }
     }
     void RefreshEffects(Vector3 eye,bool changed)
     {
@@ -94,7 +94,7 @@ public sealed partial class Plugin
             if(!l) continue;
             if(hide)
             {
-                if(l.isActiveAndEnabled && !LightsVisibleRoom(l) && (l.transform.position-portalEye).sqrMagnitude>(l.range+3)*(l.range+3))
+                if(!NearShell(l,portalEye) && l.isActiveAndEnabled && !LightsVisibleRoom(l) && (l.transform.position-portalEye).sqrMagnitude>(l.range+3)*(l.range+3))
                 { portalDark.Add(l); l.enabled=false; }
             }
             else if(portalDark.Remove(l) && !l.enabled) l.enabled=true;

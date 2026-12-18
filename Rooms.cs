@@ -51,6 +51,7 @@ public sealed partial class Plugin
             if(!light || light.type==LightType.Directional || light.GetComponentInParent<GrabbableObject>() ||
                light.GetComponentInParent<EnemyAI>() || light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked) continue;
             if(hall && ProtectSpot(light)) continue;
+            RegisterWallLamp(light);
             if(portalFx.Value && light.type==LightType.Point && light.range<=12 && FixedEffect(light,tile) &&
                cells.TryGetValue(tile,out var owner)) owner.Lamps.Add(light);
             if(interior.Value || Use(fullLights)) indoor.Add(light);
@@ -78,8 +79,9 @@ public sealed partial class Plugin
         {
             yield return 0;
             if(!tile) { meshGroups.Clear(); batch.Clear(); yield break; }
-            if(!r || !(r is MeshRenderer) || r.GetComponentInParent<GrabbableObject>() ||
-               r.GetComponentInParent<EnemyAI>() || r.GetComponentInParent<DoorLock>()) continue;
+            if(!(r is MeshRenderer mr) || !mr || r.GetComponentInParent<GrabbableObject>() ||
+               r.GetComponentInParent<EnemyAI>()) continue;
+            if(RegisterShell(mr) || r.GetComponentInParent<DoorLock>()) continue;
             if(!DungeonMesh(tile,(MeshRenderer)r)) continue;
             r.GetSharedMaterials(materials);
             if(!SafeSurface((MeshRenderer)r,materials)) continue;

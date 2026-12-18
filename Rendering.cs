@@ -124,7 +124,7 @@ public sealed partial class Plugin
         ranked.Clear();
         foreach(var l in allLights)
         {
-            if(!l || !l.isActiveAndEnabled || (l.shadows==LightShadows.None && !limited.ContainsKey(l))) continue;
+            if(!l || wallMaps.ContainsKey(l) || !l.isActiveAndEnabled || (l.shadows==LightShadows.None && !limited.ContainsKey(l))) continue;
             var point=l.transform.position;
             float sq=(point-eye).sqrMagnitude;
             bool sun=l.type==LightType.Directional;

@@ -13,7 +13,7 @@ public sealed partial class Plugin
     readonly List<(MeshRenderer mesh,List<Cell> owners)> sharedChunks=new();
     bool QueueJoin(Tile tile,MeshRenderer r)
     {
-        if((!joinMeshes.Value && !spatial.Value) || r.isPartOfStaticBatch || r.forceRenderingOff ||
+        if(!SmallProp(r) || (!joinMeshes.Value && !spatial.Value) || r.isPartOfStaticBatch || r.forceRenderingOff ||
            !r.gameObject.activeInHierarchy || materials.Count==0 || r.HasPropertyBlock() || r.lightmapIndex>=0 || r.realtimeLightmapIndex>=0 ||
            r.probeAnchor || r.additionalVertexStreams || r.GetComponentInParent<LODGroup>() ||
            r.GetComponentInParent<AnimatedObjectTrigger>() || r.GetComponentInParent<SteamValveHazard>() ||
@@ -48,7 +48,7 @@ public sealed partial class Plugin
             {
                 var pos=r.bounds.center;
                 var cell=grid ? new Vector3Int(Policy.Chunk(pos.x),0,Policy.Chunk(pos.z)) : Vector3Int.RoundToInt(pos/16f);
-                var chunk=(tile.transform.parent,cell,materials[0],layer,
+                var chunk=(tile.transform,cell,materials[0],layer,
                     r.renderingLayerMask,r.shadowCastingMode,r.receiveShadows,r.lightProbeUsage,r.reflectionProbeUsage,r.motionVectorGenerationMode);
                 if(!chunks.TryGetValue(chunk,out var entries)) chunks.Add(chunk,entries=new());
                 entries.Add(r);
@@ -107,11 +107,11 @@ public sealed partial class Plugin
             if(chunkRoot)
             {
                 var owner=r.GetComponentInParent<Tile>();
-                if(!owner || owner.transform.parent!=parent) return false;
+                if(!owner || owner.transform!=parent) return false;
                 if(cells.TryGetValue(owner,out var area) && !owners.Contains(area)) owners.Add(area);
             }
             r.GetSharedMaterials(materials);
-            if(!SafeSurface(r,materials) || r.isPartOfStaticBatch || r.additionalVertexStreams ||
+            if(!SmallProp(r) || !SafeSurface(r,materials) || r.isPartOfStaticBatch || r.additionalVertexStreams ||
                f.sharedMesh.subMeshCount!=materials.Count || materials[0]!=first.sharedMaterial ||
                (chunkRoot && spatial.Value && materials.Count!=1)) return false;
             for(int i=0;i<materials.Count;i++)
@@ -171,7 +171,6 @@ public sealed partial class Plugin
                 details.Add(new Detail{Mesh=dest,Bounds=dest.bounds,Hide=true});
             var sources=list.ToArray();
             joins.Add((node,mesh,sources));
-            if(wholeDungeon.Value && Use(batching) && !small) dungeonBatch.Add(node);
             joinedUnread+=unread;
             if(managed || (chunkRoot && spatial.Value)) TrackGrid(dest,sources);
             else foreach(var r in list) r.enabled=false;

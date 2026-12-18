@@ -62,8 +62,8 @@ public sealed partial class Plugin
         if(Visual(gtao) && SystemInfo.supportsComputeShaders)
         {
             var ao=profile.Add<ScreenSpaceAmbientOcclusion>();
-            ao.intensity.Override(.60f);
-            ao.radius.Override(.65f);
+            ao.intensity.Override(.45f);
+            ao.radius.Override(.50f);
             ao.temporalAccumulation.Override(false);
             allowAo=true;
         }

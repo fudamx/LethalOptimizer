@@ -45,21 +45,18 @@ public sealed partial class Plugin
 
     void Candidate(MeshRenderer r)
     {
-        if(!Use(batching) || !r.enabled || !r.gameObject.activeInHierarchy || r.isPartOfStaticBatch ||
+        if(!Use(batching) || !SmallProp(r) || !r.enabled || !r.gameObject.activeInHierarchy || r.isPartOfStaticBatch ||
            r.GetComponentInParent<NetworkObject>() || r.GetComponentInParent<AnimatedObjectTrigger>() ||
            !r.TryGetComponent<MeshFilter>(out var f) || !f.sharedMesh || !f.sharedMesh.isReadable ||
            f.sharedMesh.vertexCount==0 || !r.sharedMaterial || r.sharedMaterial.renderQueue>2500) return;
         var name=r.name.ToLowerInvariant();
         if(name.Contains("door") || name.Contains("trap") || name.Contains("moving") || name.Contains("collider") || r.GetComponentInParent<SteamValveHazard>()) return;
-        if(name.Contains("wall") || name.Contains("floor") || name.Contains("ceil") ||
-           name.Contains("pillar") || name.Contains("stair") ||
-           name.StartsWith("pipe.") || name.StartsWith("barsoptimized")) batch.Add(r.gameObject);
+        if(wholeDungeon.Value || name.StartsWith("pipe.")) batch.Add(r.gameObject);
     }
     IEnumerable<int> FinishTile(Tile tile)
     {
         foreach(var step in JoinRoom(tile)) yield return step;
-        if(wholeDungeon.Value && tile) dungeonBatch.AddRange(batch);
-        else if(batch.Count>1 && tile)
+        if(batch.Count>1 && tile)
         {
             yield return 0;
             if(tile)
@@ -67,7 +64,7 @@ public sealed partial class Plugin
                 try
                 {
                     batch.RemoveAll(go=>!go || !go.TryGetComponent<MeshRenderer>(out var r) ||
-                        !r.enabled || r.isPartOfStaticBatch || r.forceRenderingOff || !BatchSurface(r));
+                        !r.enabled || r.isPartOfStaticBatch || r.forceRenderingOff || !SmallProp(r) || r.GetComponentInParent<Tile>()!=tile || !BatchSurface(r));
                     if(batch.Count>1) StaticBatchingUtility.Combine(batch.ToArray(),tile.gameObject);
                     foreach(var go in batch) if(go && go.TryGetComponent<MeshRenderer>(out var combinedMesh) && combinedMesh.isPartOfStaticBatch) combined++;
                 }
@@ -202,6 +199,7 @@ public sealed partial class Plugin
         {
             var l=indoor[lightCursor++%indoor.Count];
             if(!l || l.type!=LightType.Point || l.range>12) continue;
+            if(wallMaps.ContainsKey(l)) continue;
             if(budgetLights.Value && (limited.ContainsKey(l) || l.shadows!=LightShadows.None)) continue;
             bool off=Presets.Far((l.transform.position-eye).sqrMagnitude,dark.Contains(l)) && !LightsVisibleRoom(l);
             if(off && l.enabled) { dark.Add(l); l.enabled=false; }
