@@ -27,12 +27,16 @@ public sealed partial class Plugin
             return true;
         }
     }
-    readonly Dictionary<Type,(float until,Array items)> fixtureLookups=new();
-    int lookupHits, lookupMisses;
+    static readonly Func<NetworkObject,List<NetworkBehaviour>> spawnedBehaviours=FixtureGetter();
 
-    static void InvalidateFixtures()
+    static Func<NetworkObject,List<NetworkBehaviour>> FixtureGetter()
     {
-        if(current && current.fixtureLookups.Count!=0) current.fixtureLookups.Clear();
+        try
+        {
+            var getter=AccessTools.PropertyGetter(typeof(NetworkObject),"ChildNetworkBehaviours");
+            return getter==null ? null : AccessTools.MethodDelegate<Func<NetworkObject,List<NetworkBehaviour>>>(getter);
+        }
+        catch(Exception) { return null; }
     }
 
     // Only inspected BCM and flickering-light call sites, never Unity's global find API.
@@ -48,7 +52,8 @@ public sealed partial class Plugin
             {
                 var t=m.GetGenericArguments()[0];
                 if(m.Name=="FindObjectsOfType" && (t==typeof(DoorLock) || t==typeof(TerminalAccessibleObject) ||
-                   t==typeof(FlashlightItem) || t==typeof(Turret) || t==typeof(Landmine) || t==typeof(SpikeRoofTrap)))
+                   t==typeof(FlashlightItem) || t==typeof(Turret) || t==typeof(Landmine) || t==typeof(SpikeRoofTrap) ||
+                    t.FullName=="BrutalCompanyMinus.Minus.MonoBehaviours.GrabbableLandmine"))
                     op.operand=AccessTools.Method(typeof(Plugin),nameof(GhostTargets)).MakeGenericMethod(t);
                 else if(m.Name=="FindObjectOfType" && t==typeof(BreakerBox))
                     op.operand=AccessTools.Method(typeof(Plugin),nameof(GhostBreaker));
@@ -72,29 +77,24 @@ public sealed partial class Plugin
     {
         var p=current;
         if(!p || !p.landed || !p.Active(p.ghostSearch)) return Object.FindObjectsOfType<T>();
-        float now=Time.unscaledTime;
-        if(p.fixtureLookups.TryGetValue(typeof(T),out var cached) && now<cached.until)
+        var network=NetworkManager.Singleton;
+        if(spawnedBehaviours==null || !network || !network.IsListening || network.SpawnManager==null ||
+            !typeof(NetworkBehaviour).IsAssignableFrom(typeof(T))) return Object.FindObjectsOfType<T>();
+
+        // Only network fixtures participate. Read NGO's live list on every query:
+        // no stale empty arrays, no per-spawn invalidation or scene-wide searches.
+        List<T> matches=null;
+        foreach(var net in network.SpawnManager.SpawnedObjectsList)
         {
-            var items=(T[])cached.items;
-            bool valid=true;
-            foreach(var item in items)
-                if(!item || !item.gameObject.activeInHierarchy) { valid=false; break; }
-            if(valid)
-            {
-                p.lookupHits++;
-                return (T[])items.Clone();
-            }
+            if(!net || !net.IsSpawned) continue;
+            var children=spawnedBehaviours(net);
+            if(children==null) return Object.FindObjectsOfType<T>();
+            foreach(var child in children)
+                if(child is T item && item && item.gameObject.activeInHierarchy)
+                    (matches??=new List<T>()).Add(item);
         }
-        p.lookupMisses++;
-        p.fixtureLookups.Remove(typeof(T));
-        var found=Object.FindObjectsOfType<T>(true);
-        foreach(var item in found)
-        {
-            var net=item ? item.GetComponentInParent<NetworkObject>() : null;
-            if(!net || !net.IsSpawned || !item.gameObject.activeInHierarchy)
-                return Array.FindAll(found,x=>x && x.gameObject.activeInHierarchy);
-        }
-        if(found.Length!=0) p.fixtureLookups[typeof(T)]=(now+3.5f,found);
-        return (T[])found.Clone();
+        if(matches==null) return Array.Empty<T>();
+        matches.Sort((a,b)=>a.GetInstanceID().CompareTo(b.GetInstanceID()));
+        return matches.ToArray();
     }
 }

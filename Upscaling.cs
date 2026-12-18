@@ -13,9 +13,10 @@ public sealed partial class Plugin
     ConfigEntry<bool> enableFsr,autoFsr;
     ConfigEntry<float> sharpness;
     ConfigEntry<LowLatencyMode> latency;
-    ConfigEntry<bool> autoLatency, smoothPacing;
+    ConfigEntry<bool> autoLatency, smoothPacing, paceGc;
     void InitDisplay()
     {
+        paceGc=Config.Bind(Sections.Rate,"PaceGameplayGC",true,"Limit incremental GC slices to 0.75 ms after landing. Does not disable garbage collection.");
         smoothPacing=Config.Bind(Sections.Rate,"SmoothFramePacing",true,"Request a two-frame queue when LowLatencyMode is Off. MaxFPS controls the optional cap with DisableVSync.");
         latency=Config.Bind(Sections.Group("Latency","LowLatencyMode"),"LowLatencyMode",LowLatencyMode.Off,"On requests a one-frame queue. OnPlusBoost additionally requests NVIDIA GPU boost.");
         autoLatency=Config.Bind(Sections.Group("Latency","AutoUltraLatency"),"AutoUltraLatency",false,"Use On for UltraFPS when the manual setting is Off. Disable for manual Off.");

@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.6.2")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.7.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -63,6 +63,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         InitGraphics();
         InitRendering(); InitPacing(); InitDisplay(); InitFrameCost();
         InitializeBudget();
+        InitShip();
         InitRun();
         InitAdvanced();
         InitGeneration();
@@ -86,6 +87,7 @@ public sealed partial class Plugin : BaseUnityPlugin
             return;
         }
         var entry=args.ChangedSetting;
+        if(entry.Definition.Section=="Ship") { RestoreShip(); return; }
         if(!master.Value || !paceGeneration.Value) RestoreGenerator();
         if(!master.Value || !paceGeneration.Value) RestoreVisibility();
         // Both paths share the same room index. Never rebuild dungeon meshes
@@ -262,6 +264,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         if(master.Value && !HoldIndex() && (landed || (preIndex && rooms!=null && roomIndex<rooms.Count))) Register();
         if(Time.unscaledTime < next && (!round || landed==round.shipHasLanded || departed)) return;
         next = Time.unscaledTime + .25f;
+        GameplayGc(master.Value && landed && round && round.shipHasLanded && !round.shipIsLeaving && paceGc.Value);
         var s = StartOfRound.Instance;
         if(!s || round != s)
         {
@@ -288,8 +291,29 @@ public sealed partial class Plugin : BaseUnityPlugin
         }
         if(!master.Value && (applied || preIndex)) ResetCache();
     }
+    ulong savedSlice;
+    void GameplayGc(bool active)
+    {
+        if(!UnityEngine.Scripting.GarbageCollector.isIncremental) return;
+        var slice=UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds;
+        if(active)
+        {
+            if(savedSlice!=0 || slice<=Policy.GameplaySlice(slice)) return;
+            savedSlice=slice;
+            UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds=Policy.GameplaySlice(slice);
+        }
+        else if(savedSlice!=0)
+        {
+            if(slice==Policy.GameplaySlice(savedSlice))
+                UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds=savedSlice;
+            savedSlice=0;
+        }
+    }
+
     void OnDisable()
     {
+        RestoreShip();
+        GameplayGc(false);
         StopLatency();
         RestoreRate();
         RestoreDisplayMode();

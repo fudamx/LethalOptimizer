@@ -31,7 +31,7 @@ public sealed partial class Plugin
         adaptivePortal=Config.Bind(Sections.Advanced,"EnableAdaptivePortalRefresh",true,
             "ImmersiveEntrance: 15 Hz for a stationary view, 30 Hz on movement or actor activity. Full texture resolution at both rates.");
         bodyGuard=Flag("OptimizeOpenBodyCams","Limit monitor cameras to 18 Hz unless explicitly kept on.");
-        ghostSearch=Flag("OptimizeFacilityGhostSearches","Reuse ordered network fixture lookups during short BrutalCompanyMinus ghost bursts.");
+        ghostSearch=Flag("OptimizeFacilityGhostSearches","Use live spawned network fixtures for BrutalCompanyMinus ghost actions. Disable for custom non-networked fixtures.");
         brutal=Flag("OptimizeBrutalCompanyMinus","Guard uninitialized UI input and player references.");
         generic=Flag("OptimizeThirdPartyModOverhead","Limit duplicate informational disk logs and reuse identical static tile materials.");
         loader=Flag("OptimizeLethalLevelLoader","Wait for the runtime dungeon before starting host generation.");
@@ -85,8 +85,6 @@ public sealed partial class Plugin
             }
             catch(Exception e) { Logger.LogWarning("Skipped flashlights: "+e.Message); }
             var net=Target("Drinkable.BrutalCompanyMinus","BrutalCompanyMinus.Net");
-            Add(typeof(Unity.Netcode.NetworkObject),"InvokeBehaviourNetworkSpawn",nameof(InvalidateFixtures));
-            Add(typeof(Unity.Netcode.NetworkObject),"InvokeBehaviourNetworkDespawn",nameof(InvalidateFixtures));
             Add(ghost,"OnUpdate",null,rewrite:nameof(GhostSearches));
             Add(net,"MessWithDoorsClientRpc",null,rewrite:nameof(GhostSearches));
             Add(net,"MessWithBreakerClientRpc",null,rewrite:nameof(GhostSearches));

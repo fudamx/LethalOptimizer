@@ -2,6 +2,16 @@ namespace LethalOptimizer;
 internal static class Policy
 {
     internal static bool UltraOption(bool ultra,bool automatic,bool manual)=>manual || (ultra && automatic);
+    internal static bool ShipAway(bool inside,bool aboard,bool closed,float distanceSquared)=>
+        inside || (!aboard && closed && distanceSquared>18*18);
+    internal static bool MonitorDue(double now,ref double next)
+    {
+        const double step=1d/24;
+        if(now<next) return false;
+        next=now-next>=step ? now+step : next+step;
+        return true;
+    }
+    internal static ulong GameplaySlice(ulong original)=>System.Math.Min(750000UL,original);
     internal static float GhostDelay(float delay)=>System.Math.Max(.5f,delay);
     internal static float RayMax(float x,float nearSq,float farSq)
     {

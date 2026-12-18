@@ -111,6 +111,7 @@ public sealed partial class Plugin
     }
     void LateUpdate()
     {
+        ShipTick();
         TickPipeline();
         ApplyRate();
         PackTick();
@@ -135,7 +136,7 @@ public sealed partial class Plugin
     }
     void MonitorSleep(bool idle)
     {
-        if(!Use(sleepMonitors)) return;
+        if(shipCameras.Value || !Use(sleepMonitors)) return;
         monitors??=Find<ManualCameraRenderer>();
         foreach(var m in monitors)
         {

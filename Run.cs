@@ -113,7 +113,6 @@ public sealed partial class Plugin
     }
     void ResetRun(bool keep)
     {
-        fixtureLookups.Clear();
         RestoreOutsideLights();
         indexedOutside=null;
         lightCandidates.Clear();

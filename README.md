@@ -1,6 +1,26 @@
-# LethalOptimizer 2.6.2
+# LethalOptimizer 2.7.0
 
-[Скачать 2.6.2 / Download 2.6.2](https://github.com/fudamx/LethalOptimizer/releases/download/v2.6.2/LethalOptimizer.dll) · [Профиль и тесты / Benchmark](PROFILE-2.6.2.md) · [2.4.1](PROFILE-2.4.1.md) · [2.4.0](PROFILE-UI-2.4.0.md) · [1.15.0](PROFILE-1.15.md) · [1.14.1](PROFILE-1.14.1.md) · [1.14.0](PROFILE-1.14.md) · [1.13.0](PROFILE-1.13.md) · [1.12.0](PROFILE-1.12.md) · [1.11.0](PROFILE-1.11.md) · [1.10.0](PROFILE-1.10.md) · [1.9.0](PROFILE-1.9.md) · [1.8.0](PROFILE-1.8.md) · [1.7.0](PROFILE-1.7.md) · [1.6.0](PROFILE-1.6.md) · [1.5.0](PROFILE-1.5.md) · [1.4.0](PROFILE-1.4.md) · [1.3.0](PROFILE-1.3.md) · [1.2.0](PROFILE-1.2.md) · [1.1.0](PROFILE-1.1.md)
+[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.7.0/LethalOptimizer.dll) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+
+## 2.7.0 · Корабль
+
+В fudamx.lethaloptimizer.cfg все три параметра работают независимо от пресета.
+
+~~~ini
+[Ship]
+OptimizeShipMonitorCameras = true
+BatchShipStaticMeshes = true
+CullShipClutterWhenAway = true
+~~~
+
+- **OptimizeShipMonitorCameras** ограничивает радар, камеру шлема и камеры корабля до 24 Гц, сохраняя меньшие штатные частоты. В пустом корабле камеры спят, когда местный игрок снаружи. При отключении остаётся прежняя настройка DisableIdleShipCameras.
+- **BatchShipStaticMeshes** объединяет совместимые неподвижные детали с одинаковыми материалами относительно корпуса. Отключите до входа в лобби, чтобы отменить объединение при следующей загрузке корабля.
+- **CullShipClutterWhenAway** скрывает отображаемые костюмы стандартного типа и подходящую штатную добычу внутри комплекса либо дальше 18 м от границы закрытого корабля. Тени сохраняются. Открытие дверей снаружи и приближение возвращают видимость. Отдельные модели модов могут не поддерживаться.
+
+## 2.6.3 · Спринт и события комплекса
+
+- OptimizeFacilityGhostSearches использует список сетевых объектов для событий BrutalCompanyMinus. При несовместимости с несетевыми ловушками отключите параметр.
+- PaceGameplayGC ограничивает шаг инкрементальной сборки мусора после посадки до 0,75 мс. Отключите для штатного бюджета. Обе настройки по умолчанию включены.
 
 ## 2.6.2 · Чёткость в движении и очередь кадров
 

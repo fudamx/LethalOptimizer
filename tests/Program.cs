@@ -8,8 +8,19 @@ static int CountPortalFrames(int rate,bool quiet=false)
         if(Policy.PortalDue(i/(double)rate,ref next,quiet)) total++;
     return total;
 }
+static int ShipFrames(int hz)
+{
+    double next=0;
+    int frames=0;
+    for(int i=0;i<10*hz;i++) if(Policy.MonitorDue((double)i/hz,ref next)) frames++;
+    return frames;
+}
 double due=0;
 var checks = new[] {
+    Policy.ShipAway(true,false,false,0), Policy.ShipAway(false,false,true,325),
+    !Policy.ShipAway(false,false,true,324), !Policy.ShipAway(false,false,false,400),
+    !Policy.ShipAway(false,true,true,400), ShipFrames(120)==240, ShipFrames(165)==240, ShipFrames(15)==150,
+    Policy.GameplaySlice(3000000)==750000, Policy.GameplaySlice(500000)==500000, Policy.GameplaySlice(0)==0,
     Policy.GhostMessage("Flickering lights"), Policy.GhostMessage("Facility ghost did OpenClose doors"),
     !Policy.GhostMessage("Facility ghost error"), !Policy.GhostMessage("Flickering lights failed"),
     Policy.RayMax(3,16,144) is >.6f and <.601f,
