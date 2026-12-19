@@ -19,6 +19,7 @@ public sealed partial class Plugin
     {
         InitAtmosphere();
         sway=Config.Bind("Graphics","SwayingCeilingLamps",true,"Move hanging lamps and their lights together in Custom.");
+        smoke=Config.Bind("Graphics","PatchyVolumetricSmoke",true,"Drifting local fog inside ships and facilities. Requires HighQualityVolumetricFog in Custom.");
         dustMotes=Config.Bind("Graphics","AtmosphericDustMotes",true,"Floating Dust Motes in ship and facility lights. Enabled in Atmospheric, adjustable in Custom.");
         panels=Config.Bind("Graphics","ReflectiveShipWalls",true,"Polished ship panels with SSR.");
         reflectiveWater=Config.Bind("Graphics","ReflectiveWaterSurfaces",true,"Receive screen-space reflections on compatible water surfaces with SSR enabled.");
@@ -90,6 +91,7 @@ public sealed partial class Plugin
             refreshTextures=true;
         }
         UpdateDust(cam);
+        UpdateAir(cam);
         if(graphicsPreset.Value==VisualPreset.Atmospheric && contactProfile) UpdateInteriorLight();
         if(activeMist) activeMist.anisotropy.value=round && round.localPlayerController && round.localPlayerController.isInsideFactory ? .35f : .15f;
         if(allowSsr && round && round.localPlayerController)
@@ -199,6 +201,7 @@ public sealed partial class Plugin
 
     void ResetVisuals(bool unload)
     {
+        ReleaseAir();
         ReleaseDust();
         RestoreAmbience();
         RestoreCamera();

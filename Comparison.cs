@@ -81,7 +81,7 @@ public sealed partial class Plugin
             string photo=key switch
             {
                 "EnableAmbientOcclusionGTAO"=>"gtao","EnableScreenSpaceReflections"=>"ssr",
-                "HighQualityVolumetricFog"=>"fog","EnableFilmicLightBloom"=>"filmic",
+                "PatchyVolumetricSmoke"=>"smoke","HighQualityVolumetricFog"=>"fog","EnableFilmicLightBloom"=>"filmic",
                 "SwayingCeilingLamps"=>"sway","ReflectiveShipWalls"=>"panels","ReflectiveBloodDecals"=>"wet","FacilityFloorStyle"=>"paving",
                 "GraphicsPreset"=>"quality","AntiAliasingMode"=>"edges","ForceAnisotropic16x"=>"angle",
                 "DarkDoorGlass"=>"glass","EnableContactShadows"=>"contact","EnhanceFlatMaterialsWithDetailMap"=>"grain",

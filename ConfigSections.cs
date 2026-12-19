@@ -9,7 +9,7 @@ internal static class Sections
     internal static string Group(string old,string key)=>key switch
     {
         "EnableAmbientOcclusionGTAO" or "EnableScreenSpaceReflections" or "HighQualityVolumetricFog" or "EnableFilmicLightBloom" or
-        "AtmosphericDustMotes" or "SwayingCeilingLamps" or "ReflectiveShipWalls" or "ReflectiveWaterSurfaces" or "ReflectiveBloodDecals" or "FacilityFloorStyle" or
+        "PatchyVolumetricSmoke" or "AtmosphericDustMotes" or "SwayingCeilingLamps" or "ReflectiveShipWalls" or "ReflectiveWaterSurfaces" or "ReflectiveBloodDecals" or "FacilityFloorStyle" or
         "GraphicsPreset" or "EnableContactShadows" or "AntiAliasingMode" or "EnhanceFlatMaterialsWithDetailMap"
             or "ForceAnisotropic16x"=>"Graphics",
         "Preset" or "Enabled" or "ResolutionPreset" or "ResolutionScalePreset" or "CustomRenderScale"

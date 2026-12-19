@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.15.5")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.16.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -80,6 +80,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         sealDoorGaps=Config.Bind(Sections.Lights,"SealClosedDoorGaps",true,"Block direct light under closed facility doors with shadow-only geometry. Requires WallAndDoorShadowOcclusion.");
         wallOcclusion=Config.Bind(Sections.Lights,"WallAndDoorShadowOcclusion",true,"Two-sided facility walls and cached soft shadows near the player.");
         InitVisuals();
+        BakeAir();
         InitWatchdog();
         FinishLayout();
         Config.SettingChanged += Changed;
@@ -370,6 +371,8 @@ public sealed partial class Plugin : BaseUnityPlugin
     void OnDestroy()
     {
         foreach(var set in floorMaps.Values) foreach(var tex in set) if(tex) Destroy(tex);
+        ReleaseAir();
+        if(wisps) Destroy(wisps);
         StopWatchdog();
         RestoreGenerator();
         RestoreVisibility();

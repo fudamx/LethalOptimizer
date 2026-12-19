@@ -19,6 +19,8 @@ public sealed partial class Plugin
         static readonly Dictionary<string,string> english=new()
         {
             ["Подвесные лампы"]="Hanging lamps",
+            ["Неоднородный туман / дым в воздухе"]="Patchy Volumetric Fog & Smoke",
+            ["В лучах света медленно плывут клубы дыма. Требуется объёмный туман высокого качества."]="Wisps drift through light beams. Requires high-quality volumetric fog.",
             ["Пыль в воздухе"]="Floating Dust Motes",
             ["В лучах фонаря и ламп на корабле и в комплексе видны пылинки."]="Flashlights and lamps reveal drifting dust inside the ship and facility.",
             ["Бег и взрывы раскачивают плафон вместе с лучом света."]="Running and explosions swing the fixture and its beam together.",

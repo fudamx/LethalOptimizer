@@ -16,6 +16,28 @@ static int ShipFrames(int hz)
     return frames;
 }
 double due=0;
+static bool SmokeChecks()
+{
+    var a=SmokeNoise.Bake();
+    if(a.Length!=110592 || !System.Linq.Enumerable.SequenceEqual(a,SmokeNoise.Bake())) return false;
+    int clear=0,dense=0;
+    foreach(byte d in a)
+    {
+        if(d>217) return false;
+        if(d==0) clear++;
+        if(d>=200) dense++;
+    }
+    for(int i=0;i<48;i++)
+    for(int j=0;j<48;j++)
+    {
+        float x=i/48f,y=j/48f;
+        if(SmokeNoise.Density(0,x,y)!=SmokeNoise.Density(1,x,y) ||
+           SmokeNoise.Density(x,0,y)!=SmokeNoise.Density(x,1,y) ||
+           SmokeNoise.Density(x,y,0)!=SmokeNoise.Density(x,y,1)) return false;
+    }
+    return clear>a.Length/3 && dense>100 && dense<a.Length/4;
+}
+
 var checks = new[] {
     Policy.SleepOrbitFeed(false,true,false), !Policy.SleepOrbitFeed(true,true,false),
     !Policy.SleepOrbitFeed(false,false,false), !Policy.SleepOrbitFeed(false,true,true),
@@ -282,6 +304,8 @@ var checks = new[] {
     Sections.Group("Graphics","HighQualityVolumetricFog")=="Graphics",
     Sections.Group("Graphics","EnableFilmicLightBloom")=="Graphics",
     Sections.Group("Graphics","GraphicsPreset")=="Graphics",
+    Sections.Group("Legacy","PatchyVolumetricSmoke")=="Graphics",
+    SmokeChecks(),
     Sections.Group("Legacy","AtmosphericDustMotes")=="Graphics",
     Presets.MonitorSpill("MonitorWall","Cube.001","Point Light"),
     Presets.MonitorSpill("MonitorWall","SingleScreen","Point Light"),
