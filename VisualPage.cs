@@ -16,7 +16,7 @@ public sealed partial class Plugin
             void Customize()
             {
                 if(Read(profile)==VisualPreset.Custom) return;
-                foreach(var e in new[]{plugin.anisotropic,plugin.detailMap,plugin.contactShadows,plugin.gtao,plugin.reflections,plugin.qualityFog,plugin.filmic,plugin.sway,plugin.panels,plugin.wetBlood,plugin.darkDoorGlass,plugin.preserveFan})
+                foreach(var e in new[]{plugin.anisotropic,plugin.detailMap,plugin.contactShadows,plugin.gtao,plugin.reflections,plugin.qualityFog,plugin.filmic,plugin.sway,plugin.panels,plugin.reflectiveWater,plugin.wetBlood,plugin.darkDoorGlass,plugin.preserveFan})
                     draft[e]=Effective(e);
                 draft[plugin.paving]=Style();
                 draft[plugin.spatialAA]=CurrentAA();
@@ -34,6 +34,7 @@ public sealed partial class Plugin
             Option(plugin.reflections,"Отражения SSR","Отражает видимые объекты на гладком металле. Требуется поддержка SSR.");
             Option(plugin.sway,"Подвесные лампы","Бег и взрывы раскачивают плафон вместе с лучом света.");
             Option(plugin.panels,"Стены корабля","Полуматовая обшивка и глянцевый пол при включённом SSR.");
+            Option(plugin.reflectiveWater,"Отражения на воде","Включает отражения на совместимой воде при активном SSR.");
             Option(plugin.wetBlood,"Влажная кровь","Добавляет блики на лужах и брызгах крови при включённом SSR.");
             Select(plugin.paving,"Пол комплекса",3,"Исходное покрытие или старый бетон с трещинами и влажными пятнами.",
                 new[]{FloorStyle.Vanilla,FloorStyle.OldConcrete},
@@ -51,10 +52,10 @@ public sealed partial class Plugin
             bool cost=key is "GraphicsPreset" or "EnableContactShadows" or "EnhanceFlatMaterialsWithDetailMap" or "AntiAliasingMode";
             impact.text=cost ? (Russian?"-1..3 FPS · УЛУЧШЕНИЕ ГРАФИКИ":"-1..3 FPS · VISUAL UPGRADE")
                              : (Russian?"0 FPS · КАЧЕСТВО":"0 FPS · QUALITY");
-            if(key is "GraphicsPreset" or "EnableScreenSpaceReflections" or "HighQualityVolumetricFog" or "EnableAmbientOcclusionGTAO" or "EnableFilmicLightBloom")
+            if(key is "GraphicsPreset" or "EnableScreenSpaceReflections" or "ReflectiveWaterSurfaces" or "HighQualityVolumetricFog" or "EnableAmbientOcclusionGTAO" or "EnableFilmicLightBloom")
             {
                 cost=true;
-                bool heavy=key is "GraphicsPreset" or "EnableScreenSpaceReflections" or "HighQualityVolumetricFog";
+                bool heavy=key is "GraphicsPreset" or "EnableScreenSpaceReflections" or "ReflectiveWaterSurfaces" or "HighQualityVolumetricFog";
                 impact.text=heavy?(Russian?"-FPS · ВЫСОКАЯ НАГРУЗКА":"-FPS · HIGH GPU COST")
                                  :(Russian?"-FPS · СРЕДНЯЯ НАГРУЗКА":"-FPS · MEDIUM GPU COST");
             }

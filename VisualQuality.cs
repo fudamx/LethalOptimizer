@@ -20,6 +20,7 @@ public sealed partial class Plugin
         InitAtmosphere();
         sway=Config.Bind("Graphics","SwayingCeilingLamps",true,"Move hanging lamps and their lights together in Custom.");
         panels=Config.Bind("Graphics","ReflectiveShipWalls",true,"Polished ship panels with SSR.");
+        reflectiveWater=Config.Bind("Graphics","ReflectiveWaterSurfaces",true,"Receive screen-space reflections on compatible water surfaces with SSR enabled.");
         wetBlood=Config.Bind("Graphics","ReflectiveBloodDecals",true,"Wet HDRP blood decals with SSR.");
         paving=Config.Bind("Graphics","FacilityFloorStyle",FloorStyle.Vanilla,"Factory floor material for Custom.");
         graphicsPreset=Config.Bind("Graphics","GraphicsPreset",VisualPreset.Custom,"Custom keeps your individual values including glass and fan settings.");

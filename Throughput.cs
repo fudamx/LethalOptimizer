@@ -26,7 +26,7 @@ public sealed partial class Plugin
         exclusive=Flag("PreferExclusiveFullscreen",false,"Request Windows exclusive fullscreen. Actual mode depends on driver support.");
         ultraScreen=Flag("AutoUltraExclusive",false,"Request exclusive fullscreen automatically in UltraFPS.");
         ghostRate=Config.Bind(Sections.Pack,"ThrottleFacilityGhost",true,"Space out crazy ghost actions by at least 0.5 seconds.");
-        slicePlots=Flag("TimeSliceEnemyPlanning",true,"Schedule at most one successful vent assignment per frame on the host.");
+        slicePlots=Flag("TimeSliceEnemyPlanning",true,"Separate hourly outdoor and vent planning by one frame, then schedule one successful vent assignment per frame.");
     }
 
     void UpdateDisplayMode()

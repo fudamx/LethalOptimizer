@@ -22,6 +22,8 @@ public sealed partial class Plugin
             ["Бег и взрывы раскачивают плафон вместе с лучом света."]="Running and explosions swing the fixture and its beam together.",
             ["Стены корабля"]="Ship walls",
             ["Полуматовая обшивка и глянцевый пол при включённом SSR."]="Semi-matte ship panels and a glossy floor with SSR enabled.",
+            ["Отражения на воде"]="Water reflections",
+            ["Включает отражения на совместимой воде при активном SSR."]="Enable reflections on supported water when SSR is active.",
             ["Влажная кровь"]="Wet blood",
             ["Добавляет блики на лужах и брызгах крови при включённом SSR."]="Adds highlights to blood pools and spatters with SSR enabled.",
             ["Пол комплекса"]="Factory floor",

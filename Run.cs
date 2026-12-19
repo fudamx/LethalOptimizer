@@ -46,7 +46,7 @@ public sealed partial class Plugin
             if(set!=null) hooks.Patch(set,postfix:new HarmonyMethod(typeof(Plugin),nameof(RateChanged)));
         }
         catch(System.Exception e) { Logger.LogWarning(e.Message); }
-        try { hooks.Patch(AccessTools.Method(typeof(EnemyAI),"Update"),transpiler:new HarmonyMethod(typeof(Plugin),nameof(PatrolCalls))); }
+        try { hooks.Patch(AccessTools.Method(typeof(EnemyAI),"Update"),prefix:new HarmonyMethod(typeof(Plugin),nameof(PhasePatrol)),transpiler:new HarmonyMethod(typeof(Plugin),nameof(PatrolCalls))); }
         catch(System.Exception e) { Logger.LogWarning(e.Message); }
         foreach(var method in AccessTools.GetDeclaredMethods(typeof(EnemyAI)))
             if(method.Name is "GetAllPlayersInLineOfSight" or "GetAllPlayersInLineOfSightNonAlloc" or

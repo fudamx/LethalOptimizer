@@ -166,7 +166,12 @@ public sealed partial class Plugin
                            (r is ParticleSystemRenderer && (n.Contains("rain") || n.Contains("snow") || n.Contains("storm"))))
                             if(!outside.Contains(r)) outside.Add(r);
                     }
-                    if(r is SkinnedMeshRenderer sk && (skins.Value || distantSkins.Value || boneLimit.Value)) foundSkins.Add(sk);
+                    if(r is SkinnedMeshRenderer sk && (skins.Value || distantSkins.Value || boneLimit.Value))
+                    {
+                        foundSkins.Add(sk);
+                        if(sk.updateWhenOffscreen && (sk.GetComponentInParent<EnemyAI>() || sk.GetComponentInParent<DeadBodyInfo>()))
+                            enemySkins.Add(sk);
+                    }
                 }
                 else if(c is MeshCollider surface && master.Value && landed) RegisterSurface(surface);
                 else if(c is Animator anim && master.Value && landed) TrackFixture(anim);

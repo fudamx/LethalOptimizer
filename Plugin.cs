@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.14.0")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.14.1")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -231,6 +231,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         foreach(var p in marks) if(p.Key) { p.Key.drawDistance = p.Value.distance; p.Key.fadeScale = p.Value.fade; }
         if(!keepLights) ClearBudget();
         ClearPoses();
+        knownClips.Clear();
         StopFsr();
         RestoreScale();
         nextScale=nextBudget=nextEnemies=0;
@@ -359,6 +360,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         StopLatency();
         RestoreRate();
         RestoreDisplayMode();
+        FlushHour();
         EndPlanning();
         RestoreOutsideLights();
         RestoreGenerator();

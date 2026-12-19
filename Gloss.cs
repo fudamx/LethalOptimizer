@@ -17,10 +17,16 @@ public sealed partial class Plugin
         var slots=new List<Material>();
         foreach(var renderer in FindObjectsOfType<MeshRenderer>(true))
         {
-            if(!renderer || !Presets.DungeonAsset(renderer.name)) continue;
+            if(!renderer) continue;
+            bool world=Presets.DungeonAsset(renderer.name);
             renderer.GetSharedMaterials(slots);
             foreach(var material in slots)
-                if(material && seen.Add(material)) ApplySurfaceGloss(material);
+                if(material && (world || waterPass) && seen.Add(material))
+                {
+                    if(waterPass && ApplyWater(material)) continue;
+                    if(world) ApplySurfaceGloss(material);
+                    else seen.Remove(material);
+                }
         }
     }
 

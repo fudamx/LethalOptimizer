@@ -1,6 +1,27 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    public static bool SpamWarning(string origin,string message)=>
+        (origin=="Coroner" && message=="Could not access dying player: Player is still alive!") ||
+        (origin=="Unity Log" && message=="Sub-emitters may not use stop actions. The Stop action will not be executed.");
+
+    public static bool AudioSlot(int id,int frame,bool stagger)
+    {
+        int phase=stagger ? id ^ (id >> 4) ^ (id >> 8) : id;
+        return ((phase+frame)&(stagger?15:7))==0;
+    }
+
+    public static bool Water(string shader,string name)
+    {
+        if(shader=="Shader Graphs/WaterShaderHDRP") return true;
+        if(shader!="HDRP/Lit" && shader!="HDRP/Water" && shader!="HDRP/Decal") return false;
+        string n=name.ToLowerInvariant();
+        if(n.Contains("blood") || n.Contains("tower") || n.Contains("pipe") || n.Contains("lens") ||
+           n.Contains("bottle") || n.Contains("tank") || n.Contains("fall") || n.Contains("glass")) return false;
+        return n=="water" || n.StartsWith("water_mat") || n.StartsWith("water (") || n.Contains("waterplane") ||
+               n.Contains("floodwater") || n.Contains("puddle") || n.Contains("riverwater") || n.Contains("lakewater");
+    }
+
     public static bool DeathClip(string type,string clip)
     {
         switch(type)

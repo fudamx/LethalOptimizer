@@ -56,7 +56,7 @@ public sealed partial class Plugin
     void ClearPortals()
     {
         RestorePortalCulledRooms();
-        portalDark.Clear(); portalPaused.Clear(); patrols.Clear();
+        portalDark.Clear(); portalPaused.Clear(); patrols.Clear(); phased.Clear();
         ClearCopies();
         audited=emptyBlocks=0;
         locks.Clear();

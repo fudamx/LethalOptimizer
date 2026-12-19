@@ -53,6 +53,28 @@ public sealed partial class Plugin
         return true;
     }
 
+    // Shift the first crowded patrol tick by at most one frame. Do not skip a query,
+    // modify the destination, or delay any synchronous CalculatePath caller.
+    readonly HashSet<EnemyAI> phased=new();
+    int intervalFrame=-1;
+    static void PhasePatrol(EnemyAI __instance,ref float ___updateDestinationInterval)
+    {
+        if(___updateDestinationInterval>=0) return;
+        var p=current;
+        if(!p || !p.landed || !p.master.Value || !p.portalAI.Value || !__instance.IsOwner ||
+           __instance.isEnemyDead || __instance.currentBehaviourStateIndex!=0 ||
+           !(__instance is HoarderBugAI || __instance is CrawlerAI)) return;
+        int frame=Time.frameCount;
+        bool crowded=p.intervalFrame==frame;
+        p.intervalFrame=frame;
+        if(!crowded || ((__instance.thisEnemyIndex^frame)&1)==0 || p.phased.Contains(__instance) ||
+           !p.SafePatrol(__instance)) return;
+        var eye=p.round.activeCamera.transform.position;
+        if(!Physics.Linecast(eye,__instance.transform.position+Vector3.up,256,QueryTriggerInteraction.Ignore)) return;
+        p.phased.Add(__instance);
+        ___updateDestinationInterval=0f;
+    }
+
     static IEnumerable<CodeInstruction> PatrolCalls(IEnumerable<CodeInstruction> code)
     {
         var tick=AccessTools.Method(typeof(EnemyAI),"DoAIInterval");

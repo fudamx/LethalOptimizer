@@ -38,6 +38,12 @@ public sealed partial class Plugin
         if(!p || !p.visualCamera || !__1 || __1.gameObject!=p.visualCamera.gameObject) return;
         if(p.allowAo) { __2.supportSSAO=true; __0.SetEnabled(FrameSettingsField.SSAO,true); }
         if(p.allowSsr) { __2.supportSSR=true; __0.SetEnabled(FrameSettingsField.SSR,true); }
+        if(p.allowSsr && p.waterPass)
+        {
+            __2.supportSSRTransparent=true;
+            __0.SetEnabled(FrameSettingsField.TransparentSSR,true);
+            __0.SetEnabled(FrameSettingsField.TransparentPrepass,true);
+        }
         if(p.allowFog)
         {
             __0.SetEnabled(FrameSettingsField.AtmosphericScattering,true);
@@ -71,6 +77,8 @@ public sealed partial class Plugin
         {
             var ssr=profile.Add<ScreenSpaceReflection>();
             ssr.enabled.Override(true);
+            waterPass=Visual(reflectiveWater);
+            if(waterPass) ssr.enabledTransparent.Override(true);
             ssr.quality.Override(3);
             ssr.rayMaxIterations=40;
             ssr.minSmoothness=.16f;
@@ -145,6 +153,7 @@ public sealed partial class Plugin
     void ReleaseAtmosphere(bool unload)
     {
         activeMist=null;
+        RestoreWater();
         RestoreGloss();
         Shader.SetGlobalFloat(IndoorSSR,0);
         allowAo=allowSsr=allowFog=allowBloom=false;

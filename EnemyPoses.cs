@@ -23,26 +23,35 @@ public sealed partial class Plugin
     }
     readonly List<Pose> poses=new();
     float nextEnemies;
+    int poseScan=-1;
+    readonly Dictionary<RuntimeAnimatorController,bool> knownClips=new();
     void ClearPoses()
     {
         foreach(var p in poses) p.Resume();
         poses.Clear();
+        poseScan=-1;
     }
     void FindPoses()
     {
-        ClearPoses();
         var rm=RoundManager.Instance;
-        if(!rm || rm.SpawnedEnemies==null) return;
-        foreach(var enemy in rm.SpawnedEnemies)
+        if(!rm || rm.SpawnedEnemies==null) { poseScan=-1; return; }
+        for(int i=0;i<3;i++)
         {
+            if(poseScan>=rm.SpawnedEnemies.Count) { poseScan=-1; return; }
+            var enemy=rm.SpawnedEnemies[poseScan++];
             if(!enemy || enemy.isEnemyDead || enemy.isOutside) continue;
             var a=enemy.creatureAnimator;
             if(!a || !a.isActiveAndEnabled || !a.runtimeAnimatorController || a.applyRootMotion ||
                 a.updateMode!=AnimatorUpdateMode.Normal || a.layerCount!=1 ||
                 a.GetBehaviours<StateMachineBehaviour>().Length!=0) continue;
-            bool safe=true;
-            foreach(var clip in a.runtimeAnimatorController.animationClips)
-                if(clip && clip.events.Length>0) { safe=false; break; }
+            var controller=a.runtimeAnimatorController;
+            if(!knownClips.TryGetValue(controller,out bool safe))
+            {
+                safe=true;
+                foreach(var clip in controller.animationClips)
+                    if(clip && clip.events.Length>0) { safe=false; break; }
+                if(!(controller is AnimatorOverrideController)) knownClips[controller]=safe;
+            }
             if(safe) poses.Add(new Pose{Anim=a,Owner=enemy});
         }
     }
@@ -57,14 +66,16 @@ public sealed partial class Plugin
     {
         if(!halfRate.Value || !cam || !Inside(cam))
         {
-            if(poses.Count!=0) ClearPoses();
+            if(poses.Count!=0 || poseScan>=0) ClearPoses();
             return;
         }
         if(Time.unscaledTime>=nextEnemies)
         {
             nextEnemies=Time.unscaledTime+3f;
-            FindPoses();
+            ClearPoses();
+            poseScan=0;
         }
+        if(poseScan>=0) FindPoses();
         foreach(var p in poses)
         {
             bool resume=p.Skipped;
@@ -75,7 +86,9 @@ public sealed partial class Plugin
                !a.GetCurrentAnimatorStateInfo(0).loop) continue;
             var eye=cam.transform.position;
             var pos=p.Owner.transform.position;
-            if(!Policy.Distant((pos-eye).sqrMagnitude,30) || Time.unscaledTime<p.Check) continue;
+            float sq=(pos-eye).sqrMagnitude;
+            if(!Policy.Distant(sq,30) || Time.unscaledTime<p.Check) continue;
+            if(!resume && sq>1225 && ((p.Owner.thisEnemyIndex^Time.frameCount)&1)!=0) continue;
             if(!Blocked(eye,pos+Vector3.up*.35f) || !Blocked(eye,pos+Vector3.up) || !Blocked(eye,pos+Vector3.up*1.7f))
             {
                 p.Check=Time.unscaledTime+.15f;

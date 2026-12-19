@@ -13,6 +13,17 @@ public sealed partial class Plugin
     ConfigEntry<bool> audioBudget, hazardBudget, animationBudget, skins, particles, volume;
     ConfigEntry<int> hz, far, effects;
     readonly Dictionary<Component,float> deadlines = new();
+    readonly HashSet<SkinnedMeshRenderer> enemySkins=new();
+    readonly List<SkinnedMeshRenderer> spawnSkins=new();
+    static void RegisterSpawnSkins(EnemyAI __instance)
+    {
+        var p=current;
+        if(!p || !p.master.Value || !p.skins.Value || !__instance) return;
+        __instance.GetComponentsInChildren(true,p.spawnSkins);
+        foreach(var skin in p.spawnSkins) if(skin && skin.updateWhenOffscreen) p.enemySkins.Add(skin);
+        p.spawnSkins.Clear();
+    }
+
     readonly HashSet<SkinnedMeshRenderer> changedSkins = new();
     readonly HashSet<ParticleSystem> paused = new();
     readonly HashSet<HDAdditionalLightData> muted = new();
@@ -45,6 +56,8 @@ public sealed partial class Plugin
         }
         catch(System.Exception e) { Logger.LogWarning("Foliage: "+e.Message); }
         Hook(typeof(OccludeAudio),"Update",nameof(AudioTick));
+        try { hooks.Patch(AccessTools.Method(typeof(EnemyAI),"Start"),postfix:new HarmonyMethod(typeof(Plugin),nameof(RegisterSpawnSkins))); }
+        catch(System.Exception e) { Logger.LogWarning("Skin tracking: "+e.Message); }
         Hook(typeof(EnemyAI),"DisableAnimatorWhenNotVisible",nameof(EnemyTick));
         Hook(typeof(SteamValveHazard),"Update",nameof(SteamTick));
         Hook(typeof(Turret),"Update",nameof(TurretTick));
@@ -70,10 +83,19 @@ public sealed partial class Plugin
         deadlines[c] = now + Policy.Interval(hz.Value);
         return true;
     }
-    static bool AudioTick(OccludeAudio __instance,AudioSource ___thisAudio,bool ___occluded,ref float ___checkInterval) =>
-        current==null || !current.ready || !current.audioBudget.Value || ___thisAudio==null ||
-        (!((current.quickChecks.Value || current.quietSources.Value) && !__instance.overridingLowPass && !___thisAudio.isPlaying &&
-           ((Time.frameCount+__instance.GetInstanceID())&(current.quietSources.Value?15:7))!=0) && !___thisAudio.isVirtual && (___thisAudio.isPlaying ? current.PlayingAudio(__instance,___thisAudio,___occluded,ref ___checkInterval) : current.Tick(__instance)));
+    static bool AudioTick(OccludeAudio __instance,AudioSource ___thisAudio,bool ___occluded,ref float ___checkInterval)
+    {
+        var p=current;
+        if(!p || !p.ready || !p.audioBudget.Value || !___thisAudio) return true;
+        if(___thisAudio.isVirtual) return false;
+        if(___thisAudio.isPlaying) return p.PlayingAudio(__instance,___thisAudio,___occluded,ref ___checkInterval);
+        if(!__instance.overridingLowPass && (p.quietSources.Value || p.quickChecks.Value))
+        {
+            // Unity instance IDs are often even. Mix low bits to use all frame slots.
+            if(!Policy.AudioSlot(__instance.GetInstanceID(),Time.frameCount,p.quietSources.Value)) return false;
+        }
+        return p.Tick(__instance);
+    }
     static bool EnemyTick(EnemyAI __instance) =>
         !current || !current.animationBudget.Value || current.Tick(__instance);
     static bool SteamTick(SteamValveHazard __instance,bool ___valveHasBeenRepaired) =>
@@ -100,10 +122,16 @@ public sealed partial class Plugin
         listener = round.audioListener ? round.audioListener.transform.position : camera.transform.position;
         var eye = camera.transform.position;
         int range = effects.Value;
-        if(skins.Value) foreach(var r in animated)
+        if(skins.Value)
         {
-            if(!r) continue;
-            if(!r.isVisible && Policy.Cull((eye-r.transform.position).sqrMagnitude,range,changedSkins.Contains(r)))
+            foreach(var r in animated)
+                if(r && !enemySkins.Contains(r)) ApplySkin(r,range);
+            foreach(var r in enemySkins)
+                if(r) ApplySkin(r,35);
+        }
+        void ApplySkin(SkinnedMeshRenderer r,int limit)
+        {
+            if(!r.isVisible && Policy.Cull((eye-r.transform.position).sqrMagnitude,limit,changedSkins.Contains(r)))
             {
                 if(r.updateWhenOffscreen) { changedSkins.Add(r); r.updateWhenOffscreen=false; }
             }
@@ -144,6 +172,7 @@ public sealed partial class Plugin
         foreach(var r in changedSkins) if(r) r.updateWhenOffscreen=true;
         foreach(var p in paused) if(p && p.isPaused && p.gameObject.activeInHierarchy) p.Play(false);
         foreach(var l in muted) if(l) l.affectsVolumetric=true;
+        enemySkins.Clear();
         muted.Clear(); paused.Clear(); changedSkins.Clear(); deadlines.Clear(); ambient.Clear();
         animated=System.Array.Empty<SkinnedMeshRenderer>();
         hdr=System.Array.Empty<HDAdditionalLightData>();

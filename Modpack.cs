@@ -25,6 +25,7 @@ public sealed partial class Plugin
     void InitPack()
     {
         ConfigEntry<bool> Flag(string name,string help)=>Config.Bind(Sections.Group(Pack,name),name,true,help);
+        reuseLandingPaths=Flag("ReuseOldBirdLandingPaths","Reuse identical reachability checks within a single Old Bird landing search.");
         settledBodies=Flag("SleepFinishedDeathAnimations","Pause completed non-looping death poses on known enemies. Restore on revival.");
         deadContacts=Flag("SleepDeadGroundTriggers","Sleep redundant ground-only triggers on settled corpses. Keep hit and interaction colliders.");
         quietSources=Flag("StaggerIdleOcclusion","Check idle audio sources once per 16 frames. Playing sources keep normal checks.");
@@ -68,6 +69,7 @@ public sealed partial class Plugin
             catch(Exception e) { Logger.LogWarning($"Skipped {type.Name}.{method}: {e.Message}"); }
         }
         InstallCrowdHooks();
+        PatchLandingPaths();
         Add(Target("com.seeya.cameraoverhaul","CameraOverhaul.PlayerControllerBPatch"),"HasNearbyLightSource",nameof(HeatRead),nameof(HeatWrite));
         var doors=Target("com.github.zehsteam.ImmersiveEntrance","com.github.zehsteam.ImmersiveEntrance.MonoBehaviours.DoorPortal");
         Add(doors,"IsLocalPlayerCameraInRange",null,nameof(PortalDistance));
@@ -169,8 +171,13 @@ public sealed partial class Plugin
     {
         var p=current;
         if(ReferenceEquals(p,null) || !p.landed || !p.Active(p.generic) ||
-           __1.Level is not (LogLevel.Info or LogLevel.Debug or LogLevel.Message) ||
-           __1.Source is not ManualLogSource || __1.Data is not string text || text.Length>512) return true;
+           __1.Data is not string text || text.Length>512) return true;
+        if(__1.Level==LogLevel.Warning)
+        {
+            if(!Policy.SpamWarning(__1.Source.SourceName,text)) return true;
+        }
+        else if(__1.Level is not (LogLevel.Info or LogLevel.Debug or LogLevel.Message) ||
+                __1.Source is not ManualLogSource) return true;
         lock(p.recentLogs)
         {
             var key=(__1.Source,text);

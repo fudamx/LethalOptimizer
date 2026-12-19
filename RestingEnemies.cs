@@ -24,6 +24,8 @@ internal sealed class RestingEnemies
     readonly Dictionary<EnemyAI,Entry> resting=new Dictionary<EnemyAI,Entry>();
     readonly List<EnemyAI> wake=new List<EnemyAI>();
     readonly List<AnimatorClipInfo> clips=new(2);
+    readonly List<EnemyAICollisionDetect> hits=new(8);
+    readonly List<MonoBehaviour> scripts=new(4);
     int cursor;
     public int Count=>resting.Count;
     public int Triggers;
@@ -39,6 +41,7 @@ internal sealed class RestingEnemies
     {
         foreach(var item in resting.Values) item.Wake();
         resting.Clear();
+        hits.Clear(); scripts.Clear(); clips.Clear();
         Triggers=cursor=0;
     }
 
@@ -92,12 +95,14 @@ internal sealed class RestingEnemies
             var state=new Entry{Anim=a,Keep=a.keepAnimatorStateOnDisable};
             if(Physics)
             {
-                foreach(var hit in e.GetComponentsInChildren<EnemyAICollisionDetect>())
+                e.GetComponentsInChildren(false,hits);
+                foreach(var hit in hits)
                 {
                     if(hit.mainScript!=e || !hit.onlyCollideWhenGrounded || hit.alwaysAllowHitting ||
                        hit.canCollideWithEnemies || hit.transform==e.transform) continue;
-                    var c=hit.GetComponent<Collider>();
-                    if(!c || !c.enabled || !c.isTrigger || hit.GetComponents<MonoBehaviour>().Length!=1) continue;
+                    if(!hit.TryGetComponent<Collider>(out var c) || !c.enabled || !c.isTrigger) continue;
+                    hit.GetComponents(scripts);
+                    if(scripts.Count!=1) continue;
                     state.Ground.Add(c);
                     c.enabled=false;
                     Triggers++;
@@ -110,6 +115,7 @@ internal sealed class RestingEnemies
                 a.enabled=false;
             }
             resting.Add(e,state);
+            break; // Bound first-time discovery to one settled body per frame.
         }
     }
 }

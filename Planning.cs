@@ -15,6 +15,47 @@ public sealed partial class Plugin
     List<EnemyVent> vents;
     int remaining, plannedFrame;
     float hourStart;
+    RoundManager pendingHour;
+    int pendingSeed;
+
+    static IEnumerable<CodeInstruction> SeparateHour(IEnumerable<CodeInstruction> instructions)
+    {
+        var code=new List<CodeInstruction>(instructions);
+        var plot=AccessTools.Method(typeof(RoundManager),"PlotOutEnemiesForNextHour");
+        int i=code.FindIndex(x=>x.Calls(plot));
+        var spawn=AccessTools.Method(typeof(RoundManager),"SpawnEnemiesOutside");
+        int outside=code.FindIndex(x=>x.Calls(spawn));
+        if(i>0 && i==code.FindLastIndex(x=>x.Calls(plot)) &&
+           outside>=0 && outside<i)
+        {
+            code[i].opcode=OpCodes.Call;
+            code[i].operand=AccessTools.Method(typeof(Plugin),nameof(QueueHour));
+        }
+        return code;
+    }
+
+    static void QueueHour(RoundManager r)
+    {
+        var p=current;
+        var s=StartOfRound.Instance;
+        if(!p || !p.isActiveAndEnabled || !p.Active(p.slicePlots) || !s || !s.shipHasLanded ||
+           !r.IsServer || !r.dungeonFinishedGeneratingForAllPlayers || p.pendingHour || p.planner)
+        {
+            r.PlotOutEnemiesForNextHour();
+            return;
+        }
+        p.pendingHour=r;
+        p.pendingSeed=s.randomMapSeed;
+    }
+
+    void FlushHour()
+    {
+        var r=pendingHour;
+        pendingHour=null;
+        var s=StartOfRound.Instance;
+        if(r && r.IsServer && r.dungeonFinishedGeneratingForAllPlayers && s && s.shipHasLanded && s.randomMapSeed==pendingSeed)
+            r.PlotOutEnemiesForNextHour();
+    }
 
     void PatchPlanner()
     {
@@ -26,7 +67,13 @@ public sealed partial class Plugin
                 prefix:new HarmonyMethod(typeof(Plugin),nameof(NewPlot)),
                 transpiler:new HarmonyMethod(typeof(Plugin),nameof(SplitPlot)));
         }
-        catch(Exception e) { Logger.LogWarning("Vent scheduling unavailable: "+e.Message); }
+        catch(Exception e) { Logger.LogWarning("Vent scheduling unavailable: "+e.Message); return; }
+        try
+        {
+            hooks.Patch(AccessTools.Method(typeof(RoundManager),"AdvanceHourAndSpawnNewBatchOfEnemies"),
+                transpiler:new HarmonyMethod(typeof(Plugin),nameof(SeparateHour)));
+        }
+        catch(Exception e) { Logger.LogWarning("Hourly scheduling unavailable: "+e.Message); }
     }
 
     // Only split the known vanilla loop after it has committed a successful assignment.
@@ -55,6 +102,7 @@ public sealed partial class Plugin
 
     static void NewPlot(RoundManager __instance)
     {
+        if(current && current.pendingHour==__instance) current.pendingHour=null;
         if(current && current.planner==__instance) current.EndPlanning();
     }
 
@@ -74,7 +122,9 @@ public sealed partial class Plugin
     static bool ContinuePlot(RoundManager __instance)
     {
         var p=current;
-        if(!p || p.planner!=__instance) return true;
+        if(!p) return true;
+        if(p.pendingHour==__instance) p.FlushHour();
+        if(p.planner!=__instance) return true;
         var r=__instance;
         if(!r.IsServer || !r.dungeonFinishedGeneratingForAllPlayers || !StartOfRound.Instance || !StartOfRound.Instance.shipHasLanded)
         {
