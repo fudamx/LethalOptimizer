@@ -15,20 +15,6 @@ internal static class Presets
     internal static bool DustVisible(bool enabled,bool alive,bool ship,bool factory) =>
         enabled && alive && (ship || factory);
 
-    internal static float BootWear(float u,float v,float noise)
-    {
-        // Two offset, broken tread marks per repeat. Fade before the UV boundary.
-        bool left=v<.5f;
-        float y=v-(left?.25f:.75f);
-        float x=u-(left?.39f:.61f)+y*(left?.19f:-.17f);
-        float edge=System.Math.Max(System.Math.Abs(x)*15f,System.Math.Abs(y)*6.8f);
-        if(edge>=1) return 0;
-        float tread=(y+System.Math.Abs(x)*.52f)*36f;
-        return System.Math.Clamp((1-edge)*5,0,1)*System.Math.Clamp(2*noise-.45f,0,1)*
-            (tread-System.MathF.Floor(tread)<.62f?1f:.22f);
-    }
-
-
     internal static string UpgradeFloor(string style)=>style switch
     {
         "IndustrialConcrete" or "MetalPlate" or "FacilityTile"=>"OldConcrete",
@@ -40,29 +26,6 @@ internal static class Presets
         VisualPreset.Custom=>manual,
         _=>FloorStyle.Vanilla
     };
-    internal static string Furniture(string parent,string name,string material,string atlas)=> (parent,name,material,atlas) switch
-    {
-        ("HangarShip","Terminal","TerminalTex","ComputerTerminalTexture") or
-        ("MonitorWall","Cube" or "Cube.001" or "SingleScreen","TerminalTex","ComputerTerminalTexture")=>"Housing",
-        ("HangarShip","ControlPanelWTexture","ControlPanel","ControlPanelB")=>"Panel",
-        ("HangarShip","ControlDesk" or "ControlDesk.001","HangarDeskBottom",null)=>"Desk",
-        ("HangarShip","FileCabinet","BunkbedsTex","BunkBedsTex")=>"Cabinet",
-        ("HangarShip","Bunkbeds","BunkbedsTex","BunkBedsTex")=>"Frame",
-        ("FileCabinet","LO Service fittings","LO Service enamel","")=>"Tools",
-        _=>null
-    };
-
-    // Coordinates in a 384-unit reference atlas, from the top left.
-    internal static bool MetalPixel(string kind,int x,int y)=>kind switch
-    {
-        "Panel"=>(x<180 && y>=66) || (x<186 && y>=224) || (x>=187 && x<238 && y>=201),
-        "Frame"=>y>=142 && y<258 && x<280 || y>=264 && x>=97 && x<239 ||
-                 y>=48 && y<142 && (x>=40 && x<70 || x>=101 && x<134 || x>=142 && x<172 || x>=247 && x<278),
-        "Housing"=>y>=22 && y<380 && !(x<78 && y<222) && !(x>=309 && y<86),
-        "Desk" or "Tools"=>true,
-        _=>false
-    };
-
     internal static float Gloss(string name,float metal)
     {
         if(!DungeonAsset(name)) return 0;

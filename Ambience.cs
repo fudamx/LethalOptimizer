@@ -52,12 +52,11 @@ public sealed partial class Plugin
     void DiscoverAmbience()
     {
         if(!round || !master.Value) return;
-        WeatherShipFurniture(round.elevatorTransform);
         var style=Presets.Floor(graphicsPreset.Value,paving.Value);
         if(allowSsr) SuppressVisorGlints();
         bool mood=graphicsPreset.Value==VisualPreset.Atmospheric;
         if(mood || Visual(detailMap)) LightCabin(mood);
-        bool steel=mood || allowSsr && Visual(panels);
+        bool steel=allowSsr && Visual(panels);
         bool swing=Visual(sway);
         if(!steel && !swing && style==FloorStyle.Vanilla) { WetFilms(); return; }
         foreach(var r in FindObjectsOfType<MeshRenderer>(true))
@@ -67,10 +66,6 @@ public sealed partial class Plugin
             if(swing && !r.isPartOfStaticBatch &&
                ((r.name.StartsWith("HangingLamp") && t.parent.name=="ShipElectricLights") ||
                 (Presets.Pendant(t.parent.name) && r.GetComponentInParent<DunGen.Tile>(true)))) AddLamp(r);
-            if(mood && t.IsChildOf(round.elevatorTransform))
-                foreach(var mat in r.sharedMaterials)
-                    if(mat && mat.name is "ClosetRedFrame" or "ClosetRedDoor" && mat.shader.name=="HDRP/Lit" && RememberFinish(mat))
-                        Weather(mat,Finish.Paint);
             if(steel && t.parent.name=="HangarShip")
             {
                 if(r.name is "WallInsulator" or "WallInsulator2" && !insulators.ContainsKey(r) && r.sharedMaterial && r.sharedMaterial.name=="DefaultHDMaterial")
@@ -79,14 +74,13 @@ public sealed partial class Plugin
                     {
                         polishedPanel=new Material(r.sharedMaterial){name="LO ribbed steel"};
                         SteelFinish(polishedPanel);
-                        if(mood) Weather(polishedPanel,Finish.Wall);
                     }
                     insulators[r]=r.sharedMaterial;
                     r.sharedMaterial=polishedPanel;
                 }
                 if(r.name=="ShipInside") foreach(var m in r.sharedMaterials)
-                    if(m && m.name=="HangarShipRoomMetal" && RememberFinish(m)) { SteelFinish(m); if(mood) Weather(m,Finish.Wall); }
-                    else if(m && m.name=="HangarShipFloor" && RememberFinish(m)) { if(mood) Weather(m,Finish.Deck); else SetGlossRange(m,.62f,.70f,.75f); }
+                    if(m && m.name=="HangarShipRoomMetal" && RememberFinish(m)) SteelFinish(m);
+                    else if(m && m.name=="HangarShipFloor" && RememberFinish(m)) SetGlossRange(m,.62f,.70f,.75f);
             }
             if(style==FloorStyle.Vanilla || !landed || !r.GetComponentInParent<DunGen.Tile>()) continue;
             foreach(var m in r.sharedMaterials)
@@ -140,8 +134,6 @@ public sealed partial class Plugin
 
     void RestoreAmbience()
     {
-        RestoreFurniture();
-        ResetInterior();
         if(visorMesh && softVisor)
         {
             var slots=visorMesh.sharedMaterials;
@@ -154,6 +146,7 @@ public sealed partial class Plugin
         if(softVisor) Destroy(softVisor);
         softVisor=originalVisor=null;
         visorMesh=null;
+        ResetInterior();
         foreach(var lamp in pendulums) lamp.Reset();
         RestoreLampLevels();
         pendulums.Clear();
@@ -173,7 +166,7 @@ public sealed partial class Plugin
 
     void ApplyFloor(Material m,FloorStyle style)
     {
-        if(!floorMaps.TryGetValue(style,out var textures)) floorMaps[style]=textures=BuildPaving(Finish.Concrete);
+        if(!floorMaps.TryGetValue(style,out var textures)) floorMaps[style]=textures=BuildPaving(style);
         for(int i=0;i<3;i++) m.SetTexture(maps[i],textures[i]);
         m.SetColor("_BaseColor",Color.white);
         m.SetFloat("_NormalScale",.65f);
@@ -183,7 +176,7 @@ public sealed partial class Plugin
         HDMaterial.ValidateMaterial(m);
     }
 
-    static Texture2D[] BuildPaving(Finish finish)
+    static Texture2D[] BuildPaving(FloorStyle style)
     {
         const int size=512;
         var rng=new System.Random(213);
@@ -209,21 +202,14 @@ public sealed partial class Plugin
             float cloud=Noise(u,v,4),dust=Noise(u+.19f,v+.36f,16),wear=Noise(u,v,64);
             float coarse=Noise(u+.63f,v,128),fine=Noise(u,v,256);
             float damp=Mathf.Clamp01(1.9f*cloud+.6f*dust+.18f*wear-1.08f);
-            float scuff=finish is Finish.Deck or Finish.Concrete?Presets.BootWear(u,v,wear):0;
-            if(finish!=Finish.Concrete)
-            {
-                Coat(finish,pixels,height,i,u,v,cloud,dust,wear,fine,grit,damp,scuff);
-                continue;
-            }
-            damp=Mathf.Clamp01(damp+.39f*scuff);
             float pits=Mathf.Clamp01((fine+.35f*coarse-1.05f)*5);
             float warp=(dust-.5f)*.046f+(wear-.5f)*.012f+(fine-.5f)*.003f;
             float line=Mathf.Abs(Noise(u+warp+.3f,v-warp,8)-.48f);
             float crack=Mathf.Clamp01(1-line*83)*Mathf.Clamp01(3*Noise(u,v+.3f,4)-1.5f);
-            height[i]=.15f*wear+.07f*coarse+.09f*fine+.075f*grit-.33f*pits-.42f*crack-.08f*scuff;
+            height[i]=.15f*wear+.07f*coarse+.09f*fine+.075f*grit-.33f*pits-.42f*crack;
             int c=Mathf.Clamp(Mathf.RoundToInt(98+24*(dust-.5f)+19*(wear-.5f)+17*(coarse-.5f)
                 +22*grit-24*damp-31*pits-43*crack),32,144);
-            pixels[0][i]=new Color32((byte)(c+1),(byte)c,(byte)(c-2),255);
+            pixels[0][i]=new Color32((byte)(c+5),(byte)c,(byte)(c-8),255);
             pixels[2][i]=new Color32(0,(byte)(255-64*pits-88*crack),0,
                 (byte)(56+99*damp+18*wear-25*pits-18*crack));
         }
@@ -232,15 +218,13 @@ public sealed partial class Plugin
             int row=i&~511;
             var n=new Vector3(height[row|((i-1)&511)]-height[row|((i+1)&511)],
                 height[(i-size)&(height.Length-1)]-height[(i+size)&(height.Length-1)],1).normalized;
-            pixels[1][i]=finish==Finish.Concrete
-                ? new Color(.5f+.5f*n.x,.5f+.5f*n.y,.5f+.5f*n.z,1)
-                : new Color(((Color)pixels[0][i]).g+.08f,.5f+.5f*n.y,.5f,.5f+.5f*n.x);
+            pixels[1][i]=new Color(.5f+.5f*n.x,.5f+.5f*n.y,.5f+.5f*n.z,1);
         }
         var textures=new Texture2D[3];
         for(int j=0;j<3;j++)
         {
             var t=textures[j]=new Texture2D(size,size,TextureFormat.RGBA32,true,j!=0)
-                {name="LO "+finish+" "+j,wrapMode=TextureWrapMode.Repeat,anisoLevel=16};
+                {name="LO "+style+" "+j,wrapMode=TextureWrapMode.Repeat,anisoLevel=16};
             t.SetPixels32(pixels[j]);
             t.Apply(true,true);
         }

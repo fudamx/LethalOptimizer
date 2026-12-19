@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>2.15.4</Version>
+    <Version>2.15.5</Version>
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
     <GameDir Condition="'$(GameDir)'==''">$(MSBuildProjectDirectory)\..\Lethal Company</GameDir>
@@ -9,7 +9,7 @@
     <Managed>$(GameDir)\Lethal Company_Data\Managed</Managed>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Art/brushed.png;Art/mote.png;Art/case.mesh" LogicalName="LO.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Art/mote.png" LogicalName="LO.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Shaders/lo211ssr" LogicalName="LO.SSR" />
     <EmbeddedResource Include="Shaders/LICENSE.md" LogicalName="LO.SSR.License" />
     <EmbeddedResource Include="Previews/*.jpg" LogicalName="Preview.%(Filename).jpg" />

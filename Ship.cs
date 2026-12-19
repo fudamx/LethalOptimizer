@@ -20,7 +20,6 @@ public sealed partial class Plugin
 
     void InitShip()
     {
-        cabinDetails=Config.Bind("Ship","IndustrialShipDetails",true,"Decorative breaker box, pipes and maintenance tools inside the stock ship.");
         orbitShip=Config.Bind("Ship","OptimizeOrbitShip",true,
             "Sleep the stock helmet feed on orbit while its own display is inactive. Disable if another mod mirrors that texture.");
         shipCameras=Config.Bind("Ship","OptimizeShipMonitorCameras",true,"Limit ship monitor feeds to 24 Hz and sleep when nobody is aboard.");
@@ -65,7 +64,7 @@ public sealed partial class Plugin
             if(shipSession!=null || away || heldFeeds.Count!=0) RestoreShip();
             return;
         }
-        if(s!=shipSession) { RestoreShip(); shipSession=s; DecorateCabin(s.elevatorTransform); }
+        if(s!=shipSession) { RestoreShip(); shipSession=s; }
         var p=s.localPlayerController;
         if(shipBatch.Value && batchedShip!=s.elevatorTransform && s.mapScreen)
             BatchHull(s.elevatorTransform);
@@ -123,7 +122,6 @@ public sealed partial class Plugin
         heldFeeds.Clear();
         feedDeadlines.Clear();
         feeds=null;
-        ClearCabin();
         shipSession=null;
         WakeProps();
         foreach(var pair in sleeping) if(pair.Key) pair.Key.enabled=pair.Value;

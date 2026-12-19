@@ -55,7 +55,10 @@ public sealed partial class Plugin
     {
         if(!dustSurface)
         {
-            dustSprite=LoadSurface("mote",1);
+            using var stream=typeof(Plugin).Assembly.GetManifestResourceStream("LO.mote.png");
+            using var reader=new System.IO.BinaryReader(stream);
+            dustSprite=new Texture2D(2,2,TextureFormat.RGBA32,true,true){name="LO mote"};
+            ImageConversion.LoadImage(dustSprite,reader.ReadBytes((int)stream.Length),true);
             dustSprite.wrapMode=TextureWrapMode.Clamp;
             dustSurface=new Material(shader){name="LO airborne flecks",renderQueue=3000};
             dustSurface.SetFloat("_SurfaceType",1);
