@@ -146,6 +146,7 @@ public sealed partial class Plugin
     {
         activeMist=null;
         RestoreGloss();
+        Shader.SetGlobalFloat(IndoorSSR,0);
         allowAo=allowSsr=allowFog=allowBloom=false;
         if(shaderOwner!=null && bundledSSR && shaderSlot?.GetValue(shaderOwner)==(object)bundledSSR)
             shaderSlot.SetValue(shaderOwner,stockSSR);

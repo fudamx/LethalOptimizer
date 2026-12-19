@@ -17,10 +17,43 @@ public sealed partial class Plugin
     Material traumaFilm;
     int filmAttempts;
 
+    Renderer visorMesh;
+    Material originalVisor,softVisor;
+    int visorSlot;
+
+    void SuppressVisorGlints()
+    {
+        if(softVisor || !round.localPlayerController || !round.localPlayerController.localVisor) return;
+        // A transparent HUD visor can add full-strength specular streaks even
+        // over dark geometry. Let its own alpha attenuate only that contribution.
+        foreach(var r in round.localPlayerController.localVisor.GetComponentsInChildren<Renderer>(true))
+        {
+            if(r.name!="ScavengerHelmet") continue;
+            var slots=r.sharedMaterials;
+            for(int i=0;i<slots.Length;i++)
+            {
+                var m=slots[i];
+                const string preserve="_EnableBlendModePreserveSpecularLighting";
+                if(!m || m.name!="HelmetGlassCleaner" || m.shader.name!="HDRP/Lit" ||
+                   !m.HasProperty(preserve) || m.GetFloat(preserve)==0 || m.GetFloat("_SurfaceType")!=1) continue;
+                visorMesh=r;
+                visorSlot=i;
+                originalVisor=m;
+                softVisor=new Material(m){name="LO visor glass"};
+                softVisor.SetFloat(preserve,0);
+                HDMaterial.ValidateMaterial(softVisor);
+                slots[i]=softVisor;
+                r.sharedMaterials=slots;
+                return;
+            }
+        }
+    }
+
     void DiscoverAmbience()
     {
         if(!round || !master.Value) return;
         var style=Presets.Floor(graphicsPreset.Value,paving.Value);
+        if(allowSsr) SuppressVisorGlints();
         bool steel=allowSsr && Visual(panels);
         bool swing=Visual(sway);
         if(!steel && !swing && style==FloorStyle.Vanilla) { WetFilms(); return; }
@@ -45,6 +78,7 @@ public sealed partial class Plugin
                 }
                 if(r.name=="ShipInside") foreach(var m in r.sharedMaterials)
                     if(m && m.name=="HangarShipRoomMetal" && RememberFinish(m)) SteelFinish(m);
+                    else if(m && m.name=="HangarShipFloor" && RememberFinish(m)) SetGlossRange(m,.62f,.70f,.75f);
             }
             if(style==FloorStyle.Vanilla || !landed || !r.GetComponentInParent<DunGen.Tile>()) continue;
             foreach(var m in r.sharedMaterials)
@@ -66,10 +100,15 @@ public sealed partial class Plugin
     static void SteelFinish(Material m)
     {
         m.SetFloat("_Metallic",.52f);
-        m.SetFloat("_Smoothness",.68f);
-        m.SetFloat("_SmoothnessRemapMin",.62f);
-        m.SetFloat("_SmoothnessRemapMax",.72f);
+        SetGlossRange(m,.32f,.35f,.38f);
         if(m.HasProperty("_MetallicRemapMin")) m.SetFloat("_MetallicRemapMin",.45f);
+    }
+
+    static void SetGlossRange(Material m,float low,float value,float high)
+    {
+        m.SetFloat("_Smoothness",value);
+        m.SetFloat("_SmoothnessRemapMin",low);
+        m.SetFloat("_SmoothnessRemapMax",high);
     }
 
     void WetFilms()
@@ -85,9 +124,7 @@ public sealed partial class Plugin
             if(n is not ("LT venous film" or "BloodDecal" or "BloodyScratchDecal")) continue;
             if(n=="LT venous film") traumaFilm=m;
             RememberFinish(m);
-            m.SetFloat("_Smoothness",.9f);
-            m.SetFloat("_SmoothnessRemapMin",.85f);
-            m.SetFloat("_SmoothnessRemapMax",.92f);
+            SetGlossRange(m,.62f,.74f,.75f);
             if(m.HasProperty("_AffectSmoothness")) m.SetFloat("_AffectSmoothness",1);
             HDMaterial.ValidateMaterial(m);
         }
@@ -95,7 +132,20 @@ public sealed partial class Plugin
 
     void RestoreAmbience()
     {
+        if(visorMesh && softVisor)
+        {
+            var slots=visorMesh.sharedMaterials;
+            if(visorSlot<slots.Length && slots[visorSlot]==softVisor)
+            {
+                slots[visorSlot]=originalVisor;
+                visorMesh.sharedMaterials=slots;
+            }
+        }
+        if(softVisor) Destroy(softVisor);
+        softVisor=originalVisor=null;
+        visorMesh=null;
         foreach(var lamp in pendulums) lamp.Reset();
+        RestoreLampLevels();
         pendulums.Clear();
         foreach(var pair in insulators)
             if(pair.Key && pair.Key.sharedMaterial==polishedPanel) pair.Key.sharedMaterial=pair.Value;
@@ -119,7 +169,7 @@ public sealed partial class Plugin
         m.SetFloat("_NormalScale",.65f);
         m.SetFloat("_SmoothnessRemapMin",0);
         m.SetFloat("_SmoothnessRemapMax",1);
-        m.SetFloat("_Metallic",style==FloorStyle.MetalPlate?.75f:0);
+        m.SetFloat("_Metallic",0);
         HDMaterial.ValidateMaterial(m);
     }
 
@@ -129,19 +179,36 @@ public sealed partial class Plugin
         var rng=new System.Random(213);
         var height=new float[size*size];
         var pixels=new[]{new Color32[height.Length],new Color32[height.Length],new Color32[height.Length]};
-        bool plate=style==FloorStyle.MetalPlate,tile=style==FloorStyle.FacilityTile;
-        int cell=plate?256:tile?64:512;
+        // Periodic value noise. Each octave wraps on an integer number of cells.
+        var lattice=new float[256*256];
+        for(int i=0;i<lattice.Length;i++) lattice[i]=(float)rng.NextDouble();
+        float Noise(float u,float v,int period)
+        {
+            float x=u*period,y=v*period;
+            int ix=Mathf.FloorToInt(x),iy=Mathf.FloorToInt(y),mask=period-1;
+            x-=ix; y-=iy;
+            x=x*x*(3-2*x); y=y*y*(3-2*y);
+            int a=ix&mask,b=(ix+1)&mask,c=(iy&mask)*256,d=((iy+1)&mask)*256;
+            return Mathf.LerpUnclamped(Mathf.LerpUnclamped(lattice[c+a],lattice[c+b],x),
+                Mathf.LerpUnclamped(lattice[d+a],lattice[d+b],x),y);
+        }
         for(int i=0;i<height.Length;i++)
         {
-            int x=i%size,y=i/size,u=x%cell,v=y%cell;
-            int edge=Mathf.Min(Mathf.Min(u,cell-1-u),Mathf.Min(v,cell-1-v));
-            bool ridge=plate && ((x+y)%32<4 && (x-y+512)%32<17 || (x-y+512)%32<4 && (x+y)%32>=17);
-            float noise=(float)rng.NextDouble()-.5f;
-            float relief=edge==0?-.32f:edge==1?-.10f:ridge?.22f:0;
-            height[i]=relief+noise*(tile?.025f:plate?.06f:.13f);
-            byte c=(byte)((tile?141:plate?118:124)+noise*(tile?9:plate?15:35)+relief*105);
-            pixels[0][i]=new Color32(c,c,(byte)(c+(plate?6:-4)),255);
-            pixels[2][i]=new Color32((byte)(plate?190:0),(byte)(edge==0?175:255),0,(byte)((plate?165:tile?135:78)+noise*24));
+            float u=(i%size)/(float)size,v=(i/size)/(float)size;
+            float grit=(float)rng.NextDouble()-.5f;
+            float cloud=Noise(u,v,4),dust=Noise(u+.19f,v+.36f,16),wear=Noise(u,v,64);
+            float coarse=Noise(u+.63f,v,128),fine=Noise(u,v,256);
+            float damp=Mathf.Clamp01(1.9f*cloud+.6f*dust+.18f*wear-1.08f);
+            float pits=Mathf.Clamp01((fine+.35f*coarse-1.05f)*5);
+            float warp=(dust-.5f)*.046f+(wear-.5f)*.012f+(fine-.5f)*.003f;
+            float line=Mathf.Abs(Noise(u+warp+.3f,v-warp,8)-.48f);
+            float crack=Mathf.Clamp01(1-line*83)*Mathf.Clamp01(3*Noise(u,v+.3f,4)-1.5f);
+            height[i]=.15f*wear+.07f*coarse+.09f*fine+.075f*grit-.33f*pits-.42f*crack;
+            int c=Mathf.Clamp(Mathf.RoundToInt(98+24*(dust-.5f)+19*(wear-.5f)+17*(coarse-.5f)
+                +22*grit-24*damp-31*pits-43*crack),32,144);
+            pixels[0][i]=new Color32((byte)(c+5),(byte)c,(byte)(c-8),255);
+            pixels[2][i]=new Color32(0,(byte)(255-64*pits-88*crack),0,
+                (byte)(56+99*damp+18*wear-25*pits-18*crack));
         }
         for(int i=0;i<height.Length;i++)
         {

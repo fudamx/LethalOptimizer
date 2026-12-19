@@ -56,6 +56,7 @@ public sealed partial class Plugin
     bool refreshTextures;
     static readonly int[] maps={BaseMapId,Shader.PropertyToID("_NormalMap"),Shader.PropertyToID("_MaskMap")};
 
+    static readonly int IndoorSSR=Shader.PropertyToID("_LOIndoorSSR");
     void ApplyVisuals(Camera cam)
     {
         if(!cam || visualCamera && visualCamera.gameObject!=cam.gameObject)
@@ -87,6 +88,11 @@ public sealed partial class Plugin
             refreshTextures=true;
         }
         if(activeMist) activeMist.anisotropy.value=round && round.localPlayerController && round.localPlayerController.isInsideFactory ? .35f : .15f;
+        if(allowSsr && round && round.localPlayerController)
+        {
+            var viewer=round.localPlayerController;
+            Shader.SetGlobalFloat(IndoorSSR,viewer.isInsideFactory || viewer.isInHangarShipRoom ? 1f : 0f);
+        }
         RefreshWorldTextures();
         WetFilms();
     }

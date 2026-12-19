@@ -33,12 +33,11 @@ public sealed partial class Plugin
             Option(plugin.gtao,"Затенение GTAO","Мягко затемняет стыки стен и пола в радиусе 65 см.");
             Option(plugin.reflections,"Отражения SSR","Отражает видимые объекты на гладком металле. Требуется поддержка SSR.");
             Option(plugin.sway,"Подвесные лампы","Бег и взрывы раскачивают плафон вместе с лучом света.");
-            Option(plugin.panels,"Стены корабля","Добавляет металлические отражения на обшивке при включённом SSR.");
+            Option(plugin.panels,"Стены корабля","Полуматовая обшивка и глянцевый пол при включённом SSR.");
             Option(plugin.wetBlood,"Влажная кровь","Добавляет блики на лужах и брызгах крови при включённом SSR.");
-            Select(plugin.paving,"Пол комплекса",3,"Меняет покрытие пола фабрики. На коллизии не влияет.",
-                new[]{FloorStyle.Vanilla,FloorStyle.IndustrialConcrete,FloorStyle.MetalPlate,FloorStyle.FacilityTile},
-                v=>!Russian ? v switch { FloorStyle.IndustrialConcrete=>"Industrial concrete",FloorStyle.MetalPlate=>"Metal plate",FloorStyle.FacilityTile=>"Facility tile",_=>"Vanilla" }
-                    : v switch { FloorStyle.IndustrialConcrete=>"Пром. бетон",FloorStyle.MetalPlate=>"Сталь",FloorStyle.FacilityTile=>"Плитка",_=>"Исходный" },Style,Customize);
+            Select(plugin.paving,"Пол комплекса",3,"Исходное покрытие или старый бетон с трещинами и влажными пятнами.",
+                new[]{FloorStyle.Vanilla,FloorStyle.OldConcrete},
+                v=>v==FloorStyle.OldConcrete ? (Russian?"Старый бетон":"Old concrete") : (Russian?"Исходный":"Vanilla"),Style,Customize);
             Option(plugin.qualityFog,"Объёмный туман","Уточняет сетку тумана и рассеивание света в лучах фонаря.");
             Option(plugin.filmic,"Свечение ламп","Смягчает яркие источники света и сохраняет нейтральные полутона.");
             Select(plugin.spatialAA,"Сглаживание",3,"SMAA сглаживает края без смешивания соседних кадров.",

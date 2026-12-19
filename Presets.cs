@@ -1,15 +1,20 @@
 namespace LethalOptimizer;
 public enum VisualPreset { Vanilla, Crisp, Atmospheric, Custom }
-public enum FloorStyle { Vanilla, IndustrialConcrete, MetalPlate, FacilityTile }
+public enum FloorStyle { Vanilla, OldConcrete }
 public enum SpatialAA { Vanilla, Off, SMAA }
 public enum LowLatencyMode { Off, On, OnPlusBoost }
 public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static string UpgradeFloor(string style)=>style switch
+    {
+        "IndustrialConcrete" or "MetalPlate" or "FacilityTile"=>"OldConcrete",
+        _=>style
+    };
     internal static FloorStyle Floor(VisualPreset preset,FloorStyle manual)=>preset switch
     {
-        VisualPreset.Atmospheric=>FloorStyle.IndustrialConcrete,
+        VisualPreset.Atmospheric=>FloorStyle.OldConcrete,
         VisualPreset.Custom=>manual,
         _=>FloorStyle.Vanilla
     };

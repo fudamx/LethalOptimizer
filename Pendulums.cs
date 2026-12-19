@@ -8,9 +8,69 @@ public sealed partial class Plugin
 {
     readonly List<Pendulum> pendulums=new();
     float nextSwingShadow;
+    const float LampGain=.55f;
+    readonly Dictionary<HDAdditionalLightData,(float intensity,float fog)> lampLevels=new();
+    readonly List<Material> lampSlots=new();
+    MaterialPropertyBlock insertBlock;
+    static readonly int EmissionId=Shader.PropertyToID("_EmissiveColor");
+
+    // ShipLights animates the material reference. Override only the lit slot,
+    // withdrawing the override as soon as the animator selects the dark insert.
+    void ToneLamp(Pendulum lamp)
+    {
+        var r=lamp.Fixture;
+        r.GetSharedMaterials(lampSlots);
+        if(lamp.Insert && lamp.Slot<lampSlots.Count && lampSlots[lamp.Slot]==lamp.Insert) return;
+        ClearInsert(lamp);
+        if(r.HasPropertyBlock()) return;
+        for(int i=0;i<lampSlots.Count;i++)
+        {
+            var m=lampSlots[i];
+            if(!m || !m.HasProperty(EmissionId) || m.GetColor(EmissionId).maxColorComponent<=0 ||
+                !m.name.StartsWith("LEDLight")) continue;
+            insertBlock??=new MaterialPropertyBlock();
+            insertBlock.Clear();
+            lamp.Tint=m.GetColor(EmissionId)*LampGain;
+            insertBlock.SetVector(EmissionId,lamp.Tint);
+            r.SetPropertyBlock(insertBlock,i);
+            lamp.Slot=i;
+            lamp.Insert=m;
+            break;
+        }
+    }
+
+    void ClearInsert(Pendulum lamp)
+    {
+        if(lamp.Slot<0 || !lamp.Fixture) return;
+        lamp.Fixture.GetSharedMaterials(lampSlots);
+        if(lamp.Slot<lampSlots.Count)
+        {
+            lamp.Fixture.GetPropertyBlock(insertBlock,lamp.Slot);
+            if(insertBlock.GetVector(EmissionId)==lamp.Tint) lamp.Fixture.SetPropertyBlock(null,lamp.Slot);
+        }
+        lamp.Slot=-1;
+        lamp.Insert=null;
+    }
+
+    void RestoreLampLevels()
+    {
+        foreach(var pair in lampLevels)
+        {
+            var hd=pair.Key;
+            if(!hd) continue;
+            if(Mathf.Approximately(hd.intensity,pair.Value.intensity*LampGain)) hd.intensity=pair.Value.intensity;
+            if(Mathf.Approximately(hd.volumetricDimmer,pair.Value.fog*LampGain)) hd.volumetricDimmer=pair.Value.fog;
+        }
+        lampLevels.Clear();
+        foreach(var lamp in pendulums) ClearInsert(lamp);
+        lampSlots.Clear();
+    }
     sealed class Pendulum
     {
         public MeshRenderer Fixture;
+        public Material Insert;
+        public int Slot=-1;
+        public Vector4 Tint;
         public Transform Anchor;
         public Vector3 Pivot;
         public Light Spot;
@@ -65,9 +125,15 @@ public sealed partial class Plugin
                 float inset=tile?.09f:.025f;
                 pos=b.center-Vector3.up*(b.extents.y-inset);
             }
+            if(light.TryGetComponent<HDAdditionalLightData>(out var hd) && !lampLevels.ContainsKey(hd))
+            {
+                lampLevels.Add(hd,(hd.intensity,hd.volumetricDimmer));
+                if(light.type==LightType.Point) hd.intensity*=LampGain;
+                hd.volumetricDimmer*=LampGain;
+            }
             lamp.Attach(light.transform,pos);
         }
-        if(lamp.Parts.Count>1) pendulums.Add(lamp);
+        if(lamp.Parts.Count>1) { ToneLamp(lamp); pendulums.Add(lamp); }
     }
 
     static void LampExplosion(Vector3 __0)
@@ -87,10 +153,11 @@ public sealed partial class Plugin
         foreach(var lamp in pendulums)
         {
             if(!lamp.Fixture || !lamp.Anchor || !lamp.Fixture.gameObject.activeInHierarchy)
-            { lamp.Reset(); continue; }
+            { ClearInsert(lamp); lamp.Reset(); continue; }
             var pivot=lamp.Anchor.TransformPoint(lamp.Pivot);
             float d=(pivot-player.transform.position).sqrMagnitude;
-            if(d>32*32) { lamp.Reset(); continue; }
+            if(d>32*32) { ClearInsert(lamp); lamp.Reset(); continue; }
+            ToneLamp(lamp);
             bool running=false;
             foreach(var p in round.allPlayerScripts)
                 if(p && p.isPlayerControlled && !p.isPlayerDead && p.isSprinting && Passing(pivot,p.transform.position))

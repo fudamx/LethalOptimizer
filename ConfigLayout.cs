@@ -22,6 +22,8 @@ public sealed partial class Plugin
             saveChanges=false;
             return;
         }
+        var floorKey=new ConfigDefinition("Graphics","FacilityFloorStyle");
+        if(entries.TryGetValue(floorKey,out var floor)) entries[floorKey]=Presets.UpgradeFloor(floor);
         var old=new ConfigDefinition("Resolution","ResolutionScalePreset");
         var mode=new ConfigDefinition(Sections.Quick,"ResolutionPreset");
         if(entries.TryGetValue(old,out var raw))

@@ -26,7 +26,7 @@ public sealed partial class Plugin
 
     void ApplySurfaceGloss(Material m)
     {
-        if(!m.shader || m.shader.name!="HDRP/Lit") return;
+        if(!m.shader || m.shader.name!="HDRP/Lit" || m==polishedPanel || finishes.ContainsKey(m)) return;
         float target=Presets.Gloss(m.name,m.HasProperty(metalId)?m.GetFloat(metalId):0);
         if(target==0) return;
         foreach(int id in glossIds)
