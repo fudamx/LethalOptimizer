@@ -300,6 +300,10 @@ var checks = new[] {
     Presets.Gloss("Wood",.7f)==0, Presets.Gloss("TerrainGrass",1)==0,
     Presets.Gloss("CatwalkGrate",0)==.58f, Presets.Gloss("Puddle",0)==.72f,
     Presets.Gloss("Prop",.21f)==.65f, Presets.Gloss("Fabric",1)==0,
+    Presets.BootWear(0,.25f,1)==0, Presets.BootWear(1,.75f,1)==0,
+    Presets.BootWear(.39f,0,1)==0, Presets.BootWear(.61f,1,1)==0,
+    Presets.BootWear(.39f,.25f,1)==1, Presets.BootWear(.61f,.75f,1)==1,
+    Presets.BootWear(.39f,.25f,0)==0, Presets.BootWear(.39f,.75f,1)==0,
     Policy.Decal(0)==1, Policy.Decal(200)==100, Policy.Decal(25)==25
 };
 for(int i=0;i<checks.Length;i++) if(!checks[i]) throw new System.Exception($"Failed {i}");

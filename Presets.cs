@@ -7,6 +7,20 @@ public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    internal static float BootWear(float u,float v,float noise)
+    {
+        // Two offset, broken tread marks per repeat. Fade before the UV boundary.
+        bool left=v<.5f;
+        float y=v-(left?.25f:.75f);
+        float x=u-(left?.39f:.61f)+y*(left?.19f:-.17f);
+        float edge=System.Math.Max(System.Math.Abs(x)*15f,System.Math.Abs(y)*6.8f);
+        if(edge>=1) return 0;
+        float tread=(y+System.Math.Abs(x)*.52f)*36f;
+        return System.Math.Clamp((1-edge)*5,0,1)*System.Math.Clamp(2*noise-.45f,0,1)*
+            (tread-System.MathF.Floor(tread)<.62f?1f:.22f);
+    }
+
+
     internal static string UpgradeFloor(string style)=>style switch
     {
         "IndustrialConcrete" or "MetalPlate" or "FacilityTile"=>"OldConcrete",

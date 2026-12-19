@@ -88,6 +88,7 @@ public sealed partial class Plugin
             if(Visual(detailMap)) foreach(var m in flats) ApplyGrain(m);
             refreshTextures=true;
         }
+        if(graphicsPreset.Value==VisualPreset.Atmospheric && contactProfile) UpdateInteriorLight();
         if(activeMist) activeMist.anisotropy.value=round && round.localPlayerController && round.localPlayerController.isInsideFactory ? .35f : .15f;
         if(allowSsr && round && round.localPlayerController)
         {
