@@ -7,6 +7,14 @@ public enum Preset { Balanced, Performance, UltraFPS, Custom }
 public enum ResolutionScalePreset { Native, Low_60, Medium_75, High_125, Ultra_150, Custom }
 internal static class Presets
 {
+    // Restrict spill correction to the original monitor bank and terminal.
+    internal static bool MonitorSpill(string root,string parent,string light) =>
+        (root,parent,light) is ("MonitorWall","Cube.001" or "SingleScreen","Point Light")
+            or ("HangarShip","Terminal","terminalLight");
+
+    internal static bool DustVisible(bool enabled,bool alive,bool ship,bool factory) =>
+        enabled && alive && (ship || factory);
+
     internal static float BootWear(float u,float v,float noise)
     {
         // Two offset, broken tread marks per repeat. Fade before the UV boundary.

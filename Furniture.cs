@@ -8,7 +8,7 @@ public sealed partial class Plugin
 {
     readonly Dictionary<MeshRenderer,Material> stockFurniture=new();
     readonly Dictionary<(Material,string),Material> furnitureCoats=new();
-    readonly Dictionary<string,Texture2D> furniturePatterns=new();
+    Texture2D furniturePattern;
     readonly Dictionary<(string,float,float),Texture2D> finishMasks=new();
 
     void WeatherShipFurniture(Transform ship)
@@ -26,16 +26,16 @@ public sealed partial class Plugin
             if(!furnitureCoats.TryGetValue((m,kind),out var coat))
             {
                 string patternKey=kind is "Panel" or "Frame" or "Housing"?kind:"Desk";
-                if(!furniturePatterns.TryGetValue(patternKey,out var pattern))
-                    furniturePatterns[patternKey]=pattern=FurnitureDetail(patternKey);
+                if(!furniturePattern) furniturePattern=LoadSurface("brushed",8);
                 coat=new Material(m){name="LO worn "+kind};
-                coat.SetTexture(GrainMap,pattern);
+                coat.SetTexture(GrainMap,furniturePattern);
                 coat.SetTextureOffset(GrainMap,Vector2.zero);
                 coat.SetTextureScale(GrainMap,kind=="Tools"?new Vector2(8,1):Vector2.one);
-                coat.SetFloat("_DetailAlbedoScale",1);
-                coat.SetFloat("_DetailNormalScale",.58f);
-                coat.SetFloat("_DetailSmoothnessScale",.24f);
-                coat.SetFloat("_Smoothness",.45f);
+                coat.SetFloat("_DetailAlbedoScale",.13f);
+                coat.SetFloat("_DetailNormalScale",.18f);
+                coat.SetFloat("_DetailSmoothnessScale",.12f);
+                bool desk=kind=="Desk";
+                coat.SetFloat("_Smoothness",desk?.58f:.22f);
                 if(patternKey!="Desk")
                 {
                     float metal=m.GetFloat("_Metallic"),smooth=m.GetFloat("_Smoothness");
@@ -51,8 +51,9 @@ public sealed partial class Plugin
                 else
                 {
                     var c=m.GetColor("_BaseColor");
-                    coat.SetColor("_BaseColor",new Color(c.r*.84f,c.g*.85f,c.b*.81f,c.a));
-                    coat.SetFloat("_Metallic",.46f);
+                    float shade=desk?.76f:.84f;
+                    coat.SetColor("_BaseColor",new Color(c.r*shade,c.g*shade,c.b*shade,c.a));
+                    coat.SetFloat("_Metallic",desk?.45f:.29f);
                 }
                 HDMaterial.ValidateMaterial(coat);
                 furnitureCoats.Add((m,kind),coat);
@@ -69,7 +70,7 @@ public sealed partial class Plugin
     {
         const int size=256;
         var pixels=new Color32[size*size];
-        Color32 stock=new Color(metal,1,0,smooth), steel=new Color(.46f,1,1,.45f);
+        Color32 stock=new Color(metal,1,0,smooth), steel=new Color(.29f,1,1,.22f);
         for(int y=0;y<size;y++)
         for(int x=0;x<size;x++)
             pixels[(size-1-y)*size+x]=Presets.MetalPixel(kind,x*384/size,y*384/size)?steel:stock;
@@ -79,42 +80,13 @@ public sealed partial class Plugin
         return mask;
     }
 
-    static Texture2D FurnitureDetail(string kind)
+    static Texture2D LoadSurface(string asset,int aniso)
     {
-        const int size=512;
-        var pixels=new Color32[size*size];
-        var random=new System.Random(2153);
-        float[] noise=new float[64*64];
-        for(int i=0;i<noise.Length;i++) noise[i]=(float)random.NextDouble();
-        float Sample(int x,int y,int step)
-        {
-            int k=x/step+64*(y/step);
-            float a=(x%step)/(float)step,b=(y%step)/(float)step;
-            return Mathf.Lerp(Mathf.Lerp(noise[k],noise[k+1],a),Mathf.Lerp(noise[k+64],noise[k+65],a),b);
-        }
-        for(int y=0;y<size;y++)
-        for(int x=0;x<size;x++)
-        {
-            int i=(511-y)*size+x;
-            if(!Presets.MetalPixel(kind,x*384/512,y*384/512))
-            {
-                pixels[i]=new Color32(128,128,128,128);
-                continue;
-            }
-            float grit=(float)random.NextDouble()-.5f;
-            float cloud=Sample(x,y,32),patch=Sample(x,y,9);
-            float edge=Mathf.Max(0,1-Mathf.Min(Mathf.Min(x,511-x),Mathf.Min(y,511-y))/19f);
-            float dirt=Mathf.Clamp01((cloud+.50f*patch+.32f*grit-.71f)*1.7f+.46f*edge);
-            float scratch=((y*3+x+17*(x/111))%169<3 || (x*5-y+512)%353<4) && patch>.57f?1:0;
-            float grey=kind=="Desk"?.51f:.459f;
-            pixels[i]=new Color(grey-.115f*dirt+.10f*grit+.14f*scratch,
-                .5f+.19f*grit-.14f*scratch,.52f-.11f*dirt+.065f*scratch,
-                .5f+.16f*(patch-.5f)+.12f*grit+.18f*scratch);
-        }
-        var map=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
-            {name="LO wear "+kind,anisoLevel=8,wrapMode=TextureWrapMode.Repeat};
-        map.SetPixels32(pixels);
-        map.Apply(true,true);
+        using var stream=typeof(Plugin).Assembly.GetManifestResourceStream("LO."+asset+".png");
+        using var reader=new System.IO.BinaryReader(stream);
+        var map=new Texture2D(2,2,TextureFormat.RGBA32,true,true)
+            {name="LO "+asset,anisoLevel=aniso,wrapMode=TextureWrapMode.Repeat};
+        ImageConversion.LoadImage(map,reader.ReadBytes((int)stream.Length),true);
         return map;
     }
 

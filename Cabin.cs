@@ -158,18 +158,15 @@ public sealed partial class Plugin
         }
         internal void Tools()
         {
-            // Tool case with corner guards, handle and twin clasps.
-            Box(-.25f,.125f,.05f,.64f,.25f,.43f,6);
-            Box(-.25f,.197f,.05f,.66f,.027f,.45f,0);
-            Box(-.25f,.26f,.05f,.66f,.108f,.45f,4);
-            foreach(float x in new[]{-.46f,-.04f})
+            // Append the Blender mesh to this draw, preserving the palette UVs.
+            using var reader=new System.IO.BinaryReader(typeof(Plugin).Assembly.GetManifestResourceStream("LO.case.mesh"));
+            int first=pos.Count,vertices=reader.ReadInt32(),count=reader.ReadInt32();
+            for(int i=0;i<vertices;i++)
             {
-                Box(x,.2f,-.19f,.065f,.132f,.032f,1);
-                Box(x,.19f,-.21f,.048f,.077f,.02f,2);
-                Box(x,.325f,.05f,.046f,.021f,.43f,6);
+                pos.Add(new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle()));
+                uv.Add(new Vector2(reader.ReadSingle(),reader.ReadSingle()));
             }
-            foreach(float x in new[]{-.37f,-.13f})Box(x,.357f,.05f,.032f,.09f,.055f,1);
-            Box(-.25f,.404f,.05f,.27f,.044f,.055f,0);
+            for(int i=0;i<count;i++) indices.Add(first+reader.ReadUInt16());
             for(int i=0;i<4;i++)Box(.35f,.016f+i*.031f,-.12f,.4f,.03f,.295f,i%2==0?3:2,i*7-9);
             Box(.35f,.132f,-.12f,.41f,.017f,.3f,7,12);
             Box(.36f,.143f,-.15f,.19f,.006f,.065f,3,12);

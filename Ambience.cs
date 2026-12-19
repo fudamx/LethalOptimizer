@@ -56,6 +56,7 @@ public sealed partial class Plugin
         var style=Presets.Floor(graphicsPreset.Value,paving.Value);
         if(allowSsr) SuppressVisorGlints();
         bool mood=graphicsPreset.Value==VisualPreset.Atmospheric;
+        if(mood || Visual(detailMap)) LightCabin(mood);
         bool steel=mood || allowSsr && Visual(panels);
         bool swing=Visual(sway);
         if(!steel && !swing && style==FloorStyle.Vanilla) { WetFilms(); return; }
@@ -92,7 +93,6 @@ public sealed partial class Plugin
                 if(m && m.name is "TileFloor" or "ConcreteFloor2" or "CementFloor1" or "CementFloor1 1" or "InsideMainFactoryFloor 1"
                     && m.shader.name=="HDRP/Lit" && RememberFinish(m)) ApplyFloor(m,style);
         }
-        if(mood) LightCabin();
         filmAttempts=0;
         nextFilm=0;
         WetFilms();

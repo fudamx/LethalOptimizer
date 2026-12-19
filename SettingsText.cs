@@ -19,6 +19,8 @@ public sealed partial class Plugin
         static readonly Dictionary<string,string> english=new()
         {
             ["Подвесные лампы"]="Hanging lamps",
+            ["Пыль в воздухе"]="Floating Dust Motes",
+            ["В лучах фонаря и ламп на корабле и в комплексе видны пылинки."]="Flashlights and lamps reveal drifting dust inside the ship and facility.",
             ["Бег и взрывы раскачивают плафон вместе с лучом света."]="Running and explosions swing the fixture and its beam together.",
             ["Стены корабля"]="Ship walls",
             ["Полуматовая обшивка и глянцевый пол при включённом SSR."]="Semi-matte ship panels and a glossy floor with SSR enabled.",

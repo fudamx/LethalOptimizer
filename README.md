@@ -1,6 +1,14 @@
-# LethalOptimizer 2.15.3
+# LethalOptimizer 2.15.4
 
-[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.15.3/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.15.4/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+
+## 2.15.4 · Свет мониторов, отделка и пыль
+
+В **Atmospheric** подсветка двух мониторов и терминала стала холодно-белой. Вклад этих источников в прямое освещение уменьшен на 75 % относительно 2.15.3. Цвета экранов, радара и сигнализации сохранены. В **Custom** эта коррекция и отделка мебели включаются вместе с `EnhanceFlatMaterialsWithDetailMap`. Крупные пятна на корпусах заменены мелкими царапинами и зерном с интенсивностью цвета 0,13. Гладкость металла на корпусах снижена до 0,22. У столешниц она составляет 0,58.
+
+**Графика → Пыль в воздухе** / **Graphics → Floating Dust Motes** включена в **Atmospheric**. В **Custom** используйте `[Graphics] AtmosphericDustMotes`. В Vanilla и Crisp эффекта нет. На корабле и в комплексе вокруг камеры работает одна система максимум из 80 пылинок. Их освещают лампы и фонарь. На улице эффект отключается.
+
+Текстуры и меш ящика встроены в DLL. Для их пересборки из корня проекта выполните `blender --background --factory-startup --python-exit-code 1 --python Art/ship.py`. Для игры Blender не требуется.
 
 ## 2.15.3 · Износ мебели корабля
 

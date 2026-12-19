@@ -41,7 +41,7 @@ public sealed partial class Plugin
         }
     }
 
-    void LightCabin()
+    void LightCabin(bool mood)
     {
         var ship=round.elevatorTransform;
         if(!ship || ship.name!="HangarShip") return;
@@ -49,15 +49,16 @@ public sealed partial class Plugin
         {
             var parent=l.transform.parent;
             if(!parent || cabinOriginal.ContainsKey(l) || !l.TryGetComponent<HDAdditionalLightData>(out var hd)) continue;
-            bool monitor=parent.name=="Cube.001" && l.name=="Point Light" &&
-                (ship.InverseTransformPoint(l.transform.position)-new Vector3(9.11f,2.04f,-7.72f)).sqrMagnitude<.5f;
-            if(!monitor && (parent.name!="ShipElectricLights" || !l.name.StartsWith("Area Light"))) continue;
+            bool monitor=l.type==LightType.Point && Presets.MonitorSpill(parent.parent?.name,parent.name,l.name);
+            if(!monitor && (!mood || parent.name!="ShipElectricLights" || !l.name.StartsWith("Area Light"))) continue;
             cabinOriginal.Add(l,(l.color,hd.lightDimmer,hd.volumetricDimmer,l.spotAngle,hd.innerSpotPercent,l.range,hd.intensity,hd.affectsVolumetric));
             if(monitor)
             {
-                l.color=new Color(.14f,1,.43f);
-                hd.lightDimmer*=2.6f;
-                l.range=4;
+                l.color=new Color(.83f,.92f,1f);
+                // In 2.15.3 only the radar was boosted to 2.6x in Atmospheric.
+                hd.lightDimmer*=mood && parent.name=="Cube.001" ? .65f : .25f;
+                hd.volumetricDimmer*=.25f;
+                if(parent.name=="Cube.001") l.range=Mathf.Min(l.range,4);
                 continue;
             }
             l.color=new Color(.86f,.93f,1);

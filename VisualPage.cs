@@ -16,7 +16,7 @@ public sealed partial class Plugin
             void Customize()
             {
                 if(Read(profile)==VisualPreset.Custom) return;
-                foreach(var e in new[]{plugin.anisotropic,plugin.detailMap,plugin.contactShadows,plugin.gtao,plugin.reflections,plugin.qualityFog,plugin.filmic,plugin.sway,plugin.panels,plugin.reflectiveWater,plugin.wetBlood,plugin.darkDoorGlass,plugin.preserveFan})
+                foreach(var e in new[]{plugin.anisotropic,plugin.detailMap,plugin.contactShadows,plugin.gtao,plugin.reflections,plugin.qualityFog,plugin.filmic,plugin.sway,plugin.dustMotes,plugin.panels,plugin.reflectiveWater,plugin.wetBlood,plugin.darkDoorGlass,plugin.preserveFan})
                     draft[e]=Effective(e);
                 draft[plugin.paving]=Style();
                 draft[plugin.spatialAA]=CurrentAA();
@@ -33,6 +33,7 @@ public sealed partial class Plugin
             Option(plugin.gtao,"Затенение GTAO","Мягко затемняет стыки стен и пола в радиусе 65 см.");
             Option(plugin.reflections,"Отражения SSR","Отражает видимые объекты на гладком металле. Требуется поддержка SSR.");
             Option(plugin.sway,"Подвесные лампы","Бег и взрывы раскачивают плафон вместе с лучом света.");
+            Option(plugin.dustMotes,"Пыль в воздухе","В лучах фонаря и ламп на корабле и в комплексе видны пылинки.");
             Option(plugin.panels,"Стены корабля","Полуматовая обшивка и глянцевый пол при включённом SSR.");
             Option(plugin.reflectiveWater,"Отражения на воде","Включает отражения на совместимой воде при активном SSR.");
             Option(plugin.wetBlood,"Влажная кровь","Добавляет блики на лужах и брызгах крови при включённом SSR.");
@@ -64,6 +65,7 @@ public sealed partial class Plugin
                 cost=key=="SwayingCeilingLamps";
                 impact.text=cost?(Russian?"-FPS · ДИНАМИЧЕСКИЕ ТЕНИ":"-FPS · DYNAMIC SHADOWS"):(Russian?"КАЧЕСТВО · МАТЕРИАЛЫ":"QUALITY · MATERIALS");
             }
+            if(key=="AtmosphericDustMotes") impact.text=Russian?"КАЧЕСТВО · ЧАСТИЦЫ":"QUALITY · PARTICLES";
             impact.color=cost?new Color32(255,199,83,255):cream;
         }
     }
