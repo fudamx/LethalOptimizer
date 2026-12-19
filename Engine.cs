@@ -114,6 +114,7 @@ public sealed partial class Plugin
         TickPipeline();
         ApplyRate();
         PackTick();
+        CrowdTick();
         if(!landed || !idleChecks.Value || indexedLights.Count!=allLights.Length || Time.unscaledTime>=nextLightAudit)
         {
             if(!landed || idleChecks.Value || !generic.Value || Time.frameCount%4==0) CapLights();

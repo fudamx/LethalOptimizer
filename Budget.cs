@@ -72,8 +72,8 @@ public sealed partial class Plugin
     }
     static bool AudioTick(OccludeAudio __instance,AudioSource ___thisAudio,bool ___occluded,ref float ___checkInterval) =>
         current==null || !current.ready || !current.audioBudget.Value || ___thisAudio==null ||
-        (!(current.quickChecks.Value && !__instance.overridingLowPass && !___thisAudio.isPlaying &&
-           ((Time.frameCount+__instance.GetInstanceID())&7)!=0) && !___thisAudio.isVirtual && (___thisAudio.isPlaying ? current.PlayingAudio(__instance,___thisAudio,___occluded,ref ___checkInterval) : current.Tick(__instance)));
+        (!((current.quickChecks.Value || current.quietSources.Value) && !__instance.overridingLowPass && !___thisAudio.isPlaying &&
+           ((Time.frameCount+__instance.GetInstanceID())&(current.quietSources.Value?15:7))!=0) && !___thisAudio.isVirtual && (___thisAudio.isPlaying ? current.PlayingAudio(__instance,___thisAudio,___occluded,ref ___checkInterval) : current.Tick(__instance)));
     static bool EnemyTick(EnemyAI __instance) =>
         !current || !current.animationBudget.Value || current.Tick(__instance);
     static bool SteamTick(SteamValveHazard __instance,bool ___valveHasBeenRepaired) =>

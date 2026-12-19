@@ -1,6 +1,18 @@
 namespace LethalOptimizer;
 internal static class Policy
 {
+    public static bool DeathClip(string type,string clip)
+    {
+        switch(type)
+        {
+            case "HoarderBugAI": case "KamikazieBugAI": return clip=="HoarderBugDie";
+            case "SandSpiderAI": return clip=="SpiderDie";
+            case "CrawlerAI": return clip=="CrawlerDie";
+            case "ButlerEnemyAI": return clip=="ButlerPopDeath2";
+            case "MaskedPlayerEnemy": return clip=="MaskedPlayerDie";
+            default:return false;
+        }
+    }
     internal static bool ProtectedSurface(string name)
     {
         if(string.IsNullOrEmpty(name)) return true;

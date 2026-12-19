@@ -25,6 +25,10 @@ public sealed partial class Plugin
     void InitPack()
     {
         ConfigEntry<bool> Flag(string name,string help)=>Config.Bind(Sections.Group(Pack,name),name,true,help);
+        settledBodies=Flag("SleepFinishedDeathAnimations","Pause completed non-looping death poses on known enemies. Restore on revival.");
+        deadContacts=Flag("SleepDeadGroundTriggers","Sleep redundant ground-only triggers on settled corpses. Keep hit and interaction colliders.");
+        quietSources=Flag("StaggerIdleOcclusion","Check idle audio sources once per 16 frames. Playing sources keep normal checks.");
+        navDiagnostics=Flag("CoalesceNavMeshErrors","Report repeated off-mesh destination errors per agent at most once per 10 seconds.");
         hdGuard=Flag("PreventHDLCDoubleScaling","Use the larger supersampling width instead of multiplying HDLC and optimizer scales.");
         cold=Flag("OptimizeCameraOverhaul","Cache the nearby heat light test for up to 80 ms.");
         entranceGuard=Flag("OptimizeImmersiveEntrance","Visible entrances within 14 m at up to 30 Hz. Preserve portal resolution, exterior terrain and horizon.");
@@ -36,7 +40,7 @@ public sealed partial class Plugin
         generic=Flag("OptimizeThirdPartyModOverhead","Limit duplicate informational disk logs and reuse identical static tile materials.");
         loader=Flag("OptimizeLethalLevelLoader","Wait for the runtime dungeon before starting host generation.");
         cosmetics=Flag("OptimizeMoreCompany","Sleep offscreen cosmetic skins and unobserved suit rack meshes.");
-        mirage=Flag("OptimizeMirage","Reduce distant masked enemy audio obstruction checks behind sealed doors.");
+        mirage=Flag("OptimizeMirage","Skip redundant Mirage playback position writes and reduce distant masked audio checks.");
         scanGuard=Flag("OptimizeBetterItemScan","Avoid repeated deactivation of hidden vanilla scan totals.");
     }
     void Start()
@@ -63,6 +67,7 @@ public sealed partial class Plugin
             }
             catch(Exception e) { Logger.LogWarning($"Skipped {type.Name}.{method}: {e.Message}"); }
         }
+        InstallCrowdHooks();
         Add(Target("com.seeya.cameraoverhaul","CameraOverhaul.PlayerControllerBPatch"),"HasNearbyLightSource",nameof(HeatRead),nameof(HeatWrite));
         var doors=Target("com.github.zehsteam.ImmersiveEntrance","com.github.zehsteam.ImmersiveEntrance.MonoBehaviours.DoorPortal");
         Add(doors,"IsLocalPlayerCameraInRange",null,nameof(PortalDistance));

@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.13.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.14.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;
@@ -213,6 +213,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     void ResetCache() => ResetScene(false);
     void ResetScene(bool keepLights)
     {
+        ClearCrowd();
         ResetMoonProps();
         ClearWallShadows();
         RestoreGenerationCulledObjects();
@@ -347,6 +348,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     void OnDisable()
     {
+        ClearCrowd();
         StopWatchdog();
         ClearWallShadows();
         ResetVisuals(true);
