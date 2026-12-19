@@ -39,12 +39,23 @@ internal static class Presets
     internal const float ContactLength=.05f;
     internal static bool BlocksSegment(float distance,float lengthSq)=>distance>0 && distance*distance<lengthSq;
     internal static bool SealDoor(bool enabled,bool open)=>enabled && !open;
+    internal static bool Entrance(string name,bool main,int depth) =>
+        (main && depth==0) || name.StartsWith("StartRoom",System.StringComparison.OrdinalIgnoreCase) ||
+        name.StartsWith("Entrance",System.StringComparison.OrdinalIgnoreCase);
+    internal static bool Pendant(string name)
+    {
+        string n=name.ToLowerInvariant();
+        if(n.Contains("wall") || n.Contains("floor") || n.Contains("fan") || n.Contains("recess")) return false;
+        return n.StartsWith("hanginglight") || n.StartsWith("hanginglamp") || n.StartsWith("ceilinglight") ||
+            n.StartsWith("industriallight") || n.StartsWith("pendant") || n.StartsWith("chandelier") || n.StartsWith("ceilinglamp");
+    }
+    internal static bool LampReach(float height,float distanceSq)=>height>0 && height<6 && distanceSq<=16;
     internal static bool Shell(string name)
     {
         string n=name.ToLowerInvariant();
         return n.Contains("wall") || n.Contains("ceil") || n.Contains("floor") || n.Contains("door") ||
             n.Contains("blocker") || n.Contains("corner") || n.Contains("brick") || n.Contains("panel") ||
-            n.Contains("catwalk") || n.Contains("roof") || n.Contains("pillar") || n.Contains("stair");
+            n.Contains("catwalk") || n.Contains("corrugat") || n.Contains("trim") || n.Contains("beam") || n.Contains("roof") || n.Contains("pillar") || n.Contains("stair");
     }
     internal static bool TileProp(string name,string slot,float sizeSq)
     {

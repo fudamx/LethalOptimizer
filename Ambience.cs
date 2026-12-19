@@ -63,7 +63,7 @@ public sealed partial class Plugin
             if(!t.parent) continue;
             if(swing && !r.isPartOfStaticBatch &&
                ((r.name.StartsWith("HangingLamp") && t.parent.name=="ShipElectricLights") ||
-                (r.name=="Mesh" && t.parent.name=="HangingLight"))) AddLamp(r);
+                (Presets.Pendant(t.parent.name) && r.GetComponentInParent<DunGen.Tile>(true)))) AddLamp(r);
             if(steel && t.parent.name=="HangarShip")
             {
                 if(r.name is "WallInsulator" or "WallInsulator2" && !insulators.ContainsKey(r) && r.sharedMaterial && r.sharedMaterial.name=="DefaultHDMaterial")

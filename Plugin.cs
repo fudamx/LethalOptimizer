@@ -9,7 +9,7 @@ using Tile = DunGen.Tile;
 
 namespace LethalOptimizer.V1110;
 
-[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.14.1")]
+[BepInPlugin("fudamx.lethaloptimizer", "LethalOptimizer", "2.14.2")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     ConfigEntry<bool> master, interior, scrap, sleep, decals;

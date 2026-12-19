@@ -42,6 +42,7 @@ public sealed partial class Plugin
             tile.GetComponentsInChildren(true,roomAnimators);
         else roomAnimators.Clear();
         bool hall=EntranceHall(tile);
+        bool original=Presets.Entrance(tile.name,tile.Placement.IsOnMainPath,tile.Placement.PathDepth);
         tile.GetComponentsInChildren(true,roomLights);
         yield return 0;
         foreach(var light in roomLights)
@@ -81,7 +82,14 @@ public sealed partial class Plugin
             if(!tile) { meshGroups.Clear(); batch.Clear(); yield break; }
             if(!(r is MeshRenderer mr) || !mr || r.GetComponentInParent<GrabbableObject>() ||
                r.GetComponentInParent<EnemyAI>()) continue;
-            if(RegisterShell(mr) || r.GetComponentInParent<DoorLock>()) continue;
+            // RegisterShell fills materials even when the mesh is not a shadow caster.
+            bool shell=RegisterShell(mr);
+            if(original || shell)
+            {
+                foreach(var material in materials) ProtectGrain(material);
+                continue;
+            }
+            if(r.GetComponentInParent<DoorLock>()) continue;
             if(!DungeonMesh(tile,(MeshRenderer)r)) continue;
             r.GetSharedMaterials(materials);
             if(!SafeSurface((MeshRenderer)r,materials)) continue;

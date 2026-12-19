@@ -133,8 +133,21 @@ public sealed partial class Plugin
     readonly HashSet<Material> flats=new();
     readonly Dictionary<Material,(Vector2 scale,float albedo,float normal,float smooth)> grainState=new();
     Texture2D grain;
+    // A material can also be used by a prop indexed before the entrance.
+    readonly HashSet<Material> protectedGrain=new();
+    void ProtectGrain(Material m)
+    {
+        if(!m || !protectedGrain.Add(m)) return;
+        flats.Remove(m);
+        if(!grainState.TryGetValue(m,out var saved)) return;
+        RestoreGrain(m,saved);
+        grainState.Remove(m);
+    }
+
     void RegisterFlat(Material m)
     {
+        // The power switch can swap in the illuminated insert after room indexing.
+        if(!m || protectedGrain.Contains(m) || m.name.StartsWith("LEDLight",System.StringComparison.OrdinalIgnoreCase)) return;
         if(Presets.Brick(m.name) || m.GetTexture(BaseMapId) || !m.HasProperty(GrainMap) || m.GetTexture(GrainMap) || m.IsKeywordEnabled("_DETAIL_MAP")) return;
         if(flats.Add(m) && master.Value && Visual(detailMap)) ApplyGrain(m);
     }
@@ -170,6 +183,17 @@ public sealed partial class Plugin
         m.EnableKeyword("_DETAIL_MAP");
     }
 
+    void RestoreGrain(Material m,(Vector2 scale,float albedo,float normal,float smooth) saved)
+    {
+        if(!m || m.GetTexture(GrainMap)!=grain) return;
+        m.DisableKeyword("_DETAIL_MAP");
+        m.SetTexture(GrainMap,null);
+        m.SetTextureScale(GrainMap,saved.scale);
+        m.SetFloat("_DetailAlbedoScale",saved.albedo);
+        m.SetFloat("_DetailNormalScale",saved.normal);
+        m.SetFloat("_DetailSmoothnessScale",saved.smooth);
+    }
+
     void ResetVisuals(bool unload)
     {
         RestoreAmbience();
@@ -194,18 +218,8 @@ public sealed partial class Plugin
         worldFilters.Clear();
         if(oldFilter.HasValue) QualitySettings.anisotropicFiltering=oldFilter.Value;
         oldFilter=null;
-        foreach(var pair in grainState)
-        {
-            var m=pair.Key;
-            if(!m || m.GetTexture(GrainMap)!=grain) continue;
-            m.DisableKeyword("_DETAIL_MAP");
-            m.SetTexture(GrainMap,null);
-            m.SetTextureScale(GrainMap,pair.Value.scale);
-            m.SetFloat("_DetailAlbedoScale",pair.Value.albedo);
-            m.SetFloat("_DetailNormalScale",pair.Value.normal);
-            m.SetFloat("_DetailSmoothnessScale",pair.Value.smooth);
-        }
+        foreach(var pair in grainState) RestoreGrain(pair.Key,pair.Value);
         grainState.Clear();
-        if(unload) { flats.Clear(); if(grain) Destroy(grain); }
+        if(unload) { protectedGrain.Clear(); flats.Clear(); if(grain) Destroy(grain); }
     }
 }
