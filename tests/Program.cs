@@ -304,6 +304,22 @@ var checks = new[] {
     Presets.BootWear(.39f,0,1)==0, Presets.BootWear(.61f,1,1)==0,
     Presets.BootWear(.39f,.25f,1)==1, Presets.BootWear(.61f,.75f,1)==1,
     Presets.BootWear(.39f,.25f,0)==0, Presets.BootWear(.39f,.75f,1)==0,
+    Presets.Furniture("HangarShip","Terminal","TerminalTex","ComputerTerminalTexture")=="Housing",
+    Presets.Furniture("HangarShip","Terminal","TerminalScreen","ComputerTerminalTexture")==null,
+    Presets.Furniture("MonitorWall","Cube.001","MapScreen",null)==null,
+    Presets.Furniture("MonitorWall","Cube","TerminalTex","RenderTexture")==null,
+    Presets.Furniture("HangarShip","StickyNoteItem","StickyNoteMaterial",null)==null,
+    Presets.Furniture("HangarShip","FileCabinet","BunkbedsTex","BunkBedsTex")=="Cabinet",
+    Presets.Furniture("HangarShip","Bunkbeds","BunkbedsTex","BunkBedsTex")=="Frame",
+    Presets.Furniture("HangarShip","ControlDesk", "HangarDeskBottom",null)=="Desk",
+    Presets.Furniture("HangarShip","ControlPanelWTexture","ControlPanel","ControlPanelB")=="Panel",
+    Presets.Furniture("FileCabinet","LO Service fittings","LO Service enamel","")=="Tools",
+    Presets.Furniture("Cameras","FrontDoorSecurityCam","TerminalTex","ComputerTerminalTexture")==null,
+    !Presets.MetalPixel("Frame",300,140), !Presets.MetalPixel("Frame",26,76),
+    Presets.MetalPixel("Frame",133,285), !Presets.MetalPixel("Panel",220,185),
+    Presets.MetalPixel("Panel",120,110), !Presets.MetalPixel("Unknown",22,33),
+    !Presets.MetalPixel("Housing",34,140), !Presets.MetalPixel("Housing",74,212),
+    Presets.MetalPixel("Housing",150,140),
     Policy.Decal(0)==1, Policy.Decal(200)==100, Policy.Decal(25)==25
 };
 for(int i=0;i<checks.Length;i++) if(!checks[i]) throw new System.Exception($"Failed {i}");

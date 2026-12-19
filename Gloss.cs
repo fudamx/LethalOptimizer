@@ -48,7 +48,7 @@ public sealed partial class Plugin
 
     void ApplySurfaceGloss(Material m)
     {
-        if(!m.shader || m.shader.name!="HDRP/Lit" || m==polishedPanel || finishes.ContainsKey(m)) return;
+        if(!m.shader || m.shader.name!="HDRP/Lit" || m==polishedPanel || finishes.ContainsKey(m) || m.name.StartsWith("LO worn ",System.StringComparison.Ordinal)) return;
         float target=Presets.Gloss(m.name,m.HasProperty(metalId)?m.GetFloat(metalId):0);
         if(target==0) return;
         foreach(int id in glossIds)

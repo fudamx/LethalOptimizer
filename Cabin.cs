@@ -68,6 +68,7 @@ public sealed partial class Plugin
         go.GetComponent<MeshFilter>().sharedMesh=data.Build();
         go.GetComponent<MeshRenderer>().sharedMaterial=cabinPaint;
         cabinParts.Add(go);
+        refreshTextures=true;
     }
 
     // One opaque mesh per support. No behaviours, physics, lights or network objects.
@@ -80,7 +81,11 @@ public sealed partial class Plugin
         {
             int k=pos.Count;
             pos.Add(a);pos.Add(b);pos.Add(c);pos.Add(d);
-            for(int i=0;i<4;i++) uv.Add(new Vector2((paint+.5f)/8,.5f));
+            // Stay inside one point-sampled palette cell while giving detail maps face UVs.
+            uv.Add(new Vector2((paint+.04f)/8,.04f));
+            uv.Add(new Vector2((paint+.96f)/8,.04f));
+            uv.Add(new Vector2((paint+.96f)/8,.96f));
+            uv.Add(new Vector2((paint+.04f)/8,.96f));
             indices.Add(k);indices.Add(k+1);indices.Add(k+2);
             indices.Add(k);indices.Add(k+2);indices.Add(k+3);
         }

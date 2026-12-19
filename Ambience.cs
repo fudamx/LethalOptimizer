@@ -52,6 +52,7 @@ public sealed partial class Plugin
     void DiscoverAmbience()
     {
         if(!round || !master.Value) return;
+        WeatherShipFurniture(round.elevatorTransform);
         var style=Presets.Floor(graphicsPreset.Value,paving.Value);
         if(allowSsr) SuppressVisorGlints();
         bool mood=graphicsPreset.Value==VisualPreset.Atmospheric;
@@ -139,6 +140,7 @@ public sealed partial class Plugin
 
     void RestoreAmbience()
     {
+        RestoreFurniture();
         ResetInterior();
         if(visorMesh && softVisor)
         {

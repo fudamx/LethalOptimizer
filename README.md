@@ -1,6 +1,12 @@
-# LethalOptimizer 2.15.1
+# LethalOptimizer 2.15.3
 
-[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.15.1/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.15.3/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+
+## 2.15.3 · Износ мебели корабля
+
+В **Atmospheric** или **Custom** с `[Graphics] EnhanceFlatMaterialsWithDetailMap = true` корпуса терминала и мониторов, столы, панели пульта, картотека, рамы коек и декоративный ящик для инструментов получают потёртости, царапины и сатиновый блеск. Для ящика также нужен `[Ship] IndustrialShipDetails`.
+
+Обработка использует отдельные копии материалов корпуса и маски на штатных текстурах. Экранные слоты, клавиатура, записки и текстовые объекты остаются исходными. Карты износа создаются один раз и переиспользуются. При выборе Vanilla или Crisp мод возвращает исходные материалы мебели.
 
 ## 2.15.1 · Аварийный светильник
 
