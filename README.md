@@ -1,6 +1,10 @@
-# LethalOptimizer 2.15.0
+# LethalOptimizer 2.15.1
 
-[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.15.0/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+[Скачать DLL](https://github.com/fudamx/LethalOptimizer/releases/download/v2.15.1/LethalOptimizer.dll) · [Профиль орбиты и лун](PROFILE-2.8.1.md) · [Наружные объекты](PROFILE-2.8.0.md) · [Замеры на корабле](PROFILE-2.7.0.md) · [Профиль спринта 2.6.3](PROFILE-2.6.3.md)
+
+## 2.15.1 · Аварийный светильник
+
+В Atmospheric красный свет над шкафом исходит из линзы штатного светильника под потолком. При перестановке шкафа источник остаётся на переборке. На время тревоги или отключения света дополнительная подсветка гаснет.
 
 ## 2.15.0 · Свет и материалы интерьеров
 

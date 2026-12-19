@@ -17,8 +17,7 @@ public sealed partial class Plugin
     {
         var p=round.localPlayerController;
         int zone=p.isInsideFactory?2:p.isInHangarShipRoom?1:0;
-        if(cabinetBounce && cabinetSource && cabinetBounce.activeSelf!=cabinetSource.isActiveAndEnabled)
-            cabinetBounce.SetActive(cabinetSource.isActiveAndEnabled);
+        SyncLockerLamp();
         if(zone==interiorZone) return;
         interiorZone=zone;
         if(!ambientControl)
@@ -78,28 +77,75 @@ public sealed partial class Plugin
                 l.range=1.5f;
             }
         }
-        if(cabinetBounce) return;
-        foreach(var r in ship.GetComponentsInChildren<MeshRenderer>())
+        if(cabinetBounce || !cabinetSource) return;
+        // The alarm is on the bulkhead. StorageCloset can be moved or put in storage.
+        var fixture=ship.Find("ShipModels2b/Light (2)");
+        if(!fixture || !fixture.TryGetComponent<MeshRenderer>(out var housing)) return;
+        var alarm=fixture.Find("RedLight");
+        if(!alarm || !alarm.TryGetComponent<Light>(out var signal)) return;
+        var slots=housing.sharedMaterials;
+        if(slots.Length!=2 || !slots[1] || !slots[1].HasProperty(EmissionId)) return;
+        alarmSignal=signal;
+        lockerLens=housing;
+        cabinetBounce=new GameObject("LO locker rim");
+        var t=cabinetBounce.transform;
+        t.SetParent(fixture,false);
+        // Local -X faces the aisle, -Z points down. Sit just outside the lens.
+        t.localPosition=new Vector3(-.115f,.15f,-.05f);
+        t.localRotation=Quaternion.LookRotation(new Vector3(-.85f,-.18f,-1f),Vector3.right);
+        var spot=cabinetBounce.AddComponent<Light>();
+        spot.type=LightType.Spot;
+        spot.spotAngle=157;
+        spot.range=3.9f;
+        spot.color=new Color(1,.08f,.055f);
+        spot.shadows=LightShadows.None;
+        var data=cabinetBounce.AddComponent<HDAdditionalLightData>();
+        data.innerSpotPercent=30;
+        data.shapeRadius=.17f;
+        data.SetIntensity(105,LightUnit.Lumen);
+        data.volumetricDimmer=.08f;
+        cabinetBounce.SetActive(false);
+        SyncLockerLamp();
+    }
+
+    MeshRenderer lockerLens;
+    Light alarmSignal;
+    MaterialPropertyBlock lensBlock;
+    static readonly Color LensTint=new(1.48f,.039f,.014f,1);
+    bool ownsLens;
+
+    void SyncLockerLamp()
+    {
+        if(!cabinetBounce) return;
+        bool lit=cabinetSource && cabinetSource.isActiveAndEnabled && lockerLens &&
+            lockerLens.enabled && lockerLens.gameObject.activeInHierarchy && alarmSignal && !alarmSignal.isActiveAndEnabled;
+        if(cabinetBounce.activeSelf==lit) return;
+        cabinetBounce.SetActive(lit);
+        if(!lit) { ReleaseLens(); return; }
+        // The game swaps alarm materials. Never write into the shared ShinySteel.
+        if(lockerLens.HasPropertyBlock()) return;
+        lensBlock??=new MaterialPropertyBlock();
+        lensBlock.Clear();
+        lensBlock.SetColor(EmissionId,LensTint);
+        lockerLens.SetPropertyBlock(lensBlock,1);
+        ownsLens=true;
+    }
+
+    void ReleaseLens()
+    {
+        if(ownsLens && lockerLens)
         {
-            if(r.name!="StorageCloset" || !r.sharedMaterial || r.sharedMaterial.name!="ClosetRedFrame") continue;
-            cabinetBounce=new GameObject("LO locker rim");
-            var t=cabinetBounce.transform;
-            t.SetParent(r.transform,false);
-            t.position=r.bounds.center+ship.TransformDirection(new Vector3(-.84f,1.81f,-.89f));
-            var l=cabinetBounce.AddComponent<Light>();
-            l.type=LightType.Point;
-            l.range=3.45f;
-            l.color=new Color(1,.035f,.023f);
-            l.shadows=LightShadows.None;
-            var hd=cabinetBounce.AddComponent<HDAdditionalLightData>();
-            hd.SetIntensity(255,LightUnit.Lumen);
-            hd.volumetricDimmer=.08f;
-            break;
+            lockerLens.GetPropertyBlock(lensBlock,1);
+            if(lensBlock.GetColor(EmissionId)==LensTint) lockerLens.SetPropertyBlock(null,1);
         }
+        ownsLens=false;
     }
 
     void ResetInterior()
     {
+        ReleaseLens();
+        lockerLens=null;
+        alarmSignal=null;
         cabinetSource=null;
         ambientControl=null;
         steelContrast=null;
